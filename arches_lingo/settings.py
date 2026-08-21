@@ -635,6 +635,11 @@ LINGO_RECONCILIATION_SERVICE_NAME = "Arches Lingo"
 # which every server process must share.
 LINGO_RECONCILIATION_RATE_LIMIT = None
 
+# By setting LINGO_ALLOW_ANONYMOUS_EXPORT to True, the anonymous user is granted
+# export permissions alongside the Lingo Editor, Lingo Admin, and Lingo Exporter
+# groups. Has no effect unless LINGO_ALLOW_ANONYMOUS_ACCESS is also True.
+LINGO_ALLOW_ANONYMOUS_EXPORT = False
+
 RESOURCE_LIST_PAGE_SIZE = 25
 
 try:

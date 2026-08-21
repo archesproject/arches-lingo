@@ -9,6 +9,7 @@ DELEGATED_TO_CELERY = "delegated_to_celery"
 ### Groups ###
 LINGO_EDITOR_GROUP_NAME = "Lingo Editor"
 LINGO_ADMIN_GROUP_NAME = "Lingo Admin"
+LINGO_EXPORTER_GROUP_NAME = "Lingo Exporter"
 
 ### Fixtures ###
 LINGO_FIXTURE_GRAPH_SLUGS = [
