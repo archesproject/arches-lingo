@@ -17,7 +17,7 @@ type SchemeAttribution = {
 
 const props = defineProps<{
     resourceInstanceId: string | undefined;
-    canEditResourceInstances: boolean;
+    canEditAttribution: boolean;
     schemeAttribution: SchemeAttribution | undefined;
 }>();
 
@@ -40,6 +40,10 @@ const attributionDraft = ref("");
 const isSavingAttribution = ref(false);
 
 async function editAttribution() {
+    if (!props.canEditAttribution) {
+        return;
+    }
+
     attributionDraft.value = props.schemeAttribution?.attribution ?? "";
     isEditingAttribution.value = true;
     await nextTick();
@@ -54,7 +58,7 @@ async function cancelEditingAttribution() {
 }
 
 async function saveAttribution() {
-    if (!props.resourceInstanceId) {
+    if (!props.resourceInstanceId || !props.canEditAttribution) {
         return;
     }
 
@@ -91,7 +95,7 @@ async function saveAttribution() {
             {{ $gettext("Attribution:") }}
         </span>
 
-        <template v-if="isEditingAttribution">
+        <template v-if="isEditingAttribution && canEditAttribution">
             <div class="attribution-input-wrapper">
                 <Textarea
                     :id="attributionInputId"
@@ -135,7 +139,7 @@ async function saveAttribution() {
                 {{ $gettext("None") }}
             </span>
             <Button
-                v-if="canEditResourceInstances"
+                v-if="canEditAttribution"
                 :id="attributionEditButtonId"
                 icon="pi pi-pencil"
                 variant="text"
