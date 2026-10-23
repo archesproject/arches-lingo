@@ -6,10 +6,13 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from arches.app.models import models
 from arches_lingo.etl_modules import migrate_to_lingo
-from arches_lingo.models import ConceptMatchRun
+from arches_lingo.models import ConceptMatchRun, MatchLinkImport
 from arches_lingo.utils.concept_matching import MatchScope, run_detection
 from arches_lingo.utils.deleted_resource_indexing import (
     remove_deleted_resources_from_search_index,
+)
+from arches_lingo.utils.openrefine_round_trip.match_link_import import (
+    apply_match_link_import,
 )
 from arches.app.tasks import notify_completion
 
@@ -140,3 +143,26 @@ def remove_deleted_scheme_from_index_task(
     remove_deleted_resources_from_search_index(
         deleted_resource_ids, referencing_resource_ids
     )
+
+
+@shared_task
+def apply_match_link_import_task(match_link_import_id):
+    """Apply an import the request has already recorded and returned to the caller."""
+    try:
+        match_link_import = MatchLinkImport.objects.get(pk=match_link_import_id)
+    except MatchLinkImport.DoesNotExist:
+        logging.getLogger(__name__).warning(
+            "Match link import %s no longer exists; abandoning it.",
+            match_link_import_id,
+        )
+        return
+
+    apply_match_link_import(match_link_import)
+    if match_link_import.user:
+        if match_link_import.status == MatchLinkImport.STATUS_COMPLETE:
+            message = _("Match link import finished: {} link(s) added").format(
+                match_link_import.outcome_counts.get("add", 0)
+            )
+        else:
+            message = _("Match link import failed")
+        notify_completion(message, match_link_import.user)
