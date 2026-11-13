@@ -31,11 +31,13 @@ import MatchLinkImportDialog from "@/arches_lingo/components/generic/MatchLinkIm
 import {
     DANGER,
     DEFAULT_ERROR_TOAST_LIFE,
+    DEFAULT_TOAST_LIFE,
     ERROR,
     LOCKED_LIFECYCLE_STATE_ID,
     NEW_CONCEPT,
     PUBLISHED_LIFECYCLE_STATE_ID,
     SECONDARY,
+    SUCCESS,
 } from "@/arches_lingo/constants.ts";
 import { PREF_LABEL } from "@/arches_controlled_lists/constants.ts";
 
@@ -477,11 +479,34 @@ function showDeleteError(error: unknown) {
     });
 }
 
+function getDeleteConfirmationMessage(
+    schemeName: string,
+    conceptCount: number,
+) {
+    if (conceptCount === 0) {
+        return interpolate(
+            $gettext('Delete the scheme "%{name}"? This cannot be undone.'),
+            { name: schemeName },
+            true,
+        );
+    }
+    return interpolate(
+        $ngettext(
+            'Delete the scheme "%{name}" and its %{count} concept? This cannot be undone.',
+            'Delete the scheme "%{name}" and its %{count} concepts? This cannot be undone.',
+            conceptCount,
+        ),
+        { name: schemeName, count: String(conceptCount) },
+        true,
+    );
+}
+
 async function confirmDelete() {
     if (!scheme.value) {
         return;
     }
     const schemeId = scheme.value.resourceinstanceid;
+    const schemeName = label.value?.value || $gettext("Untitled");
 
     let conceptCount: number;
     isDeleteLoading.value = true;
@@ -495,18 +520,8 @@ async function confirmDelete() {
     }
 
     confirm.require({
-        header: $gettext("Confirmation"),
-        message:
-            conceptCount === 0
-                ? $gettext("Are you sure you want to delete this scheme?")
-                : interpolate(
-                      $ngettext(
-                          "Are you sure you want to delete this scheme and its %{count} concept? This cannot be undone.",
-                          "Are you sure you want to delete this scheme and its %{count} concepts? This cannot be undone.",
-                          conceptCount,
-                      ),
-                      { count: String(conceptCount) },
-                  ),
+        header: $gettext("Delete Scheme"),
+        message: getDeleteConfirmationMessage(schemeName, conceptCount),
         group: "delete-scheme",
         accept: async () => {
             isDeleteLoading.value = true;
@@ -517,10 +532,17 @@ async function confirmDelete() {
                 showDeleteError(error);
                 return;
             }
-            router.push({
-                name: routeNames.schemes,
-            });
+            await router.push({ name: routeNames.schemes });
             refreshSchemeHierarchy!();
+            toast.add({
+                severity: SUCCESS,
+                life: DEFAULT_TOAST_LIFE,
+                summary: interpolate(
+                    $gettext('Scheme "%{name}" deleted'),
+                    { name: schemeName },
+                    true,
+                ),
+            });
         },
         rejectProps: {
             label: $gettext("Cancel"),
