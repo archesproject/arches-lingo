@@ -10,10 +10,15 @@ import Checkbox from "openvue/checkbox";
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
 import ReconciliationWorksheetExportButton from "@/arches_lingo/components/generic/ReconciliationWorksheetExportButton.vue";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
-import { getConceptIcon } from "@/arches_lingo/utils.ts";
+import {
+    getConceptIcon,
+    getCurrentResourceId,
+    isConceptRoute,
+} from "@/arches_lingo/utils.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { routeNames } from "@/arches_lingo/routes.ts";
+import { NEW } from "@/arches_lingo/constants.ts";
 
 import type { ConceptSetDetail } from "@/arches_lingo/types.ts";
 
@@ -33,11 +38,19 @@ const router = useRouter();
 const { isEditor } = storeToRefs(useUserStore());
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 
-const isOnConceptPage = computed(() => route.name === routeNames.concept);
+const currentConceptId = computed(() => {
+    const currentResourceId = getCurrentResourceId(route);
+    if (
+        !isConceptRoute(route) ||
+        !currentResourceId ||
+        currentResourceId === NEW
+    ) {
+        return null;
+    }
+    return currentResourceId;
+});
 
-const currentConceptId = computed(() =>
-    isOnConceptPage.value ? (route.params.id as string) : null,
-);
+const isOnConceptPage = computed(() => currentConceptId.value !== null);
 
 const currentConceptIsAlreadyMember = computed(
     () =>
