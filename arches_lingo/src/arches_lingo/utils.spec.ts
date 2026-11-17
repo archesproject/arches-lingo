@@ -14,6 +14,7 @@ import {
     dataIsConcept,
     focusNeighborAfterRemoval,
     focusWithoutScrolling,
+    getSafeNextPath,
     getSplitterGutterPassThrough,
     scaleWithRootFontSize,
     splitLabelForFilterHighlight,
@@ -344,5 +345,26 @@ describe("splitLabelForFilterHighlight", () => {
             { text: "a.c", highlight: true },
             { text: ")", highlight: false },
         ]);
+    });
+});
+
+describe("getSafeNextPath", () => {
+    it.each(["/", "/concept/123?scheme=1"])(
+        "accepts the same-origin path %s",
+        (path) => {
+            expect(getSafeNextPath(path)).toBe(path);
+        },
+    );
+
+    it.each([
+        "https://example.com/",
+        "//example.com/",
+        "/\\example.com/",
+        "/\t/example.com/",
+        "javascript:alert(1)",
+        "concept/123",
+        undefined,
+    ])("rejects %s", (value) => {
+        expect(getSafeNextPath(value)).toBeUndefined();
     });
 });
