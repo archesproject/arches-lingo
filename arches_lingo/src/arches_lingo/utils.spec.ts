@@ -14,12 +14,14 @@ import {
     dataIsConcept,
     focusNeighborAfterRemoval,
     focusWithoutScrolling,
+    getCurrentResourceId,
     getSafeNextPath,
     getSplitterGutterPassThrough,
     scaleWithRootFontSize,
     splitLabelForFilterHighlight,
     treeFromSchemes,
 } from "@/arches_lingo/utils.ts";
+import { routeNames } from "@/arches_lingo/routes.ts";
 import schemesFixture from "./fixtures/test_scheme.json";
 
 import type { Language } from "@/arches_vue_components/types.ts";
@@ -367,4 +369,35 @@ describe("getSafeNextPath", () => {
     ])("rejects %s", (value) => {
         expect(getSafeNextPath(value)).toBeUndefined();
     });
+});
+
+function makeRoute(
+    name: string,
+    params: Record<string, string> = {},
+    meta: Record<string, unknown> = {},
+) {
+    return { name, params, meta };
+}
+
+describe("getCurrentResourceId", () => {
+    it("prefers the resolved id on identifier routes", () => {
+        expect(
+            getCurrentResourceId(
+                makeRoute(
+                    routeNames.conceptByIdentifier,
+                    { scheme: "abc", concept: "12" },
+                    { resolvedResourceId: "c2" },
+                ),
+            ),
+        ).toBe("c2");
+    });
+
+    it.each([routeNames.source, routeNames.contributor])(
+        "ignores the id on %s routes",
+        (name) => {
+            expect(
+                getCurrentResourceId(makeRoute(name, { id: "r1" })),
+            ).toBeUndefined();
+        },
+    );
 });
