@@ -363,6 +363,8 @@ describe("getSafeNextPath", () => {
         "//example.com/",
         "/\\example.com/",
         "/\t/example.com/",
+        "/.//example.com/",
+        "/%2e//example.com/",
         "javascript:alert(1)",
         "concept/123",
         undefined,
