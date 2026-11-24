@@ -3,6 +3,7 @@ import { computed, inject, onMounted, ref, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import { useDialogFocusReturn } from "@/arches_lingo/composables/useDialogFocusReturn.ts";
+import { useEditorDirtyState } from "@/arches_lingo/composables/useEditorDirtyState.ts";
 import { useEditLog } from "@/arches_lingo/composables/useEditLog.ts";
 import { setPageTitleDetail } from "@/arches_lingo/composables/usePageTitle.ts";
 
@@ -110,6 +111,7 @@ const toast = useToast();
 const { copyToClipboard } = useCopyToClipboard();
 const { $gettext, $ngettext, interpolate } = useGettext();
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
+const { isEditorDirty } = useEditorDirtyState();
 
 const scheme = ref<ResourceInstanceResult>();
 const schemeResource = ref<Labellable>();
@@ -483,10 +485,32 @@ function getDeleteConfirmationMessage(
     schemeName: string,
     conceptCount: number,
 ) {
+    const messageValues = { name: schemeName, count: String(conceptCount) };
+
+    if (conceptCount === 0 && isEditorDirty.value) {
+        return interpolate(
+            $gettext(
+                'Delete the scheme "%{name}" and discard your unsaved changes? This cannot be undone.',
+            ),
+            messageValues,
+            true,
+        );
+    }
     if (conceptCount === 0) {
         return interpolate(
             $gettext('Delete the scheme "%{name}"? This cannot be undone.'),
-            { name: schemeName },
+            messageValues,
+            true,
+        );
+    }
+    if (isEditorDirty.value) {
+        return interpolate(
+            $ngettext(
+                'Delete the scheme "%{name}" and its %{count} concept, and discard your unsaved changes? This cannot be undone.',
+                'Delete the scheme "%{name}" and its %{count} concepts, and discard your unsaved changes? This cannot be undone.',
+                conceptCount,
+            ),
+            messageValues,
             true,
         );
     }
@@ -496,7 +520,7 @@ function getDeleteConfirmationMessage(
             'Delete the scheme "%{name}" and its %{count} concepts? This cannot be undone.',
             conceptCount,
         ),
-        { name: schemeName, count: String(conceptCount) },
+        messageValues,
         true,
     );
 }
@@ -532,6 +556,9 @@ async function confirmDelete() {
                 showDeleteError(error);
                 return;
             }
+            // The scheme is gone, so its unsaved edits can't be saved, and the
+            // unsaved-changes guard mustn't keep the user on the deleted page.
+            isEditorDirty.value = false;
             await router.push({ name: routeNames.schemes });
             refreshSchemeHierarchy!();
             toast.add({
