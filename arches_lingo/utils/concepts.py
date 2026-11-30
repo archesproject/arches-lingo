@@ -31,6 +31,17 @@ def escape_like_pattern(term):
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def fold_diacritics(text):
+    """Return ``text`` without diacritics, folded as the label index folds it.
+
+    Fold before escaping LIKE wildcards: unaccent turns a few full-width
+    characters (＼ ％ ＿) into wildcards, which escaping afterward neutralizes.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT {UNACCENT_FUNCTION}(%s)", [text])
+        return cursor.fetchone()[0]
+
+
 def resolve_max_edit_distance(term):
     elastic_prefix_length = settings.SEARCH_TERM_SENSITIVITY
 
@@ -175,12 +186,8 @@ class SearchResultSet:
         Folded here rather than in each pattern's SQL so the patterns reach
         PostgreSQL as constants the trigram index can be planned against.
         """
-        with connection.cursor() as cursor:
-            cursor.execute(
-                f"SELECT {UNACCENT_FUNCTION}(%s), {UNACCENT_FUNCTION}(%s)",
-                [self.term, self.like_term],
-            )
-            return cursor.fetchone()
+        folded_term = fold_diacritics(self.term)
+        return folded_term, escape_like_pattern(folded_term)
 
     def _filtered_labels_cte(self):
         """Return (sql, params) for a WITH clause defining ``filtered_labels``.
@@ -354,10 +361,10 @@ class SearchResultSet:
                     MIN(
                         (CASE
                             WHEN label_type = %s
-                                 AND search_content ILIKE %s
+                                 AND label_content ILIKE %s
                             THEN 0
                             WHEN label_type = %s
-                                 AND search_content ILIKE %s
+                                 AND label_content ILIKE %s
                             THEN 1
                             WHEN label_type = %s
                                  AND search_content ILIKE %s
@@ -368,7 +375,7 @@ class SearchResultSet:
                             WHEN label_type = %s
                                  AND search_content ILIKE %s
                             THEN 4
-                            WHEN search_content ILIKE %s
+                            WHEN label_content ILIKE %s
                             THEN 4
                             WHEN label_type = %s
                                  AND search_content ILIKE %s
@@ -393,23 +400,25 @@ class SearchResultSet:
             {order_clause}
         """
 
-        like_term = self.folded_terms[1]
+        # Exact tiers compare the label as written, so an exact hit outranks
+        # a label that only matches once diacritics are removed.
+        folded_like_term = self.folded_terms[1]
         rank_params = [
             PREF_LABEL_URI,
-            like_term,  # prefLabel exact
+            self.like_term,  # prefLabel exact
             ALT_LABEL_URI,
-            like_term,  # altLabel exact
+            self.like_term,  # altLabel exact
             PREF_LABEL_URI,
-            f"{like_term}%",  # prefLabel prefix
+            f"{folded_like_term}%",  # prefLabel prefix
             PREF_LABEL_URI,
-            f"%{like_term}%",  # prefLabel contains
+            f"%{folded_like_term}%",  # prefLabel contains
             ALT_LABEL_URI,
-            f"{like_term}%",  # altLabel prefix
-            like_term,  # any exact
+            f"{folded_like_term}%",  # altLabel prefix
+            self.like_term,  # any exact
             ALT_LABEL_URI,
-            f"%{like_term}%",  # altLabel contains
-            f"{like_term}%",  # any prefix
-            f"%{like_term}%",  # any contains
+            f"%{folded_like_term}%",  # altLabel contains
+            f"{folded_like_term}%",  # any prefix
+            f"%{folded_like_term}%",  # any contains
             self.active_language,
             self.system_language,
         ]

@@ -58,6 +58,33 @@ class DiacriticInsensitiveSearchTests(SchemeWithConceptsTestCase):
             with self.subTest(term=term):
                 self.assertEqual(self.search(term), expected_ids)
 
+    def test_exact_label_outranks_label_matching_only_without_diacritics(self):
+        unaccented_twin = self.concepts[3]
+        TileModel.objects.create(
+            resourceinstance=unaccented_twin,
+            nodegroup_id=CONCEPT_NAME_NODEGROUP,
+            data={CONCEPT_NAME_CONTENT_NODE: "apa"},
+        )
+        for term, exact_concept, folded_concept in (
+            ("apă", self.water, unaccented_twin),
+            ("apa", unaccented_twin, self.water),
+        ):
+            with self.subTest(term=term):
+                ranks = {
+                    concept_id: best_rank
+                    for concept_id, best_rank, _similarity in build_search_queryset(
+                        None, term, 0, ORDER_MODE_UNSORTED
+                    ).scored_slice(limit=10)
+                }
+                self.assertLess(
+                    ranks[str(exact_concept.pk)], ranks[str(folded_concept.pk)]
+                )
+
+    def test_full_width_wildcards_match_literally(self):
+        for term in ("ap％", "a＿a"):
+            with self.subTest(term=term):
+                self.assertEqual(self.search(term), set())
+
     def test_advanced_search_labels_and_notes_ignore_diacritics(self):
         evaluator = AdvancedSearchEvaluator(user=self.admin)
         for facet, value in (("label", "apa"), ("note", "sarata")):
@@ -69,8 +96,9 @@ class DiacriticInsensitiveSearchTests(SchemeWithConceptsTestCase):
 
     def test_search_can_use_the_unaccented_label_index(self):
         """The search expression must match the index's expression exactly,
-        or the index is silently never used. Enough other labels are added
-        that scanning every label costs more than using the index."""
+        or the index is silently never used. Enough other labels are added,
+        and per-row filtering made costly enough, that the planner prefers
+        the index over scanning every label, as it does on a real vocabulary."""
         TileModel.objects.bulk_create(
             TileModel(
                 resourceinstance=self.concepts[-1],
@@ -85,6 +113,7 @@ class DiacriticInsensitiveSearchTests(SchemeWithConceptsTestCase):
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute("ANALYZE tiles")
             cursor.execute("SET LOCAL enable_seqscan = off")
+            cursor.execute("SET LOCAL cpu_operator_cost = 0.25")
             cursor.execute(f"EXPLAIN {sql}", params)
             plan = "\n".join(row[0] for row in cursor.fetchall())
         self.assertIn("tiles_unaccented_label_content_trgm", plan)

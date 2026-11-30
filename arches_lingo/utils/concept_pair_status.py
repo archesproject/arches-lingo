@@ -24,7 +24,11 @@ from arches_lingo.models import (
     ConceptMerge,
     ConceptPairDismissal,
 )
-from arches_lingo.utils.concepts import UNACCENT_FUNCTION
+from arches_lingo.utils.concepts import (
+    UNACCENT_FUNCTION,
+    escape_like_pattern,
+    fold_diacritics,
+)
 
 STATUS_PENDING = ConceptMatchCandidate.STATUS_PENDING
 STATUS_DISMISSED = ConceptMatchCandidate.STATUS_DISMISSED
@@ -88,9 +92,7 @@ def _review_status_sql():
 def _label_search_sql(search):
     """Return (sql, params) true when either concept has a label containing
     `search`, ignoring case and diacritics."""
-    escaped_search = (
-        search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    )
+    escaped_search = escape_like_pattern(fold_diacritics(search))
     sql = f"""
         EXISTS (
             SELECT 1
@@ -101,7 +103,7 @@ def _label_search_sql(search):
                    )
                AND {UNACCENT_FUNCTION}(
                        label_tile.tiledata ->> '{CONCEPT_NAME_CONTENT_NODE}'
-                   ) ILIKE {UNACCENT_FUNCTION}(%s)
+                   ) ILIKE %s
         )
     """
     return sql, [f"%{escaped_search}%"]
