@@ -390,17 +390,15 @@ async function focusSectionHeading(componentName: string) {
     >
         <Splitter
             class="component-splitter"
-            :class="[
-                `component-splitter-${splitterLayout}`,
-                { 'editor-closed': editorState === CLOSED },
-            ]"
+            :class="`component-splitter-${splitterLayout}`"
             :layout="splitterLayout"
             :pt="
                 getSplitterGutterPassThrough({
                     label: $gettext('Resize the editor panel'),
                     primaryPanelId: sectionsPanelId,
                     layout: splitterLayout,
-                    isVisible: editorState !== MAXIMIZED,
+                    isVisible:
+                        editorState !== CLOSED && editorState !== MAXIMIZED,
                 })
             "
         >
@@ -586,10 +584,6 @@ async function focusSectionHeading(componentName: string) {
 .p-splitter .p-splitterpanel .splitter-panel-content .p-skeleton {
     min-height: 9rem;
     margin-top: 1rem;
-}
-
-.editor-closed :deep(.p-splitter-gutter) {
-    display: none;
 }
 
 :deep(
