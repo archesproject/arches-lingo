@@ -125,6 +125,7 @@ def collect_resources_to_delete(cursor, concept_ids, scheme_id):
         [*concept_ids_parameters, str(scheme_id)],
     )
     cursor.execute("CREATE INDEX ON resource_to_delete (id)")
+    cursor.execute("ANALYZE resource_to_delete")
 
 
 def remove_references_from_outside(cursor):
