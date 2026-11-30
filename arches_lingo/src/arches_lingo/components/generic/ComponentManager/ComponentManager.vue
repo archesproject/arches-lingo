@@ -11,12 +11,12 @@ import {
 } from "vue";
 
 import { useRoute } from "vue-router";
-import { useConfirm } from "primevue/useconfirm";
+import { useConfirm } from "openvue/useconfirm";
 import { useGettext } from "vue3-gettext";
-import { useToast } from "primevue/usetoast";
+import { useToast } from "openvue/usetoast";
 
-import Splitter from "primevue/splitter";
-import SplitterPanel from "primevue/splitterpanel";
+import Splitter from "openvue/splitter";
+import SplitterPanel from "openvue/splitterpanel";
 
 import ComponentEditor from "@/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue";
 
@@ -142,7 +142,7 @@ window.addEventListener(
                 return;
             }
             if (isEditorDirty.value) {
-                // Stop propagation so PrimeVue's document-level keydown handler
+                // Stop propagation so OpenVue's document-level keydown handler
                 // doesn't immediately close the dialog we're about to open.
                 event.stopPropagation();
                 confirmDiscard(closeEditor);
@@ -397,7 +397,8 @@ async function focusSectionHeading(componentName: string) {
                     label: $gettext('Resize the editor panel'),
                     primaryPanelId: sectionsPanelId,
                     layout: splitterLayout,
-                    isVisible: editorState !== MAXIMIZED,
+                    isVisible:
+                        editorState !== CLOSED && editorState !== MAXIMIZED,
                 })
             "
         >
@@ -445,12 +446,16 @@ async function focusSectionHeading(componentName: string) {
                 </div>
             </SplitterPanel>
 
+            <!-- OpenVue's Splitter re-measures its panels before the DOM updates
+            when the panel count changes, so the editor panel is always rendered
+            and only its content is unmounted while the editor is closed. -->
             <SplitterPanel
-                v-if="editorState !== CLOSED"
+                v-show="editorState !== CLOSED"
                 :size="50"
                 class="splitter-panel-parent"
             >
                 <ComponentEditor
+                    v-if="editorState !== CLOSED"
                     :key="editorKey"
                     class="splitter-panel-content"
                     :is-editor-maximized="editorState === MAXIMIZED"
