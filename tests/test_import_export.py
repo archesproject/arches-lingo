@@ -820,7 +820,11 @@ class ExportViewTests(TestCase):
     @patch.object(
         LingoResourceExporter,
         "start",
-        return_value={"success": True, "data": {"load_id": "test-load-id"}},
+        return_value={
+            "success": True,
+            "status": EXPORT_STATUS_COMPLETE,
+            "data": {"load_id": "test-load-id"},
+        },
     )
     def test_lingo_exporter_can_start_export(self, mock_start):
         self.client.force_login(self.lingo_exporter)
@@ -848,7 +852,11 @@ class ExportViewTests(TestCase):
     @patch.object(
         LingoResourceExporter,
         "start",
-        return_value={"success": True, "data": {"load_id": "test-load-id"}},
+        return_value={
+            "success": True,
+            "status": EXPORT_STATUS_COMPLETE,
+            "data": {"load_id": "test-load-id"},
+        },
     )
     def test_anonymous_user_can_start_export_when_allowed(self, mock_start):
         response = self.client.post(self.export_url, self.export_payload)
