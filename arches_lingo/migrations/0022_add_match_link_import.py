@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("arches_lingo", "0020_add_concept_match_detection"),
+        ("arches_lingo", "0021_add_uri_and_part_of_scheme_indexes"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
