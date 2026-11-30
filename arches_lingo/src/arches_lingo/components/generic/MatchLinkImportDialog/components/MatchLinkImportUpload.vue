@@ -3,11 +3,11 @@ import { useId } from "vue";
 
 import { useGettext } from "vue3-gettext";
 
-import FileUpload from "primevue/fileupload";
+import FileUpload from "openvue/fileupload";
 
 const FILE_SELECTED_EVENT = "file-selected" as const;
 
-// Inline, since a :deep() rule reaching into FileUpload loses to PrimeVue's own.
+// Inline, since a :deep() rule reaching into FileUpload loses to OpenVue's own.
 const CHOOSE_BUTTON_STYLE = {
     fontSize: "var(--p-lingo-font-size-small)",
     borderRadius: "0.125rem",
@@ -72,7 +72,7 @@ function onFileSelected(event: { files: File[] }): void {
                 {{ $gettext("Only concepts in this scheme receive links.") }}
             </p>
         </div>
-        <!-- PrimeVue hides the file input itself, so the choose button is what
+        <!-- OpenVue hides the file input itself, so the choose button is what
              takes focus and needs the field's name. -->
         <FileUpload
             accept=".csv,text/csv"

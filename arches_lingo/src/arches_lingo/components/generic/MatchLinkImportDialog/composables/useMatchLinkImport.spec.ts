@@ -18,7 +18,7 @@ import type { MatchLinkImportRecord } from "@/arches_lingo/components/generic/Ma
 
 const toastAdd = vi.fn();
 
-vi.mock("primevue/usetoast", () => ({
+vi.mock("openvue/usetoast", () => ({
     useToast: () => ({ add: toastAdd }),
 }));
 

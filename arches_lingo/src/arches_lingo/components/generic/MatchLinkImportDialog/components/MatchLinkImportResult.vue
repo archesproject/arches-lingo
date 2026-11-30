@@ -3,8 +3,8 @@ import { computed } from "vue";
 
 import { useGettext } from "vue3-gettext";
 
-import Message from "primevue/message";
-import Tag from "primevue/tag";
+import Message from "openvue/message";
+import Tag from "openvue/tag";
 
 import {
     buildOutcomeLabels,

@@ -10,7 +10,7 @@ import { triggerBlobDownload } from "@/arches_lingo/utils.ts";
 
 const toastAdd = vi.fn();
 
-vi.mock("primevue/usetoast", () => ({
+vi.mock("openvue/usetoast", () => ({
     useToast: () => ({ add: toastAdd }),
 }));
 

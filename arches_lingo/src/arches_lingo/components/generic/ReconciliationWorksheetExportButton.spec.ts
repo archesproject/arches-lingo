@@ -1,7 +1,7 @@
 import { ref } from "vue";
 
 import { mount } from "@vue/test-utils";
-import PrimeVue from "primevue/config";
+import OpenVue from "openvue/config";
 import { describe, expect, it, vi } from "vitest";
 
 import ReconciliationWorksheetExportButton from "@/arches_lingo/components/generic/ReconciliationWorksheetExportButton.vue";
@@ -23,7 +23,7 @@ describe("ReconciliationWorksheetExportButton", () => {
     it("downloads the worksheet for its scope, showing progress meanwhile", async () => {
         const wrapper = mount(ReconciliationWorksheetExportButton, {
             props: { scope: { concept_set_id: 3 } },
-            global: { plugins: [PrimeVue] },
+            global: { plugins: [OpenVue] },
         });
 
         await wrapper.find("button").trigger("click");

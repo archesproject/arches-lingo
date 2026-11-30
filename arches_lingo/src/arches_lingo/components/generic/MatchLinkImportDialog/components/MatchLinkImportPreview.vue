@@ -3,10 +3,10 @@ import { computed, ref } from "vue";
 
 import { useGettext } from "vue3-gettext";
 
-import Column from "primevue/column";
-import DataTable from "primevue/datatable";
-import Select from "primevue/select";
-import Tag from "primevue/tag";
+import Column from "openvue/column";
+import DataTable from "openvue/datatable";
+import Select from "openvue/select";
+import Tag from "openvue/tag";
 
 import {
     buildOutcomeLabels,

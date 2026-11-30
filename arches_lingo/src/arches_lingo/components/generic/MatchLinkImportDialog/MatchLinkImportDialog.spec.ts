@@ -1,7 +1,7 @@
 import { defineComponent, h, watch } from "vue";
 
 import { flushPromises, mount } from "@vue/test-utils";
-import PrimeVue from "primevue/config";
+import OpenVue from "openvue/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MatchLinkImportDialog from "@/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue";
@@ -24,7 +24,7 @@ import type {
 
 const toastAdd = vi.fn();
 
-vi.mock("primevue/usetoast", () => ({
+vi.mock("openvue/usetoast", () => ({
     useToast: () => ({ add: toastAdd }),
 }));
 
@@ -53,7 +53,7 @@ vi.mock("@/arches_lingo/api.ts", () => ({
 const UPLOADED_FILE = new File(["concept_id,match_uri"], "matches.csv");
 const PREVIEWED_IMPORT_ID = 7;
 
-// PrimeVue's Dialog renders into a portal; render its slots in place instead,
+// OpenVue's Dialog renders into a portal; render its slots in place instead,
 // and finish hiding as soon as it is told to.
 const DialogStub = defineComponent({
     props: { visible: Boolean },
@@ -120,7 +120,7 @@ function mountDialog(schemeId?: string): VueWrapper {
     return mount(MatchLinkImportDialog, {
         props: { schemeId },
         global: {
-            plugins: [PrimeVue],
+            plugins: [OpenVue],
             stubs: { Dialog: DialogStub },
         },
     });
@@ -141,7 +141,7 @@ function addLinksButton(wrapper: VueWrapper) {
 
 describe("MatchLinkImportDialog", () => {
     beforeEach(() => {
-        // jsdom has no matchMedia, which PrimeVue's Select listens to.
+        // jsdom has no matchMedia, which OpenVue's Select listens to.
         window.matchMedia = vi.fn().mockReturnValue({
             matches: false,
             addEventListener: vi.fn(),
@@ -349,7 +349,7 @@ describe("MatchLinkImportDialog", () => {
     it("filters the previewed links by outcome", async () => {
         const preview = mount(MatchLinkImportPreview, {
             props: { preview: previewWith({ add: 1, already_linked: 1 }) },
-            global: { plugins: [PrimeVue] },
+            global: { plugins: [OpenVue] },
         });
         expect(preview.findAll("tbody tr")).toHaveLength(2);
         expect(preview.find("table").attributes("aria-label")).toBe(
@@ -378,7 +378,7 @@ describe("MatchLinkImportDialog", () => {
                     },
                 },
             },
-            global: { plugins: [PrimeVue] },
+            global: { plugins: [OpenVue] },
         });
 
         expect(preview.text()).toContain(
@@ -390,7 +390,7 @@ describe("MatchLinkImportDialog", () => {
     it("names the file chooser after its field and help text", () => {
         const upload = mount(MatchLinkImportUpload, {
             props: { isDisabled: false, isSchemeScoped: false },
-            global: { plugins: [PrimeVue] },
+            global: { plugins: [OpenVue] },
         });
         const chooseButton = upload.find("button");
         const labelledBy = chooseButton

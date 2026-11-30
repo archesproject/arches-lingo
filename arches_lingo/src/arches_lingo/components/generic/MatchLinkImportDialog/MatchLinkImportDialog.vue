@@ -2,12 +2,12 @@
 import { computed, ref } from "vue";
 
 import { useGettext } from "vue3-gettext";
-import { useToast } from "primevue/usetoast";
+import { useToast } from "openvue/usetoast";
 
-import Button from "primevue/button";
-import Dialog from "primevue/dialog";
-import Message from "primevue/message";
-import ProgressSpinner from "primevue/progressspinner";
+import Button from "openvue/button";
+import Dialog from "openvue/dialog";
+import Message from "openvue/message";
+import ProgressSpinner from "openvue/progressspinner";
 import MatchLinkImportPreview from "@/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportPreview.vue";
 import MatchLinkImportResult from "@/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportResult.vue";
 import MatchLinkImportUpload from "@/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportUpload.vue";
