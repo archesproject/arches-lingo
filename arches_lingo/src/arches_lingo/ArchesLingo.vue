@@ -288,6 +288,11 @@ body {
     font-family: var(--p-lingo-font-family);
 }
 
+/* OpenVue's drawer style omits a border width, so browsers fall back to 3px. */
+.p-drawer {
+    border-width: 0.0625rem;
+}
+
 .p-multiselect .button-container a {
     display: none;
 }
