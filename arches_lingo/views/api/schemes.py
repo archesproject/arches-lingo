@@ -5,22 +5,19 @@ from django.db.models import Count
 from django.utils.translation import gettext as _
 from django.views.generic import View
 
-from arches.app.models.models import Language, ResourceInstance, TileModel
+from arches.app.models.models import Language, TileModel
 from arches.app.utils.response import JSONErrorResponse, JSONResponse
 
 from arches.extensions.querysets.models import ResourceTileTree
 
-from arches_lingo.const import (
-    CONCEPT_NAME_LANGUAGE_NODE,
-    CONCEPT_NAME_NODEGROUP,
-    SCHEMES_GRAPH_ID,
-)
+from arches_lingo.const import CONCEPT_NAME_NODEGROUP, CONCEPT_NAME_LANGUAGE_NODE
 from arches_lingo.mixins.permissions import AnonymousAccessMixin, LingoEditorMixin
 from arches_lingo.utils.concept_builder import ConceptBuilder
 from arches_lingo.utils.scheme_deletion import (
     SchemeDeletionError,
+    SchemeNotFoundError,
+    count_concepts_in_scheme,
     delete_scheme,
-    get_concept_ids_in_scheme,
 )
 
 
@@ -93,19 +90,17 @@ class SchemeLabelCountView(AnonymousAccessMixin, View):
 class SchemeDeleteView(LingoEditorMixin, View):
     def get(self, request, pk):
         """Report how many concepts deleting the scheme would also delete."""
-        return JSONResponse({"concept_count": len(get_concept_ids_in_scheme(pk))})
+        return JSONResponse({"concept_count": count_concepts_in_scheme(pk)})
 
     def delete(self, request, pk):
         try:
-            scheme = ResourceInstance.objects.get(pk=pk, graph_id=SCHEMES_GRAPH_ID)
-        except ResourceInstance.DoesNotExist:
+            deleted_concept_count = delete_scheme(pk, request.user)
+        except SchemeNotFoundError as error:
             return JSONErrorResponse(
                 title=_("Not found"),
-                message=_("Scheme not found."),
+                message=str(error),
                 status=HTTPStatus.NOT_FOUND,
             )
-        try:
-            deleted_concept_count = delete_scheme(scheme, request.user)
         except SchemeDeletionError as error:
             return JSONErrorResponse(
                 title=_("Cannot delete"),

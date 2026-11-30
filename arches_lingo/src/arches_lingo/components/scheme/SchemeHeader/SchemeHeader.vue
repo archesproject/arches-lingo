@@ -213,6 +213,7 @@ const isReconcilable = computed(
             currentLifecycleState.value?.id === PUBLISHED_LIFECYCLE_STATE_ID),
 );
 const isLockLoading = ref(false);
+const isDeleteLoading = ref(false);
 
 watch(
     [() => store.resource.value, () => store.error.value],
@@ -481,11 +482,14 @@ async function confirmDelete() {
     const schemeId = scheme.value.resourceinstanceid;
 
     let conceptCount: number;
+    isDeleteLoading.value = true;
     try {
         conceptCount = await fetchSchemeDeletionConceptCount(schemeId);
     } catch (error) {
         showDeleteError(error);
         return;
+    } finally {
+        isDeleteLoading.value = false;
     }
 
     confirm.require({
@@ -503,9 +507,11 @@ async function confirmDelete() {
                   ),
         group: "delete-scheme",
         accept: async () => {
+            isDeleteLoading.value = true;
             try {
                 await deleteScheme(schemeId);
             } catch (error) {
+                isDeleteLoading.value = false;
                 showDeleteError(error);
                 return;
             }
@@ -734,6 +740,7 @@ async function onReinstateConfirmed(cascade: boolean) {
                         class="delete-button"
                         :label="$gettext('Delete')"
                         :aria-label="$gettext('Delete Scheme')"
+                        :loading="isDeleteLoading"
                         @click="confirmDelete"
                     />
 

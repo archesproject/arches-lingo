@@ -1,5 +1,6 @@
 import datetime
 import uuid
+from unittest import mock
 
 from django.urls import reverse
 
@@ -16,6 +17,7 @@ from arches_lingo.const import (
     RELATION_STATUS_NODEGROUP,
 )
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, PUBLISHED_STATE_ID
+from arches_lingo.tasks import remove_deleted_scheme_from_index_task
 from arches_lingo.utils.scheme_deletion import SchemeDeletionError, delete_scheme
 from tests.tests import SchemeWithConceptsTestCase
 
@@ -107,7 +109,7 @@ class SchemeDeletionTests(SchemeWithConceptsTestCase):
         )
 
         with self.assertRaises(SchemeDeletionError):
-            delete_scheme(self.scheme, self.admin)
+            delete_scheme(self.scheme.pk, self.admin)
 
         self.assertEqual(
             ResourceInstance.objects.filter(
@@ -131,3 +133,24 @@ class SchemeDeletionTests(SchemeWithConceptsTestCase):
         self.assertTrue(
             ResourceInstance.objects.filter(pk=self.concepts[0].pk).exists()
         )
+
+    @mock.patch("arches_lingo.utils.scheme_deletion.CELERY_CONCEPT_COUNT_THRESHOLD", 0)
+    @mock.patch(
+        "arches_lingo.utils.scheme_deletion.task_management.check_if_celery_available",
+        return_value=True,
+    )
+    @mock.patch.object(remove_deleted_scheme_from_index_task, "apply_async")
+    def test_hands_index_cleanup_of_a_large_scheme_to_celery(
+        self, mock_apply_async, mock_check_if_celery_available
+    ):
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_scheme(self.scheme.pk, self.admin)
+
+        task_arguments = mock_apply_async.call_args.kwargs["args"]
+        deleted_resource_ids, referencing_resource_ids = task_arguments
+        self.assertEqual(
+            set(deleted_resource_ids),
+            {str(self.scheme.pk), *[str(c.pk) for c in self.concepts]},
+        )
+        self.assertEqual(referencing_resource_ids, [])
+        remove_deleted_scheme_from_index_task.apply(args=task_arguments)
