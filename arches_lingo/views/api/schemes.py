@@ -11,8 +11,14 @@ from arches.app.utils.response import JSONErrorResponse, JSONResponse
 from arches.extensions.querysets.models import ResourceTileTree
 
 from arches_lingo.const import CONCEPT_NAME_NODEGROUP, CONCEPT_NAME_LANGUAGE_NODE
-from arches_lingo.mixins.permissions import AnonymousAccessMixin
+from arches_lingo.mixins.permissions import AnonymousAccessMixin, LingoEditorMixin
 from arches_lingo.utils.concept_builder import ConceptBuilder
+from arches_lingo.utils.scheme_deletion import (
+    SchemeDeletionError,
+    SchemeNotFoundError,
+    count_concepts_in_scheme,
+    delete_scheme,
+)
 
 
 class SchemeResourceView(AnonymousAccessMixin, View):
@@ -79,3 +85,26 @@ class SchemeLabelCountView(AnonymousAccessMixin, View):
         ]
 
         return JSONResponse(labels_by_language)
+
+
+class SchemeDeleteView(LingoEditorMixin, View):
+    def get(self, request, pk):
+        """Report how many concepts deleting the scheme would also delete."""
+        return JSONResponse({"concept_count": count_concepts_in_scheme(pk)})
+
+    def delete(self, request, pk):
+        try:
+            deleted_concept_count = delete_scheme(pk, request.user)
+        except SchemeNotFoundError as error:
+            return JSONErrorResponse(
+                title=_("Not found"),
+                message=str(error),
+                status=HTTPStatus.NOT_FOUND,
+            )
+        except SchemeDeletionError as error:
+            return JSONErrorResponse(
+                title=_("Cannot delete"),
+                message=str(error),
+                status=HTTPStatus.BAD_REQUEST,
+            )
+        return JSONResponse({"deleted_concept_count": deleted_concept_count})
