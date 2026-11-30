@@ -541,15 +541,23 @@ class MatchLinkImportTests(OpenRefineRoundTripTestCase):
         )
 
     def test_locked_scheme_blocks_editors_but_not_lingo_admins(self):
-        set_lifecycle_state(self.scheme, LOCKED_STATE_ID)
-        upload_rows = [[str(self.concepts[2].pk), "http://example.org/x", ""]]
+        # Locking a scheme also moves its non-retired concepts into Locked.
+        for resource in [self.scheme, self.concepts[2]]:
+            set_lifecycle_state(resource, LOCKED_STATE_ID)
+        set_lifecycle_state(self.concepts[3], RETIRED_STATE_ID)
+        upload_rows = [
+            [str(self.concepts[2].pk), "http://example.org/x", ""],
+            [str(self.concepts[3].pk), "http://example.org/y", ""],
+        ]
 
         editor_preview = self.preview(csv_upload(upload_rows))
         self.client.force_login(self.other_editor)
         admin_preview = self.preview(csv_upload(upload_rows))
 
-        self.assertEqual(self.outcomes_of(editor_preview), {2: "scheme_locked"})
-        self.assertEqual(self.outcomes_of(admin_preview), {2: "add"})
+        self.assertEqual(
+            self.outcomes_of(editor_preview), {2: "scheme_locked", 3: "not_editable"}
+        )
+        self.assertEqual(self.outcomes_of(admin_preview), {2: "add", 3: "not_editable"})
 
     @patch(NOTIFY_COMPLETION)
     @patch(CELERY_CHECK, return_value=False)
@@ -712,6 +720,14 @@ class MatchLinkImportTests(OpenRefineRoundTripTestCase):
         for upload, patches in [
             (None, {}),
             (csv_upload([], header=("concept_id", "note")), {}),
+            (csv_upload([[str(self.concepts[2].pk), "", ""]]), {}),
+            (
+                csv_upload(
+                    [[str(self.concepts[2].pk), "", "http://e.org/a"]],
+                    header=("concept_id", "match_uri", "Match URI"),
+                ),
+                {},
+            ),
             (SimpleUploadedFile("empty.csv", b""), {}),
             (SimpleUploadedFile("latin.csv", "é".encode("latin-1")), {}),
             (

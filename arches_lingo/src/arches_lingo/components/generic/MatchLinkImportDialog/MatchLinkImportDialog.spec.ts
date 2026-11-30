@@ -1,4 +1,4 @@
-import { defineComponent, h } from "vue";
+import { defineComponent, h, watch } from "vue";
 
 import { flushPromises, mount } from "@vue/test-utils";
 import PrimeVue from "primevue/config";
@@ -53,9 +53,18 @@ vi.mock("@/arches_lingo/api.ts", () => ({
 const UPLOADED_FILE = new File(["concept_id,match_uri"], "matches.csv");
 const PREVIEWED_IMPORT_ID = 7;
 
-// PrimeVue's Dialog renders into a portal; render its slots in place instead.
+// PrimeVue's Dialog renders into a portal; render its slots in place instead,
+// and finish hiding as soon as it is told to.
 const DialogStub = defineComponent({
-    setup(_props, { slots }) {
+    props: { visible: Boolean },
+    emits: ["after-hide"],
+    setup(props, { slots, emit }) {
+        watch(
+            () => props.visible,
+            (isVisible) => {
+                if (!isVisible) emit("after-hide");
+            },
+        );
         return () => h("div", [slots.default?.(), slots.footer?.()]);
     },
 });
@@ -253,6 +262,29 @@ describe("MatchLinkImportDialog", () => {
         expect(wrapper.text()).toContain(
             "The search index could not be updated.",
         );
+    });
+
+    it("keeps a failed import in the dialog and does not offer it again", async () => {
+        vi.mocked(previewMatchLinkImport).mockResolvedValue(
+            previewWith({ add: 1 }),
+        );
+        vi.mocked(startMatchLinkImport).mockResolvedValue(
+            importRecord({ status: "failed", error_message: "Worker died" }),
+        );
+        const wrapper = mountDialog();
+        await selectFile(wrapper);
+
+        await addLinksButton(wrapper).trigger("click");
+        await flushPromises();
+
+        expect(wrapper.text()).toContain("Import failed.");
+        expect(wrapper.text()).toContain("Worker died");
+        expect(addLinksButton(wrapper)).toBeUndefined();
+        expect(
+            wrapper
+                .findAll("button")
+                .some((button) => button.text() === "Close"),
+        ).toBe(true);
     });
 
     it("limits an import opened from a scheme to that scheme", async () => {

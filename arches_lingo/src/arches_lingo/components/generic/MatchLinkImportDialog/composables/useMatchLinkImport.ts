@@ -35,6 +35,7 @@ export function useMatchLinkImport(schemeId?: string): {
     isPreviewing: Ref<boolean>;
     isApplying: Ref<boolean>;
     finishedImport: Ref<MatchLinkImportRecord | null>;
+    hasStartedImport: Ref<boolean>;
     previewFile: (file: File | null) => Promise<void>;
     applyImport: () => Promise<void>;
 } {
@@ -46,6 +47,9 @@ export function useMatchLinkImport(schemeId?: string): {
     const isPreviewing = ref(false);
     const isApplying = ref(false);
     const finishedImport = ref<MatchLinkImportRecord | null>(null);
+    // Once the server has accepted the import it cannot be started again, even
+    // when the dialog gives up waiting and so has no finished record to show.
+    const hasStartedImport = ref(false);
     let isUnmounted = false;
 
     onBeforeUnmount(() => {
@@ -56,6 +60,7 @@ export function useMatchLinkImport(schemeId?: string): {
         preview.value = null;
         previewErrorMessage.value = null;
         finishedImport.value = null;
+        hasStartedImport.value = false;
         if (!file) return;
 
         isPreviewing.value = true;
@@ -78,6 +83,7 @@ export function useMatchLinkImport(schemeId?: string): {
             const startedImport = await startMatchLinkImport(
                 preview.value.import_id,
             );
+            hasStartedImport.value = true;
             const completedImport = await waitForImport(startedImport);
             if (completedImport) reportFinishedImport(completedImport);
         } catch (error) {
@@ -134,16 +140,10 @@ export function useMatchLinkImport(schemeId?: string): {
     function reportFinishedImport(
         matchLinkImport: MatchLinkImportRecord,
     ): void {
+        finishedImport.value = matchLinkImport;
         if (matchLinkImport.status !== MATCH_LINK_IMPORT_COMPLETE_STATUS) {
-            toast.add({
-                severity: ERROR,
-                life: DEFAULT_ERROR_TOAST_LIFE,
-                summary: $gettext("The match link import failed"),
-                detail: matchLinkImport.error_message,
-            });
             return;
         }
-        finishedImport.value = matchLinkImport;
         const addedCount = matchLinkImport.outcome_counts[OUTCOME_ADD] ?? 0;
         toast.add({
             severity: matchLinkImport.error_message ? WARN : SUCCESS,
@@ -166,6 +166,7 @@ export function useMatchLinkImport(schemeId?: string): {
         isPreviewing,
         isApplying,
         finishedImport,
+        hasStartedImport,
         previewFile,
         applyImport,
     };

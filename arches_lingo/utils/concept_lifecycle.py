@@ -11,7 +11,6 @@ from arches_lingo.const import (
     TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
 )
 
-
 DRAFT_STATE_ID = uuid.UUID("0e7f8c6d-1f7b-4c2a-9a0c-2b9e0d6c8f11")
 EDITING_STATE_ID = uuid.UUID("b3a6a0d2-2b5c-4c2f-9d6c-0c2a5b7d1e8f")
 PUBLISHED_STATE_ID = uuid.UUID("6b0f1a7b-5b3d-4b2a-8a5b-7c3a1b0f2d9e")
@@ -60,19 +59,32 @@ def reasons_concepts_cannot_receive_data(
 
     Absent means writable. The concept matching "link" action, the reconciliation
     worksheet's ``editable`` column and the match-link import all apply this rule.
+    Locking a scheme moves its concepts into Locked; a lingo admin may still edit
+    them, and an editor is told the scheme is locked rather than that the concept
+    is not editable.
     """
-    editable_ids = {
-        str(concept_id)
-        for concept_id in ResourceInstance.objects.filter(
-            pk__in=concept_ids,
-            resource_instance_lifecycle_state__can_edit_resource_instances=True,
-        ).values_list("pk", flat=True)
+    lifecycle_by_concept_id = {
+        str(concept_id): (lifecycle_state_id, can_edit)
+        for concept_id, lifecycle_state_id, can_edit in ResourceInstance.objects.filter(
+            pk__in=concept_ids
+        ).values_list(
+            "pk",
+            "resource_instance_lifecycle_state_id",
+            "resource_instance_lifecycle_state__can_edit_resource_instances",
+        )
     }
-    reasons = {
-        concept_id: CANNOT_RECEIVE_NOT_EDITABLE
-        for concept_id in concept_ids
-        if concept_id not in editable_ids
-    }
+    reasons = {}
+    locked_concept_ids = set()
+    for concept_id in concept_ids:
+        lifecycle_state_id, can_edit = lifecycle_by_concept_id.get(
+            concept_id, (None, False)
+        )
+        if lifecycle_state_id == LOCKED_STATE_ID:
+            locked_concept_ids.add(concept_id)
+            if user_is_lingo_admin:
+                continue
+        if not can_edit:
+            reasons[concept_id] = CANNOT_RECEIVE_NOT_EDITABLE
     if user_is_lingo_admin:
         return reasons
 
@@ -88,8 +100,11 @@ def reasons_concepts_cannot_receive_data(
         ).values_list("pk", flat=True)
     }
     for concept_id in concept_ids:
-        if concept_id not in reasons and (
+        is_in_locked_scheme = (
             scheme_ids_by_concept_id.get(concept_id) in locked_scheme_ids
+        )
+        if is_in_locked_scheme and (
+            concept_id not in reasons or concept_id in locked_concept_ids
         ):
             reasons[concept_id] = CANNOT_RECEIVE_SCHEME_LOCKED
     return reasons

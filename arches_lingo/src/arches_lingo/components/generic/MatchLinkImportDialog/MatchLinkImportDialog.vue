@@ -14,7 +14,10 @@ import MatchLinkImportUpload from "@/arches_lingo/components/generic/MatchLinkIm
 
 import { MERGE_DIALOG_FRAME_PASS_THROUGH } from "@/arches_lingo/components/concept/ConceptMerge/constants.ts";
 import { useMatchLinkImport } from "@/arches_lingo/components/generic/MatchLinkImportDialog/composables/useMatchLinkImport.ts";
-import { OUTCOME_ADD } from "@/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts";
+import {
+    MATCH_LINK_IMPORT_COMPLETE_STATUS,
+    OUTCOME_ADD,
+} from "@/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts";
 import {
     DANGER,
     DEFAULT_TOAST_LIFE,
@@ -56,6 +59,7 @@ const {
     isPreviewing,
     isApplying,
     finishedImport,
+    hasStartedImport,
     previewFile,
     applyImport,
 } = useMatchLinkImport(schemeId);
@@ -71,7 +75,7 @@ const canApply = computed(
         linksToAddCount.value > 0 &&
         !isPreviewing.value &&
         !isApplying.value &&
-        !finishedImport.value,
+        !hasStartedImport.value,
 );
 
 const addLinksLabel = computed(() =>
@@ -86,7 +90,11 @@ const addLinksLabel = computed(() =>
 );
 
 const hasStartedApplying = computed(
-    () => isApplying.value || Boolean(finishedImport.value),
+    () => isApplying.value || hasStartedImport.value,
+);
+
+const isFinishedImportComplete = computed(
+    () => finishedImport.value?.status === MATCH_LINK_IMPORT_COMPLETE_STATUS,
 );
 
 const dismissLabel = computed(() =>
@@ -107,7 +115,11 @@ const workingText = computed(() => {
 // Kept in the page from the start, so screen readers announce what changes.
 const statusAnnouncement = computed(() => {
     if (workingText.value) return workingText.value;
-    if (finishedImport.value) return $gettext("Import finished.");
+    if (finishedImport.value) {
+        return isFinishedImportComplete.value
+            ? $gettext("Import finished.")
+            : $gettext("Import failed.");
+    }
     if (preview.value) {
         return $ngettext(
             "%{count} link checked",
@@ -129,7 +141,6 @@ function onVisibilityChange(isNowVisible: boolean): void {
         });
     }
     isVisible.value = isNowVisible;
-    if (!isNowVisible) emit(CLOSE_EVENT);
 }
 </script>
 
@@ -143,6 +154,7 @@ function onVisibilityChange(isNowVisible: boolean): void {
         :header="$gettext('Import Match Links')"
         :pt="DIALOG_PASS_THROUGH"
         @update:visible="onVisibilityChange"
+        @after-hide="emit(CLOSE_EVENT)"
     >
         <div class="dialog-body">
             <MatchLinkImportUpload
@@ -181,6 +193,7 @@ function onVisibilityChange(isNowVisible: boolean): void {
 
             <MatchLinkImportResult
                 v-if="finishedImport"
+                :is-complete="isFinishedImportComplete"
                 :outcome-counts="finishedImport.outcome_counts"
                 :error-message="finishedImport.error_message"
             />
@@ -201,7 +214,7 @@ function onVisibilityChange(isNowVisible: boolean): void {
                     @click="onVisibilityChange(false)"
                 />
                 <Button
-                    v-if="!finishedImport"
+                    v-if="!hasStartedImport || isApplying"
                     class="footer-button"
                     icon="pi pi-link"
                     :label="addLinksLabel"

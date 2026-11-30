@@ -19,6 +19,7 @@ from arches_lingo.utils.reconciliation.labels import join_labels
 MAX_IMPORT_LINKS = 10_000
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 REQUIRED_COLUMNS = ("concept_id", "match_uri")
+READ_COLUMNS = (*REQUIRED_COLUMNS, "match_type")
 SPREADSHEET_FIRST_DATA_ROW_NUMBER = 2
 
 SKOS_NAMESPACE = "http://www.w3.org/2004/02/skos/core#"
@@ -68,13 +69,41 @@ def parse_match_link_csv(uploaded_file):
         )
 
 
+def reject_columns_read_more_than_once(header, normalized_header):
+    """OpenRefine will not rename a column to one that exists, so a reconciled
+    match_uri column often sits beside the worksheet's empty one under a
+    similar name. Reading either silently would import nothing or the wrong
+    one."""
+    for column_name in READ_COLUMNS:
+        same_named_columns = [
+            original_name
+            for original_name, normalized_name in zip(header, normalized_header)
+            if normalized_name == column_name
+        ]
+        if len(same_named_columns) > 1:
+            raise RoundTripRequestError(
+                _(
+                    "More than one column is read as %(column)s: %(columns)s. "
+                    "Keep only one of them."
+                )
+                % {
+                    "column": column_name,
+                    "columns": join_labels(
+                        f'"{original_name}"' for original_name in same_named_columns
+                    ),
+                }
+            )
+
+
 def parse_match_links(csv_reader):
     header = next(csv_reader, None)
     if header is None:
         raise RoundTripRequestError(_("The file is empty."))
+    normalized_header = [normalize_column_name(column_name) for column_name in header]
+    reject_columns_read_more_than_once(header, normalized_header)
     column_index_by_name = {
-        normalize_column_name(column_name): column_index
-        for column_index, column_name in enumerate(header)
+        normalized_name: column_index
+        for column_index, normalized_name in enumerate(normalized_header)
     }
     missing_columns = [
         column_name
@@ -116,4 +145,11 @@ def parse_match_links(csv_reader):
                     )
                 }
             )
+    if not match_links:
+        raise RoundTripRequestError(
+            _(
+                "No row has a match_uri. Fill in the match_uri column and upload "
+                "the file again."
+            )
+        )
     return match_links

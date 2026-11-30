@@ -10,17 +10,23 @@ import {
     buildOutcomeLabels,
     summarizeOutcomeCounts,
 } from "@/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts";
-import { SUCCESS, WARN } from "@/arches_lingo/constants.ts";
+import { ERROR, SUCCESS, WARN } from "@/arches_lingo/constants.ts";
 
 import type { MatchLinkImportOutcomeCounts } from "@/arches_lingo/components/generic/MatchLinkImportDialog/types.ts";
 
-const { outcomeCounts, errorMessage } = defineProps<{
+const { isComplete, outcomeCounts, errorMessage } = defineProps<{
+    isComplete: boolean;
     outcomeCounts: MatchLinkImportOutcomeCounts;
     errorMessage: string;
 }>();
 
 const { $gettext } = useGettext();
 const outcomeLabels = buildOutcomeLabels($gettext);
+
+const severity = computed(() => {
+    if (!isComplete) return ERROR;
+    return errorMessage ? WARN : SUCCESS;
+});
 
 const outcomeTotals = computed(() =>
     summarizeOutcomeCounts($gettext, outcomeLabels, outcomeCounts),
@@ -29,18 +35,24 @@ const outcomeTotals = computed(() =>
 
 <template>
     <Message
-        :severity="errorMessage ? WARN : SUCCESS"
+        :severity="severity"
         :closable="false"
     >
         <div class="match-link-import-result">
-            <span>{{ $gettext("Import finished.") }}</span>
+            <span>{{
+                isComplete
+                    ? $gettext("Import finished.")
+                    : $gettext("Import failed.")
+            }}</span>
             <span v-if="errorMessage">{{ errorMessage }}</span>
-            <Tag
-                v-for="outcomeTotal in outcomeTotals"
-                :key="outcomeTotal.outcome"
-                :severity="outcomeTotal.severity"
-                :value="outcomeTotal.text"
-            />
+            <template v-if="isComplete">
+                <Tag
+                    v-for="outcomeTotal in outcomeTotals"
+                    :key="outcomeTotal.outcome"
+                    :severity="outcomeTotal.severity"
+                    :value="outcomeTotal.text"
+                />
+            </template>
         </div>
     </Message>
 </template>

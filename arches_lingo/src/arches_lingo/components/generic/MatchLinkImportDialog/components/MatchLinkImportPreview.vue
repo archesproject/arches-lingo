@@ -173,7 +173,7 @@ const hasInternalConceptLinks = computed(() =>
 .match-link-import-preview :deep(.p-datatable-column-title) {
     font-weight: var(--p-lingo-font-weight-normal);
     font-size: var(--p-lingo-font-size-small);
-    color: var(--p-neutral-500);
+    color: var(--p-lingo-muted-strong-color);
 }
 
 .match-link-import-preview .match-uri {

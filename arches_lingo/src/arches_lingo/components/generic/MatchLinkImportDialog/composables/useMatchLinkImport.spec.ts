@@ -88,7 +88,8 @@ describe("useMatchLinkImport", () => {
             .mockRejectedValueOnce(new Error("Bad Gateway"))
             .mockResolvedValueOnce(importRecord({ status: "running" }))
             .mockRejectedValue(new Error("Bad Gateway"));
-        const { applyImport, isApplying } = await useImportWithFile();
+        const { applyImport, isApplying, hasStartedImport } =
+            await useImportWithFile();
 
         const applying = applyImport();
         await vi.advanceTimersByTimeAsync(
@@ -101,6 +102,7 @@ describe("useMatchLinkImport", () => {
             MATCH_LINK_IMPORT_MAX_FAILED_POLLS + 2,
         );
         expect(isApplying.value).toBe(false);
+        expect(hasStartedImport.value).toBe(true);
         expect(toastAdd).toHaveBeenCalledTimes(1);
         expect(toastAdd).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -110,21 +112,21 @@ describe("useMatchLinkImport", () => {
         );
     });
 
-    it("reports an import that failed on the server", async () => {
+    it("keeps an import that failed on the server, until the next upload", async () => {
         vi.mocked(startMatchLinkImport).mockResolvedValue(
             importRecord({ status: "failed", error_message: "Worker died" }),
         );
-        const { applyImport, finishedImport } = await useImportWithFile();
+        const { applyImport, previewFile, finishedImport, hasStartedImport } =
+            await useImportWithFile();
 
         await applyImport();
+        const failedImport = finishedImport.value;
+        await previewFile(UPLOADED_FILE);
 
+        expect(failedImport?.error_message).toBe("Worker died");
+        expect(toastAdd).not.toHaveBeenCalled();
         expect(finishedImport.value).toBeNull();
-        expect(toastAdd).toHaveBeenCalledWith(
-            expect.objectContaining({
-                severity: "error",
-                detail: "Worker died",
-            }),
-        );
+        expect(hasStartedImport.value).toBe(false);
     });
 
     it("reports a request that could not be sent", async () => {
