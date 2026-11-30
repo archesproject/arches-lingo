@@ -309,13 +309,13 @@ defineExpose({
                     label: $gettext('Resize the editor panel'),
                     primaryPanelId: listPanelId,
                     layout: isNarrowScreen ? 'vertical' : 'horizontal',
-                    isVisible: !isEditorMaximized,
+                    isVisible: isEditorOpen && !isEditorMaximized,
                 })
             "
         >
             <SplitterPanel
                 v-show="!isEditorMaximized"
-                :size="isEditorOpen ? 50 : 100"
+                :size="50"
                 :min-size="30"
                 class="list-panel"
             >
@@ -457,12 +457,13 @@ defineExpose({
             </SplitterPanel>
 
             <SplitterPanel
-                v-if="isEditorOpen"
+                v-show="isEditorOpen"
                 :size="50"
                 :min-size="30"
                 class="editor-panel"
             >
                 <ComponentEditor
+                    v-if="isEditorOpen"
                     :key="editorInstanceKey"
                     :is-editor-maximized="isEditorMaximized"
                     :is-editor-loading="isEditorLoading ?? false"

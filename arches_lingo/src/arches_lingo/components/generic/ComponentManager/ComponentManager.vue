@@ -71,6 +71,9 @@ const splitterLayout = computed(() =>
     isNarrowScreen.value ? "vertical" : "horizontal",
 );
 
+const SECTIONS_PANEL_SIZE = 68;
+const EDITOR_PANEL_SIZE = 100 - SECTIONS_PANEL_SIZE;
+
 const sectionsPanelId = useId();
 
 const processedComponentData = ref(
@@ -405,7 +408,7 @@ async function focusSectionHeading(componentName: string) {
             <SplitterPanel
                 v-show="editorState !== MAXIMIZED"
                 class="content"
-                :size="50"
+                :size="SECTIONS_PANEL_SIZE"
             >
                 <div
                     :id="sectionsPanelId"
@@ -451,7 +454,7 @@ async function focusSectionHeading(componentName: string) {
             and only its content is unmounted while the editor is closed. -->
             <SplitterPanel
                 v-show="editorState !== CLOSED"
-                :size="50"
+                :size="EDITOR_PANEL_SIZE"
                 class="splitter-panel-parent"
             >
                 <ComponentEditor
