@@ -10,6 +10,7 @@ import ProgressSpinner from "openvue/progressspinner";
 import RadioButton from "openvue/radiobutton";
 
 import { exportThesaurus } from "@/arches_lingo/api.ts";
+import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { generateArchesURL } from "@/arches/utils/generate-arches-url.ts";
 import { useReconciliationWorksheetDownload } from "@/arches_lingo/composables/useReconciliationWorksheetDownload.ts";
 import {
@@ -30,6 +31,7 @@ const RECONCILIATION_WORKSHEET_FORMAT = "reconciliation-worksheet";
 const { $gettext } = useGettext();
 const toast = useToast();
 const { downloadWorksheet } = useReconciliationWorksheetDownload();
+const { isEditor } = useUserStore();
 
 const props = defineProps<{
     resourceId: string;
@@ -48,11 +50,16 @@ const exportformatOptions = ref([
     { label: "RDF/XML", value: "rdf", disabled: false },
     { label: "CSV", value: "csv", disabled: false },
     { label: "JSON-LD", value: "jsonld", disabled: false },
-    {
-        label: $gettext("Reconciliation worksheet (OpenRefine)"),
-        value: RECONCILIATION_WORKSHEET_FORMAT,
-        disabled: false,
-    },
+    // The worksheet feeds the match-link import, which only editors can run.
+    ...(isEditor
+        ? [
+              {
+                  label: $gettext("Reconciliation worksheet (OpenRefine)"),
+                  value: RECONCILIATION_WORKSHEET_FORMAT,
+                  disabled: false,
+              },
+          ]
+        : []),
 ]);
 const fileName = ref();
 

@@ -14,7 +14,7 @@ def remove_lingo_exporter_group(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("arches_lingo", "0021_add_uri_and_part_of_scheme_indexes"),
+        ("arches_lingo", "0023_merge_match_link_import_and_unaccented_label_search"),
         ("auth", "0001_initial"),
     ]
 
