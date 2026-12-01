@@ -9,34 +9,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+-   Add concept merge workflow, with merge history on the concept header [#801](https://github.com/archesproject/arches-lingo/pull/801)
+-   Add concept match detection: find concepts that probably mean the same thing, within or across schemes, and link, merge or dismiss them [#802](https://github.com/archesproject/arches-lingo/pull/802)
+-   Add an OpenRefine reconciliation service for published schemes, with suggest, preview and data extension [#809](https://github.com/archesproject/arches-lingo/pull/809)
+-   Add a reconciliation worksheet export (by scheme, concept set or advanced search) for matching concepts to external authorities in OpenRefine, and a match link import that brings the matches back as exactMatch, closeMatch or relatedMatch links [#812](https://github.com/archesproject/arches-lingo/pull/812)
 -   Add a "Get as..." control to download a single concept or scheme as JSON-LD, Turtle, N-Triples, or RDF/XML [#787](https://github.com/archesproject/arches-lingo/pull/787)
 -   Add support for exporting Lingo Thesauri (schemes & concepts) to N-Triples and Turtle formats [#778](https://github.com/archesproject/arches-lingo/pull/778)
 -   Add support for importing thesauri from N-Triples and Turtle files [#779](https://github.com/archesproject/arches-lingo/pull/779)
--   Add concept merge workflow, with merge history on the concept header [#801](https://github.com/archesproject/arches-lingo/pull/801)
--   Add concept match detection: find concepts that probably mean the same thing, within or across schemes, and link them with exactMatch or merge them [#802](https://github.com/archesproject/arches-lingo/pull/802)
--   Add an OpenRefine reconciliation service for published schemes, with suggest, preview and data extension [#809](https://github.com/archesproject/arches-lingo/pull/809)
--   Add a reconciliation worksheet export (by scheme, concept set or advanced search) for matching concepts to external authorities in OpenRefine, and a match link import that brings the matches back as exactMatch, closeMatch or relatedMatch links [#812](https://github.com/archesproject/arches-lingo/pull/812)
+-   Add Overwrite and Ignore options to SKOS import, matching existing schemes and concepts by subject URI so a re-import no longer duplicates them [#827](https://github.com/archesproject/arches-lingo/pull/827)
+-   Round-trip concept types (guide term, hierarchy name, facet) through SKOS as `dcterms:type` [#829](https://github.com/archesproject/arches-lingo/pull/829)
+-   Report what a SKOS import could not import in its completion notification and load event [#833](https://github.com/archesproject/arches-lingo/pull/833)
+-   Add `LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT` and `LINGO_CELERY_CONCEPT_COUNT_THRESHOLD` settings for when imports and exports need a Celery worker [#832](https://github.com/archesproject/arches-lingo/pull/832)
+-   Add a Lingo Exporter group and a `LINGO_ALLOW_ANONYMOUS_EXPORT` setting for exporting without edit rights [#784](https://github.com/archesproject/arches-lingo/pull/784)
+-   Add `load_aat` management command to download and load the Getty AAT [#798](https://github.com/archesproject/arches-lingo/pull/798)
+-   Add `hierarchy name` and `facet` term types and the AAT associative relationship types to the reference data controlled lists [#798](https://github.com/archesproject/arches-lingo/pull/798)
+-   Add options to `packages -o import_lingo_resources` for identifiers, namespaces, lifecycle state, pinned resource ids, indexing, staging and the Celery byte size limit [#798](https://github.com/archesproject/arches-lingo/pull/798)
+-   Add an Increase Contrast mode [#817](https://github.com/archesproject/arches-lingo/pull/817)
+-   Add a not-found page for unknown concepts, schemes and paths [#821](https://github.com/archesproject/arches-lingo/pull/821)
+-   Add language records to dumped fixture archives, merged into the target's languages on load [#774](https://github.com/archesproject/arches-lingo/pull/774)
+-   Add database indexes for URI and scheme membership lookups [#804](https://github.com/archesproject/arches-lingo/pull/804)
 
 ### Changed
 
--   Require Arches 8.2. arches-querysets, arches-vue-components and arches-controlled-lists are now bundled with Arches and are no longer separate dependencies
+-   Require Arches 8.2. arches-querysets, arches-vue-components and arches-controlled-lists are now bundled with Arches and are no longer separate dependencies [#822](https://github.com/archesproject/arches-lingo/pull/822)
+-   Move the frontend from PrimeVue to OpenVue [#800](https://github.com/archesproject/arches-lingo/pull/800) [#835](https://github.com/archesproject/arches-lingo/pull/835)
+-   Improve accessibility toward WCAG 2.2 AA: accessible names, landmarks, keyboard access, focus management, status announcements and narrow-screen layouts [#813](https://github.com/archesproject/arches-lingo/pull/813) [#814](https://github.com/archesproject/arches-lingo/pull/814)
+-   Raise the SKOS file size that imports without a Celery worker from 100 KB to 1 MB [#832](https://github.com/archesproject/arches-lingo/pull/832)
+-   Ignore diacritics in concept search and label and note filters [#831](https://github.com/archesproject/arches-lingo/pull/831)
+-   Delete a Draft scheme's concepts along with the scheme [#830](https://github.com/archesproject/arches-lingo/pull/830)
+-   Match scheme labels in the hierarchy filter [#773](https://github.com/archesproject/arches-lingo/pull/773)
+-   Allow Lingo editors to export without membership in additional Arches groups, and hide the export button from users who cannot export [#766](https://github.com/archesproject/arches-lingo/pull/766)
+-   Return users to the page they were on after signing in [#821](https://github.com/archesproject/arches-lingo/pull/821)
+-   Save image metadata collected as node values to the file record [#818](https://github.com/archesproject/arches-lingo/pull/818)
 -   Index concepts in a single pass after retiring or deleting a concept, rather than once per rehomed child [#801](https://github.com/archesproject/arches-lingo/pull/801)
+-   Improve dashboard label statistics performance [#796](https://github.com/archesproject/arches-lingo/pull/796)
 -   Match `%` and `_` in a search term literally rather than as wildcards [#809](https://github.com/archesproject/arches-lingo/pull/809)
+-   Rewrite the in-app help for this release
 
 ### Fixed
 
 -   Fix SKOS export dropping all but one broader concept when a classification tile names several parents, and failing on typed relations such as "distinguished from" or on values with no type [#809](https://github.com/archesproject/arches-lingo/pull/809)
-
-## [1.1.2] - Unreleased
-
-### Added
-
--   Add `load_aat` management command to download and load the Getty AAT [#798](https://github.com/archesproject/arches-lingo/pull/798)
-
-### Fixed
-
+-   Keep SKOS match predicates written as plain URI references on import [#828](https://github.com/archesproject/arches-lingo/pull/828)
+-   Fix export tasks not being handed to Celery when needed, and export file names and notification labels [#806](https://github.com/archesproject/arches-lingo/pull/806) [#816](https://github.com/archesproject/arches-lingo/pull/816)
+-   Fix label encoding in concept matching and elsewhere [#805](https://github.com/archesproject/arches-lingo/pull/805) [#811](https://github.com/archesproject/arches-lingo/pull/811)
 -   Write and read column headers in dumped fixture archives so loading is not affected by model field ordering [#765](https://github.com/archesproject/arches-lingo/pull/765)
--   Allow Lingo editors to export without membership in additional Arches groups, and hide the export button from anonymous users [#766](https://github.com/archesproject/arches-lingo/pull/766)
+-   Fix hierarchical recursion in the concept tree and concept builder [#799](https://github.com/archesproject/arches-lingo/pull/799)
+-   Fix stale unsaved-changes state in editors [#786](https://github.com/archesproject/arches-lingo/pull/786)
+-   Fix the login button height in the header [#791](https://github.com/archesproject/arches-lingo/pull/791)
+-   Fix UI defects in editors' Escape and unsaved-changes handling, the tree filter, duplicate saves, failed saves and deletes, identifier URLs, the dashboard scheme filter and the concept counter [#821](https://github.com/archesproject/arches-lingo/pull/821)
+
+## [1.1.2] - Not released
+
+The 1.1.2 changes were released in 1.2.0 instead.
 
 ## [1.1.1] - 2026-07-31
 
