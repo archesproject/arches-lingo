@@ -199,7 +199,7 @@ const hasPersistedResourceInstance = computed(() => {
 });
 
 const store = useResourceStore();
-const { isEditor, isLingoAdmin } = useUserStore();
+const { isEditor, isLingoAdmin, canExport } = useUserStore();
 const { publicServerAddress, reconciliationEnabled } = storeToRefs(
     useAppSettingsStore(),
 );
@@ -723,7 +723,7 @@ async function onReinstateConfirmed(cascade: boolean) {
                         <span>{{ $gettext("History") }}</span>
                     </Button>
                     <Button
-                        v-if="isEditor"
+                        v-if="canExport"
                         :aria-label="$gettext('Export')"
                         class="add-button"
                         @click="openExportDialog"

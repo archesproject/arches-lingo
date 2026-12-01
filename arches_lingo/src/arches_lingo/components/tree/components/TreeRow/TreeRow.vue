@@ -103,7 +103,7 @@ const shouldShowAddChildButton = computed(function () {
             :action-tab-index="actionTabIndex"
         />
         <ExportIcon
-            v-if="node.data.id !== NEW && userStore.isEditor"
+            v-if="node.data.id !== NEW && userStore.canExport"
             :node="node"
             :export-label="exportLabel"
             :action-tab-index="actionTabIndex"
