@@ -1,5 +1,6 @@
 import copy
 import filetype
+import functools
 import json
 import logging
 import os
@@ -52,6 +53,7 @@ from arches_lingo.utils.skos_reimport import (
     delete_skos_sourced_tiles,
     normalize_overwrite_option,
     prepare_resources_for_reimport,
+    save_to_tiles_replacing_skos_sourced_tiles,
 )
 
 logger = logging.getLogger(__name__)
@@ -1377,24 +1379,15 @@ class LingoResourceImporter(BaseImportModule):
                     """UPDATE load_event SET status = %s WHERE loadid = %s""",
                     ("validated", self.loadid),
                 )
-                # Replaced tiles are removed in the same transaction that writes
-                # their replacements, so a failed save leaves them in place.
                 with report_elapsed("staging -> tiles", log=self.log):
-                    with transaction.atomic():
-                        delete_skos_sourced_tiles(self.replaced_resource_ids)
-                        if self.skip_indexing:
-                            save_result = save_to_tiles_without_indexing(
-                                self.userid, self.loadid
-                            )
-                        else:
-                            save_result = save_to_tiles(self.userid, self.loadid)
-                        # A save that wrote the tiles but failed to index them
-                        # reports data "saved"; only an unwritten save rolls back.
-                        if (
-                            not save_result.get("success")
-                            and save_result.get("data") != "saved"
-                        ):
-                            raise Exception(save_result.get("message"))
+                    save_result = self._save_staged_tiles()
+                # A save that wrote the tiles but failed to index them reports
+                # data "saved"; only an unwritten save is a failed import.
+                if (
+                    not save_result.get("success")
+                    and save_result.get("data") != "saved"
+                ):
+                    raise Exception(save_result.get("message"))
                 with report_elapsed("resource_x_resource graphids", log=self.log):
                     cursor.execute(
                         """CALL __arches_update_resource_x_resource_with_graphids();"""
@@ -1422,6 +1415,19 @@ class LingoResourceImporter(BaseImportModule):
                     ("failed", datetime.now(), self.loadid),
                 )
         self._finalize_import()
+
+    def _save_staged_tiles(self):
+        save_function = save_to_tiles
+        if self.replaced_resource_ids:
+            save_function = functools.partial(
+                save_to_tiles_replacing_skos_sourced_tiles,
+                replaced_resource_ids=self.replaced_resource_ids,
+            )
+        if self.skip_indexing:
+            return save_to_tiles_without_indexing(
+                self.userid, self.loadid, save_function=save_function
+            )
+        return save_function(self.userid, self.loadid)
 
     def _prepare_skos_reimport(self):
         # Recorded first: Ignore can drop the scheme itself from the load.

@@ -1,15 +1,51 @@
+import logging
 from collections import defaultdict
+from itertools import batched
 
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import F
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from arches.app.models.models import Node, ResourceInstance, TileModel
+from arches.app.etl_modules.save import (
+    _post_save_edit_log,
+    _update_load_details,
+    disable_tile_triggers,
+    log_event_details,
+)
+from arches.app.etl_modules.staging_to_tile import staging_to_tile
+from arches.app.models.models import (
+    EditLog,
+    LoadEvent,
+    Node,
+    ResourceInstance,
+    TileModel,
+)
+from arches.app.models.system_settings import settings
 
 from arches_lingo.const import CONCEPTS_GRAPH_ID, SCHEMES_GRAPH_ID
 
+logger = logging.getLogger(__name__)
+
 OVERWRITE = "overwrite"
 IGNORE = "ignore"
+
+# Accepts the spellings other `packages -ow` operations take, so a yes/no answer
+# is not silently read as Overwrite. An empty value keeps the Overwrite default
+# of `packages -o import_reference_data`.
+OVERWRITE_OPTION_ALIASES = {
+    "": OVERWRITE,
+    "overwrite": OVERWRITE,
+    "t": OVERWRITE,
+    "true": OVERWRITE,
+    "y": OVERWRITE,
+    "yes": OVERWRITE,
+    "ignore": IGNORE,
+    "f": IGNORE,
+    "false": IGNORE,
+    "n": IGNORE,
+    "no": IGNORE,
+}
 
 LINGO_GRAPH_IDS = [SCHEMES_GRAPH_ID, CONCEPTS_GRAPH_ID]
 
@@ -38,7 +74,16 @@ class ReimportBlockedError(Exception):
 
 
 def normalize_overwrite_option(overwrite_option):
-    return IGNORE if overwrite_option == IGNORE else OVERWRITE
+    normalized_option = OVERWRITE_OPTION_ALIASES.get(
+        str(overwrite_option or "").strip().lower()
+    )
+    if normalized_option is None:
+        raise ValueError(
+            _(
+                'Unknown overwrite option "{option}". Use "{overwrite}" or "{ignore}".'
+            ).format(option=overwrite_option, overwrite=OVERWRITE, ignore=IGNORE)
+        )
+    return normalized_option
 
 
 def find_resource_ids_by_subject_uri(subject_uris):
@@ -149,8 +194,13 @@ def find_nodegroup_aliases_by_id():
     )
 
 
-def delete_skos_sourced_tiles(resource_ids):
+def delete_skos_sourced_tiles(resource_ids, edit_log_transaction_id=None):
     """Remove the tiles an overwrite replaces.
+
+    With `edit_log_transaction_id`, each deleted tile gets a "tile delete" edit
+    log entry under that transaction, alongside the "tile create" entries the
+    staged save writes for their replacements. A load that bypasses staging
+    writes no edit log, so it passes none.
 
     Deleting through the ORM also removes the resource relationships those
     tiles hold, which a raw delete would leave behind. The deferred foreign key
@@ -165,8 +215,88 @@ def delete_skos_sourced_tiles(resource_ids):
         for nodegroup_id, alias in find_nodegroup_aliases_by_id().items()
         if alias in SKOS_SOURCED_NODEGROUP_ALIASES
     ]
-    TileModel.objects.filter(
+    tiles_to_delete = TileModel.objects.filter(
         resourceinstance_id__in=resource_ids,
         nodegroup_id__in=skos_sourced_nodegroup_ids,
-    ).delete()
+    )
+    if edit_log_transaction_id:
+        log_tile_deletions(tiles_to_delete, edit_log_transaction_id)
+    tiles_to_delete.delete()
     connection.check_constraints()
+
+
+def log_tile_deletions(tiles_to_delete, transaction_id):
+    deleted_at = timezone.now()
+    edit_log_entries = (
+        EditLog(
+            resourceclassid=str(graph_id),
+            resourceinstanceid=str(resource_id),
+            nodegroupid=str(nodegroup_id),
+            tileinstanceid=str(tile_id),
+            edittype="tile delete",
+            oldvalue=tile_data,
+            timestamp=deleted_at,
+            note="replaced by SKOS import overwrite",
+            transactionid=transaction_id,
+        )
+        for tile_id, resource_id, graph_id, nodegroup_id, tile_data in (
+            tiles_to_delete.values_list(
+                "tileid",
+                "resourceinstance_id",
+                "resourceinstance__graph_id",
+                "nodegroup_id",
+                "data",
+            ).iterator(chunk_size=settings.BULK_IMPORT_BATCH_SIZE)
+        )
+    )
+    for edit_log_batch in batched(edit_log_entries, settings.BULK_IMPORT_BATCH_SIZE):
+        EditLog.objects.bulk_create(edit_log_batch)
+
+
+def save_to_tiles_replacing_skos_sourced_tiles(
+    userid, loadid, replaced_resource_ids, index=True
+):
+    """Arches' save_to_tiles, deleting the tiles an overwrite replaces first.
+
+    The deletes and the save share one transaction, so a failed save leaves
+    the replaced tiles in place. save_to_tiles cannot provide that from inside
+    an outer transaction: re-enabling the tile triggers issues its own COMMIT,
+    which would commit the deletes even after staging_to_tile rolled back.
+    Here the triggers are disabled and re-enabled inside the transaction, so a
+    rollback restores them too.
+    """
+    try:
+        with transaction.atomic(), connection.cursor() as cursor:
+            delete_skos_sourced_tiles(
+                replaced_resource_ids, edit_log_transaction_id=loadid
+            )
+            disable_tile_triggers(cursor, loadid)
+            log_event_details(cursor, loadid, "done|Saving the tiles...")
+            staging_to_tile(loadid)
+            # Postgres refuses to alter the tiles table while the inserts'
+            # deferred foreign key checks are still pending.
+            connection.check_constraints()
+            log_event_details(
+                cursor, loadid, "done|Reenabling the triggers in the tile table..."
+            )
+            cursor.execute(
+                """
+                ALTER TABLE tiles ENABLE TRIGGER __arches_check_excess_tiles_trigger;
+                ALTER TABLE tiles ENABLE TRIGGER __arches_trg_update_spatial_attributes;
+            """
+            )
+            _update_load_details(cursor, loadid)
+    except Exception as error:
+        logger.exception(error)
+        LoadEvent.objects.filter(loadid=loadid).update(
+            status="failed", load_end_time=timezone.now()
+        )
+        return {
+            "status": 400,
+            "success": False,
+            "title": _("Failed to complete load"),
+            "message": _("Unable to replace the existing tiles: {error}").format(
+                error=error
+            ),
+        }
+    return _post_save_edit_log(userid, loadid, index=index)
