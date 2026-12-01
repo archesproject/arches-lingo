@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import arches from "arches";
 import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useGettext } from "vue3-gettext";
 
 import Button from "openvue/button";
 
+import { routeNames } from "@/arches_lingo/routes.ts";
 import { SECONDARY } from "@/arches_lingo/constants.ts";
 import { getSafeNextPath } from "@/arches_lingo/utils.ts";
 
 const { $gettext } = useGettext();
 const route = useRoute();
+const router = useRouter();
 
 // Pass the post-login destination through the MFA flow
 const multiFactorLoginUrl = computed(() => {
     const nextPath =
         getSafeNextPath(route.query.next) ??
         getSafeNextPath(route.redirectedFrom?.fullPath) ??
-        "/dashboard";
+        router.resolve({ name: routeNames.dashboard }).href;
     return `${arches.urls.auth}?next=${encodeURIComponent(nextPath)}`;
 });
 </script>
