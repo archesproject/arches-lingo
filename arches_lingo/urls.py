@@ -18,7 +18,11 @@ from arches_lingo.views.api.lifecycle import LifecycleStatesView
 from arches_lingo.views.api.dashboard import DashboardStatsView
 from arches_lingo.views.api.edit_log import ResourceEditLogAPIView
 from arches_lingo.views.api.export import ThesaurusExportView
-from arches_lingo.views.api.schemes import SchemeResourceView, SchemeLabelCountView
+from arches_lingo.views.api.schemes import (
+    SchemeDeleteView,
+    SchemeLabelCountView,
+    SchemeResourceView,
+)
 from arches_lingo.views.api.advanced_search import (
     AdvancedSearchView,
     AdvancedSearchOptionsView,
@@ -58,6 +62,12 @@ from arches_lingo.views.api.concept_merge import (
     ConceptMergeHistoryView,
     ConceptMergePreviewView,
     ConceptMergeView,
+)
+from arches_lingo.views.api.openrefine_round_trip import (
+    MatchLinkImportApplyView,
+    MatchLinkImportDetailView,
+    MatchLinkImportPreviewView,
+    ReconciliationWorksheetView,
 )
 from arches_lingo.views.api.reconciliation import (
     ReconciliationPreviewView,
@@ -137,7 +147,7 @@ urlpatterns = [
         name="api-lingo-settings",
     ),
     # Must precede the generic api/lingo/<slug:graph> routes, which would
-    # otherwise capture "reconcile" as a graph slug.
+    # otherwise capture these paths as graph slugs.
     path(
         "api/lingo/reconcile",
         ReconciliationServiceView.as_view(),
@@ -157,6 +167,26 @@ urlpatterns = [
         "api/lingo/reconcile/preview",
         ReconciliationPreviewView.as_view(),
         name="api-lingo-reconcile-preview",
+    ),
+    path(
+        "api/lingo/reconciliation-worksheet",
+        ReconciliationWorksheetView.as_view(),
+        name="api-lingo-reconciliation-worksheet",
+    ),
+    path(
+        "api/lingo/match-link-imports/preview",
+        MatchLinkImportPreviewView.as_view(),
+        name="api-lingo-match-link-import-preview",
+    ),
+    path(
+        "api/lingo/match-link-imports/<int:pk>/apply",
+        MatchLinkImportApplyView.as_view(),
+        name="api-lingo-match-link-import-apply",
+    ),
+    path(
+        "api/lingo/match-link-imports/<int:pk>",
+        MatchLinkImportDetailView.as_view(),
+        name="api-lingo-match-link-import",
     ),
     path(
         "api/lingo/schemes/<slug:scheme_identifier>/reconcile",
@@ -294,6 +324,11 @@ urlpatterns = [
         "api/lingo/schemes/<uuid:pk>/label-counts",
         SchemeLabelCountView.as_view(),
         name="api-lingo-scheme-label-counts",
+    ),
+    path(
+        "api/lingo/schemes/<uuid:pk>/delete",
+        SchemeDeleteView.as_view(),
+        name="api-lingo-scheme-delete",
     ),
     path(
         "api/lingo/sources",

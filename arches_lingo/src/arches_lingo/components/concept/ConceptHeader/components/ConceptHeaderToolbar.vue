@@ -3,11 +3,11 @@ import { computed, inject, ref, watch } from "vue";
 
 import { useGettext } from "vue3-gettext";
 import { useRouter } from "vue-router";
-import { useToast } from "primevue/usetoast";
+import { useToast } from "openvue/usetoast";
 import { storeToRefs } from "pinia";
 
-import Button from "primevue/button";
-import Tag from "primevue/tag";
+import Button from "openvue/button";
+import Tag from "openvue/tag";
 
 import GenericWidget from "@/arches_vue_components/generics/GenericWidget/GenericWidget.vue";
 
@@ -96,7 +96,7 @@ const { $gettext } = useGettext();
 const toast = useToast();
 const router = useRouter();
 
-const { isEditor } = storeToRefs(useUserStore());
+const { isEditor, canExport } = storeToRefs(useUserStore());
 const resourceStore = useResourceStore();
 const conceptStore = useConceptStore();
 
@@ -530,7 +530,7 @@ function onMergeCancelled() {
                 <span>{{ $gettext("History") }}</span>
             </Button>
             <Button
-                v-if="isEditor"
+                v-if="canExport"
                 :aria-label="$gettext('Export')"
                 class="add-button"
                 @click="openExportDialog"

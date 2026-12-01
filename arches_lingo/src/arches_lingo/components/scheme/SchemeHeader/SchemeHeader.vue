@@ -6,15 +6,15 @@ import { useDialogFocusReturn } from "@/arches_lingo/composables/useDialogFocusR
 import { useEditLog } from "@/arches_lingo/composables/useEditLog.ts";
 import { setPageTitleDetail } from "@/arches_lingo/composables/usePageTitle.ts";
 
-import { useConfirm } from "primevue/useconfirm";
+import { useConfirm } from "openvue/useconfirm";
 import { useRouter } from "vue-router";
-import { useToast } from "primevue/usetoast";
+import { useToast } from "openvue/usetoast";
 import { storeToRefs } from "pinia";
 
-import Skeleton from "primevue/skeleton";
-import ConfirmDialog from "primevue/confirmdialog";
-import Dialog from "primevue/dialog";
-import Button from "primevue/button";
+import Skeleton from "openvue/skeleton";
+import ConfirmDialog from "openvue/confirmdialog";
+import Dialog from "openvue/dialog";
+import Button from "openvue/button";
 
 import ExportThesauri from "@/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue";
 import LifecycleButtons from "@/arches_lingo/components/scheme/SchemeHeader/components/LifecycleButtons.vue";
@@ -26,6 +26,7 @@ import SchemeReconciliationServiceField from "@/arches_lingo/components/scheme/S
 import ConceptIdentifierCounterField from "@/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue";
 import GetAsMenu from "@/arches_lingo/components/generic/GetAsMenu.vue";
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
+import MatchLinkImportDialog from "@/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue";
 
 import {
     DANGER,
@@ -39,7 +40,8 @@ import {
 import { PREF_LABEL } from "@/arches_controlled_lists/constants.ts";
 
 import {
-    deleteLingoResource,
+    deleteScheme,
+    fetchSchemeDeletionConceptCount,
     fetchSchemeResource,
     fetchResourceIdentifiers,
     fetchConceptIdentifierCounter,
@@ -149,6 +151,7 @@ const showMoreLabel = computed(() =>
 
 const isLoading = ref(true);
 const showExportDialog = ref(false);
+const showMatchLinkImportDialog = ref(false);
 const exportDialogKey = ref(0);
 const schemeNameHeadingRef = ref<HTMLElement | null>(null);
 
@@ -196,7 +199,7 @@ const hasPersistedResourceInstance = computed(() => {
 });
 
 const store = useResourceStore();
-const { isEditor, isLingoAdmin } = useUserStore();
+const { isEditor, isLingoAdmin, canExport } = useUserStore();
 const { publicServerAddress, reconciliationEnabled } = storeToRefs(
     useAppSettingsStore(),
 );
@@ -212,6 +215,7 @@ const isReconcilable = computed(
             currentLifecycleState.value?.id === PUBLISHED_LIFECYCLE_STATE_ID),
 );
 const isLockLoading = ref(false);
+const isDeleteLoading = ref(false);
 
 watch(
     [() => store.resource.value, () => store.error.value],
@@ -464,35 +468,59 @@ function onConceptIdentifierCounterUpdate(updatedCounter: {
     conceptIdentifierCounter.value = updatedCounter.conceptIdentifierCounter;
 }
 
-function confirmDelete() {
+function showDeleteError(error: unknown) {
+    toast.add({
+        severity: ERROR,
+        life: DEFAULT_ERROR_TOAST_LIFE,
+        summary: $gettext("Error deleting scheme"),
+        detail: error instanceof Error ? error.message : undefined,
+    });
+}
+
+async function confirmDelete() {
+    if (!scheme.value) {
+        return;
+    }
+    const schemeId = scheme.value.resourceinstanceid;
+
+    let conceptCount: number;
+    isDeleteLoading.value = true;
+    try {
+        conceptCount = await fetchSchemeDeletionConceptCount(schemeId);
+    } catch (error) {
+        showDeleteError(error);
+        return;
+    } finally {
+        isDeleteLoading.value = false;
+    }
+
     confirm.require({
         header: $gettext("Confirmation"),
-        message: $gettext("Are you sure you want to delete this scheme?"),
+        message:
+            conceptCount === 0
+                ? $gettext("Are you sure you want to delete this scheme?")
+                : interpolate(
+                      $ngettext(
+                          "Are you sure you want to delete this scheme and its %{count} concept? This cannot be undone.",
+                          "Are you sure you want to delete this scheme and its %{count} concepts? This cannot be undone.",
+                          conceptCount,
+                      ),
+                      { count: String(conceptCount) },
+                  ),
         group: "delete-scheme",
-        accept: () => {
-            if (!scheme.value) {
+        accept: async () => {
+            isDeleteLoading.value = true;
+            try {
+                await deleteScheme(schemeId);
+            } catch (error) {
+                isDeleteLoading.value = false;
+                showDeleteError(error);
                 return;
             }
-
-            try {
-                deleteLingoResource(
-                    props.graphSlug,
-                    scheme.value.resourceinstanceid,
-                ).then(() => {
-                    router.push({
-                        name: routeNames.schemes,
-                    });
-
-                    refreshSchemeHierarchy!();
-                });
-            } catch (error) {
-                toast.add({
-                    severity: ERROR,
-                    life: DEFAULT_ERROR_TOAST_LIFE,
-                    summary: $gettext("Error deleting scheme"),
-                    detail: error instanceof Error ? error.message : undefined,
-                });
-            }
+            router.push({
+                name: routeNames.schemes,
+            });
+            refreshSchemeHierarchy!();
         },
         rejectProps: {
             label: $gettext("Cancel"),
@@ -645,6 +673,11 @@ async function onReinstateConfirmed(cascade: boolean) {
         @cancel="closeReinstateDialog()"
         @after-hide="onReinstateDialogAfterHide"
     />
+    <MatchLinkImportDialog
+        v-if="showMatchLinkImportDialog"
+        :scheme-id="props.resourceInstanceId"
+        @close="showMatchLinkImportDialog = false"
+    />
     <ExportThesauri
         v-if="scheme && showExportDialog"
         :key="exportDialogKey"
@@ -690,13 +723,22 @@ async function onReinstateConfirmed(cascade: boolean) {
                         <span>{{ $gettext("History") }}</span>
                     </Button>
                     <Button
-                        v-if="isEditor"
+                        v-if="canExport"
                         :aria-label="$gettext('Export')"
                         class="add-button"
                         @click="openExportDialog"
                     >
                         <span><i class="pi pi-cloud-download"></i></span>
                         <span>{{ $gettext("Export") }}</span>
+                    </Button>
+                    <Button
+                        v-if="isEditor && (!isLocked || isLingoAdmin)"
+                        class="add-button"
+                        :aria-label="$gettext('Import Match Links')"
+                        @click="showMatchLinkImportDialog = true"
+                    >
+                        <span><i class="pi pi-link"></i></span>
+                        <span>{{ $gettext("Import Match Links") }}</span>
                     </Button>
 
                     <Button
@@ -714,6 +756,7 @@ async function onReinstateConfirmed(cascade: boolean) {
                         class="delete-button"
                         :label="$gettext('Delete')"
                         :aria-label="$gettext('Delete Scheme')"
+                        :loading="isDeleteLoading"
                         @click="confirmDelete"
                     />
 

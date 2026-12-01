@@ -2,15 +2,17 @@
 import { ref, useId } from "vue";
 import { useGettext } from "vue3-gettext";
 
-import { useToast } from "primevue/usetoast";
-import Button from "primevue/button";
-import Dialog from "primevue/dialog";
-import InputText from "primevue/inputtext";
-import ProgressSpinner from "primevue/progressspinner";
-import RadioButton from "primevue/radiobutton";
+import { useToast } from "openvue/usetoast";
+import Button from "openvue/button";
+import Dialog from "openvue/dialog";
+import InputText from "openvue/inputtext";
+import ProgressSpinner from "openvue/progressspinner";
+import RadioButton from "openvue/radiobutton";
 
 import { exportThesaurus } from "@/arches_lingo/api.ts";
+import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { generateArchesURL } from "@/arches/utils/generate-arches-url.ts";
+import { useReconciliationWorksheetDownload } from "@/arches_lingo/composables/useReconciliationWorksheetDownload.ts";
 import {
     DEFAULT_TOAST_LIFE,
     DEFAULT_ERROR_TOAST_LIFE,
@@ -22,8 +24,14 @@ import {
 
 import type { ExportedFile } from "@/arches_lingo/types.ts";
 
+// A CSV of the scheme's concepts for reconciling in OpenRefine; it downloads
+// straight away instead of going through the background export.
+const RECONCILIATION_WORKSHEET_FORMAT = "reconciliation-worksheet";
+
 const { $gettext } = useGettext();
 const toast = useToast();
+const { downloadWorksheet } = useReconciliationWorksheetDownload();
+const { isEditor } = useUserStore();
 
 const props = defineProps<{
     resourceId: string;
@@ -42,6 +50,16 @@ const exportformatOptions = ref([
     { label: "RDF/XML", value: "rdf", disabled: false },
     { label: "CSV", value: "csv", disabled: false },
     { label: "JSON-LD", value: "jsonld", disabled: false },
+    // The worksheet feeds the match-link import, which only editors can run.
+    ...(isEditor
+        ? [
+              {
+                  label: $gettext("Reconciliation worksheet (OpenRefine)"),
+                  value: RECONCILIATION_WORKSHEET_FORMAT,
+                  disabled: false,
+              },
+          ]
+        : []),
 ]);
 const fileName = ref();
 
@@ -83,6 +101,19 @@ function notifyExportComplete(exportedFile: ExportedFile) {
 
 async function exportThesauri() {
     if (!exportFormat.value) {
+        return;
+    }
+
+    if (exportFormat.value === RECONCILIATION_WORKSHEET_FORMAT) {
+        loading.value = true;
+        const isDownloaded = await downloadWorksheet(
+            { scheme_id: props.resourceId },
+            fileName.value,
+        );
+        loading.value = false;
+        if (isDownloaded) {
+            visible.value = false;
+        }
         return;
     }
 

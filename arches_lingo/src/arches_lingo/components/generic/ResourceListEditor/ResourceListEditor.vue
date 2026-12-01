@@ -2,19 +2,19 @@
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 
-import Button from "primevue/button";
-import Column from "primevue/column";
-import ConfirmDialog from "primevue/confirmdialog";
-import DataTable from "primevue/datatable";
-import IconField from "primevue/iconfield";
-import InputIcon from "primevue/inputicon";
-import InputText from "primevue/inputtext";
-import Skeleton from "primevue/skeleton";
-import Splitter from "primevue/splitter";
-import SplitterPanel from "primevue/splitterpanel";
-import Tag from "primevue/tag";
-import { useConfirm } from "primevue/useconfirm";
-import { useToast } from "primevue/usetoast";
+import Button from "openvue/button";
+import Column from "openvue/column";
+import ConfirmDialog from "openvue/confirmdialog";
+import DataTable from "openvue/datatable";
+import IconField from "openvue/iconfield";
+import InputIcon from "openvue/inputicon";
+import InputText from "openvue/inputtext";
+import Skeleton from "openvue/skeleton";
+import Splitter from "openvue/splitter";
+import SplitterPanel from "openvue/splitterpanel";
+import Tag from "openvue/tag";
+import { useConfirm } from "openvue/useconfirm";
+import { useToast } from "openvue/usetoast";
 
 import ComponentEditor from "@/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue";
 import { useMediaQuery } from "@/arches_lingo/composables/useMediaQuery.ts";
@@ -309,13 +309,13 @@ defineExpose({
                     label: $gettext('Resize the editor panel'),
                     primaryPanelId: listPanelId,
                     layout: isNarrowScreen ? 'vertical' : 'horizontal',
-                    isVisible: !isEditorMaximized,
+                    isVisible: isEditorOpen && !isEditorMaximized,
                 })
             "
         >
             <SplitterPanel
                 v-show="!isEditorMaximized"
-                :size="isEditorOpen ? 50 : 100"
+                :size="50"
                 :min-size="30"
                 class="list-panel"
             >
@@ -457,12 +457,13 @@ defineExpose({
             </SplitterPanel>
 
             <SplitterPanel
-                v-if="isEditorOpen"
+                v-show="isEditorOpen"
                 :size="50"
                 :min-size="30"
                 class="editor-panel"
             >
                 <ComponentEditor
+                    v-if="isEditorOpen"
                     :key="editorInstanceKey"
                     :is-editor-maximized="isEditorMaximized"
                     :is-editor-loading="isEditorLoading ?? false"

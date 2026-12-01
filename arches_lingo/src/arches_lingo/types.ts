@@ -1,6 +1,6 @@
 import type { Component, Ref } from "vue";
-import type { MenuItem } from "primevue/menuitem";
-import type { TreeNode } from "primevue/treenode";
+import type { MenuItem } from "openvue/menuitem";
+import type { TreeNode } from "openvue/treenode";
 import type { EDIT, VIEW } from "@/arches_lingo/constants.ts";
 
 import type { ReferenceSelectTreeNode } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
@@ -12,6 +12,7 @@ import type {
     ResourceInstanceReference,
 } from "@/arches_vue_components/datatypes/resource-instance-list/types.ts";
 import type { FileListAliasedNodeData } from "@/arches_vue_components/datatypes/file-list/types.ts";
+import type { LanguageAliasedNodeData } from "@/arches_vue_components/datatypes/language/types.ts";
 
 export interface User {
     first_name: string;
@@ -21,6 +22,7 @@ export interface User {
     phone?: string;
     is_lingo_editor: boolean;
     is_lingo_admin: boolean;
+    is_lingo_exporter: boolean;
     is_anonymous: boolean;
     is_staff: boolean;
 }
@@ -196,6 +198,7 @@ export type ConceptImages = TileData<ConceptImagesAliases>;
 
 export interface DigitalObjectNameAliases extends AliasedData {
     name_content: StringAliasedNodeData;
+    name_language?: LanguageAliasedNodeData;
 }
 
 export type DigitalObjectName = TileData<DigitalObjectNameAliases>;
@@ -577,6 +580,12 @@ export interface SearchGroup {
 export interface AdvancedSearchQuery {
     operator: SearchOperator;
     conditions: (SearchCondition | SearchGroup)[];
+}
+
+export interface ReconciliationWorksheetScope {
+    scheme_id?: string;
+    concept_set_id?: number;
+    query?: AdvancedSearchQuery;
 }
 
 interface AdvancedSearchResultItem extends SearchResultItem {
