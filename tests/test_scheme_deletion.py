@@ -2,6 +2,7 @@ import datetime
 import uuid
 from unittest import mock
 
+from django.test import override_settings
 from django.urls import reverse
 
 from arches.app.models.models import (
@@ -134,7 +135,7 @@ class SchemeDeletionTests(SchemeWithConceptsTestCase):
             ResourceInstance.objects.filter(pk=self.concepts[0].pk).exists()
         )
 
-    @mock.patch("arches_lingo.utils.scheme_deletion.CELERY_CONCEPT_COUNT_THRESHOLD", 0)
+    @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
     @mock.patch(
         "arches_lingo.utils.scheme_deletion.task_management.check_if_celery_available",
         return_value=True,

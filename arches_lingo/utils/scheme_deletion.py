@@ -16,11 +16,11 @@ from arches.app.models.system_settings import settings
 from arches.app.utils import task_management
 
 from arches_lingo.const import (
-    CELERY_CONCEPT_COUNT_THRESHOLD,
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
     SCHEMES_GRAPH_ID,
 )
 from arches_lingo.tasks import remove_deleted_scheme_from_index_task
+from arches_lingo.utils.celery_thresholds import get_celery_concept_count_threshold
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID
 from arches_lingo.utils.deleted_resource_indexing import (
     remove_deleted_resources_from_search_index,
@@ -209,7 +209,7 @@ def clean_up_search_index(deleted_resource_ids, referencing_resource_ids):
         str(resource_id) for resource_id in referencing_resource_ids
     ]
     if (
-        len(deleted_resource_ids) > CELERY_CONCEPT_COUNT_THRESHOLD
+        len(deleted_resource_ids) > get_celery_concept_count_threshold()
         and task_management.check_if_celery_available()
     ):
         remove_deleted_scheme_from_index_task.apply_async(
