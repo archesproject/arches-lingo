@@ -62,6 +62,19 @@ runs:
         npm run prettier:check
       shell: bash
 
+    - name: Check the frontend translation template is current
+      run: |
+        sudo apt-get install -y gettext
+        translation_template=${{ inputs.project-name }}/locale/messages.pot
+        committed_template=$(mktemp)
+        cp "$translation_template" "$committed_template"
+        npm run gettext:extract
+        if ! diff <(msgcat --no-location --sort-output "$committed_template") <(msgcat --no-location --sort-output "$translation_template"); then
+          echo "$translation_template is out of date. Run npm run gettext:extract and commit the updated messages.pot."
+          exit 1
+        fi
+      shell: bash
+
     - name: Check backend formatting with black
       run: |
         black . --check --exclude=node_modules
