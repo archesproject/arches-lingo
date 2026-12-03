@@ -84,6 +84,21 @@ runs:
         python manage.py makemigrations --check
       shell: bash
 
+    - name: Check the backend translation template is current
+      run: |
+        sudo apt-get install -y gettext
+        export ARCHES_DJANGO_DEBUG="True"
+        translation_template=${{ inputs.project-name }}/locale/django.pot
+        committed_template=$(mktemp)
+        cp "$translation_template" "$committed_template"
+        npm run gettext:extract:backend
+        without_creation_date() { msgcat --no-location --sort-output "$1" | grep -v '^"POT-Creation-Date: '; }
+        if ! diff <(without_creation_date "$committed_template") <(without_creation_date "$translation_template"); then
+          echo "$translation_template is out of date. Run npm run gettext:extract:backend and commit the updated django.pot."
+          exit 1
+        fi
+      shell: bash
+
     - name: Ensure previous Python coverage data is erased
       run: |
         coverage erase
