@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Add a not-found page for unknown concepts, schemes and paths [#821](https://github.com/archesproject/arches-lingo/pull/821)
 -   Add language records to dumped fixture archives, merged into the target's languages on load [#774](https://github.com/archesproject/arches-lingo/pull/774)
 -   Add database indexes for URI and scheme membership lookups [#804](https://github.com/archesproject/arches-lingo/pull/804)
+-   Add current translation templates for the interface (`messages.pot`) and server messages (`django.pot`), with CI checks that keep them current, and document how a project adds a language and how to contribute a translation
 
 ### Changed
 
