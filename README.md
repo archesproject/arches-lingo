@@ -117,6 +117,8 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
 
     The `LANGUAGES` setting determines which languages appear in the Lingo language selector. The `django_language` cookie persists the user's language choice across sessions.
 
+    Lingo's interface ships in English. To offer it in other languages, add translations to your project as described in [Translating Lingo](#translating-lingo).
+
     If you are using the language switcher, you will want to remove the following lines from near the bottom of your urls.py file as they will break language switching in Lingo:
 
     ```python
@@ -231,6 +233,87 @@ Editors can also match Lingo concepts to external authorities with OpenRefine. T
 | `LINGO_MATCH_LINK_IMPORT_STALE_PENDING_SECONDS` | `21600` | Seconds a match link import may wait for a worker before it is treated as lost |
 
 
+## Translating Lingo
+
+Lingo's interface ships in English. A project can add its own translations, and reviewed translations contributed back to Lingo can then be used by every project.
+
+Lingo has two translation templates in `arches_lingo/locale/`:
+- `messages.pot`: the interface text shown in the browser.
+- `django.pot`: messages from the server, such as import, export and validation errors.
+
+Translation tools such as [Poedit](https://poedit.net/) and [Weblate](https://weblate.org/) create, update and check catalogs from these templates. The commands below use [GNU gettext](https://www.gnu.org/software/gettext/) (`msginit`, `msgmerge`, `msgattrib`, `msgcat` and `msgfmt`). Replace `my_project_name` with your project's package name and `ar` with your language code.
+
+### Adding a language to your project
+
+1. Add the language to `LANGUAGES` in your project's settings, such as `("ar", "Arabic")`. Arches lays out right-to-left languages, such as Arabic and Hebrew, right to left.
+
+2. From your project's top-level directory (the one with `package.json`), find Lingo's templates and create a catalog from each:
+
+    ```
+    LINGO_LOCALE=$(python -c "import arches_lingo, os; print(os.path.join(os.path.dirname(arches_lingo.__file__), 'locale'))")
+    mkdir -p my_project_name/locale/ar/LC_MESSAGES
+    msginit --no-translator --locale=ar --input="$LINGO_LOCALE/messages.pot" --output-file=my_project_name/locale/ar/app.po
+    msginit --no-translator --locale=ar --input="$LINGO_LOCALE/django.pot" --output-file=my_project_name/locale/ar/LC_MESSAGES/django.po
+    ```
+
+    Check that each catalog's `Plural-Forms` header is set for your language. `msginit` doesn't always fill it in, and `msgfmt` rejects the placeholder.
+
+3. Translate the catalogs. Untranslated strings stay in English, so a partial translation works.
+
+4. Compile them. For the interface, add the language to `locales` in your project's `gettext.config.js` and run `npm run gettext:compile`, which writes `my_project_name/locale/ar.json`. For server messages:
+
+    ```
+    msgfmt --check --output-file=my_project_name/locale/ar/LC_MESSAGES/django.mo my_project_name/locale/ar/LC_MESSAGES/django.po
+    ```
+
+    Restart the server. Arches reads both from your project's `locale` folder. If Lingo also ships a translation for the language, your project's translation is used for any string it translates.
+
+When you upgrade Lingo, merge the new templates into your catalogs, translate anything new or marked fuzzy, and compile again:
+
+```
+msgmerge --update --backup=none my_project_name/locale/ar/app.po "$LINGO_LOCALE/messages.pot"
+msgmerge --update --backup=none my_project_name/locale/ar/LC_MESSAGES/django.po "$LINGO_LOCALE/django.pot"
+```
+
+**If your project translates its own text too:** `npm run gettext:extract` and `python manage.py makemessages` rebuild your catalogs from your project's source code alone, so they set Lingo's strings aside as obsolete. Keep Lingo's translations in catalogs of their own, such as `my_project_name/locale/ar/arches_lingo.po`, and combine them with yours before compiling. For the interface:
+
+```
+npm run gettext:extract
+msgattrib --no-obsolete --output-file=my_project_name/locale/ar/app.po my_project_name/locale/ar/app.po
+msgcat --use-first --output-file=my_project_name/locale/ar/app.po my_project_name/locale/ar/app.po my_project_name/locale/ar/arches_lingo.po
+npm run gettext:compile
+```
+
+Server messages work the same way, with `django.po` in place of `app.po`. Where both catalogs translate the same string, `--use-first` keeps your project's translation.
+
+**Labels from reference data:** some labels, such as label and note types and the language names in label and note lists, come from Lingo's controlled lists rather than these catalogs. Add labels in your language to those list items in the Controlled List Manager, and Lingo shows them to users who choose that language.
+
+### Contributing a translation to Lingo
+
+1. Set up Lingo for development (see [Developer Setup](#developer-setup-for-contributing-to-the-arches-lingo-project)) and cut a branch as described in [Committing changes](#committing-changes).
+
+2. Create the catalogs from the templates:
+
+    ```
+    mkdir -p arches_lingo/locale/ar/LC_MESSAGES
+    msginit --no-translator --locale=ar --input=arches_lingo/locale/messages.pot --output-file=arches_lingo/locale/ar/app.po
+    msginit --no-translator --locale=ar --input=arches_lingo/locale/django.pot --output-file=arches_lingo/locale/ar/LC_MESSAGES/django.po
+    ```
+
+    If you already translated Lingo in your project, copy those catalogs instead.
+
+3. Have a fluent speaker review the translation, and say who reviewed it in your pull request.
+
+4. Add the language to `locales` in `gettext.config.js`, then compile both catalogs:
+
+    ```
+    npm run gettext:compile
+    msgfmt --check --output-file=arches_lingo/locale/ar/LC_MESSAGES/django.mo arches_lingo/locale/ar/LC_MESSAGES/django.po
+    ```
+
+5. Commit `app.po`, `ar.json`, `django.po` and `django.mo`, and open a pull request. Once a language is listed in `gettext.config.js`, `npm run gettext:extract` keeps its catalog in step with the template.
+
+
 ## Loading Data
 
 -   **SKOS files:** editors import RDF/XML (`.xml`, `.rdf`), Turtle (`.ttl`) or N-Triples (`.nt`) files with "Import Thesauri" on the Schemes page. Existing schemes and concepts are matched by their subject URI (`rdf:about`) and either overwritten or ignored. From the command line:
@@ -335,19 +418,21 @@ NOTE: Changes are committed to the arches-lingo repository.
 
     2. Manually move the exported model or branch into one of the subdirectories in the `arches-lingo/arches_lingo/pkg/graphs` directory.
 
-4. Add your changes to the current git commit
+4. If you added or changed text that users see, update the translation templates and commit them with your change. `npm run gettext:extract` updates the interface template, `arches_lingo/locale/messages.pot`. `npm run gettext:extract:backend` updates the server template, `arches_lingo/locale/django.pot`; it needs GNU gettext and the virtual environment. CI fails if either template is out of date.
+
+5. Add your changes to the current git commit
     ```
     git status
     git add -- path/to/file path/to/second/file
     git commit -m "Descriptive commit message"
     ```
 
-5. Update the remote repository with your commits:
+6. Update the remote repository with your commits:
     ```
     git push origin HEAD
     ```
 
-6. Navigate to https://github.com/archesproject/arches-lingo/pulls to open a pull request against the development branch.
+7. Navigate to https://github.com/archesproject/arches-lingo/pulls to open a pull request against the development branch.
 
 
 ## References
