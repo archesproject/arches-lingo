@@ -256,6 +256,19 @@ const partOfSchemeId = computed(function () {
     return data.value?.partOfScheme?.node_value?.[0]?.resourceId;
 });
 
+const schemeLabel = computed(function () {
+    const matchingScheme = conceptStore.schemes.find(
+        (candidateScheme) => candidateScheme.id === partOfSchemeId.value,
+    );
+    if (!matchingScheme) return undefined;
+
+    return getItemLabel(
+        { labels: [...matchingScheme.labels] },
+        selectedLanguage.value.code,
+        systemLanguage.value.code,
+    ).value;
+});
+
 function parentConceptId(parent: ResourceInstanceReference): string {
     return parent.resourceId;
 }
@@ -272,18 +285,6 @@ function extractConceptHeaderData(resource: ResourceInstanceResult) {
         undefined;
     const partOfScheme =
         aliased_data?.part_of_scheme?.aliased_data?.part_of_scheme;
-    const schemeId = partOfScheme?.node_value?.[0]?.resourceId;
-    const matchingScheme = conceptStore.schemes.find(
-        (candidateScheme) => candidateScheme.id === schemeId,
-    );
-    let schemeLabel: string | undefined;
-    if (matchingScheme) {
-        schemeLabel = getItemLabel(
-            { labels: [...matchingScheme.labels] },
-            selectedLanguage.value.code,
-            systemLanguage.value.code,
-        ).value;
-    }
 
     const parentConcepts = (aliased_data?.classification_status ?? []).flatMap(
         (tile: TileData<ConceptClassificationStatusAliases>) =>
@@ -305,7 +306,6 @@ function extractConceptHeaderData(resource: ResourceInstanceResult) {
         principalUser,
         lifeCycleState: lifecycleStateLabel.value,
         partOfScheme,
-        schemeLabel,
         parentConcepts,
         identifier,
     };
@@ -399,7 +399,7 @@ function extractConceptHeaderData(resource: ResourceInstanceResult) {
                                 v-if="data?.partOfScheme"
                                 :to="`/scheme/${partOfSchemeId}`"
                             >
-                                {{ data?.schemeLabel }}
+                                {{ schemeLabel }}
                             </RouterLink>
                             <span v-else>--</span>
                         </span>
