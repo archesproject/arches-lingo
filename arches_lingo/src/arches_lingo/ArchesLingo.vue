@@ -92,6 +92,15 @@ watch(
     },
 );
 
+// Text the server localized, such as lifecycle states and the labels it
+// picked for the request language, is only refreshed by fetching it again.
+watch(
+    () => languageStore.languageSwitchCount,
+    () => {
+        refreshSchemeHierarchy();
+    },
+);
+
 watch(
     () => route.params.id,
     (newId, oldId) => {
@@ -190,7 +199,9 @@ function focusMainContent() {
                         class="page-content"
                         tabindex="-1"
                     >
-                        <RouterView :key="route.path" />
+                        <RouterView
+                            :key="`${route.path}:${languageStore.languageSwitchCount}`"
+                        />
                     </main>
                 </SplitterPanel>
             </Splitter>

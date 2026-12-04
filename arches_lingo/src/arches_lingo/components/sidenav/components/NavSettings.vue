@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watchEffect } from "vue";
+import { computed } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import { generateArchesURL } from "@/arches/utils/generate-arches-url.ts";
@@ -17,9 +17,7 @@ const props = defineProps<{
 
 const userStore = useUserStore();
 
-const navSection = ref<SideNavMenuItem>(props.item);
-
-watchEffect(() => {
+const navSection = computed<SideNavMenuItem>(() => {
     const profileItem: SideNavMenuItem = {
         key: "profile",
         label: $gettext("Profile"),
@@ -45,13 +43,12 @@ watchEffect(() => {
     };
 
     if (userStore.isStaff) {
-        navSection.value.items = [
-            profileItem,
-            systemSettingsItem,
-            djangoAdminItem,
-        ];
+        return {
+            ...props.item,
+            items: [profileItem, systemSettingsItem, djangoAdminItem],
+        };
     } else {
-        navSection.value.items = [profileItem];
+        return { ...props.item, items: [profileItem] };
     }
 });
 </script>
