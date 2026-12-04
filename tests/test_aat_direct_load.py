@@ -11,8 +11,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.conf import settings
-from django.db import connection
-from django.test import TestCase
+from django.db import connection, transaction
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from arches.app.models.models import (
@@ -33,6 +33,7 @@ from arches_lingo.utils.aat.direct_tile_load import (
     tiledata_for_copy,
 )
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, LOCKED_STATE_ID
+from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 from tests.tests import ViewTests
 
@@ -325,6 +326,87 @@ class LoadResourcesAndTilesTests(DirectWriteTestCase):
         self.assertEqual(
             ResourceXResource.objects.filter(to_resource_id=scheme_id).count(), 2
         )
+
+
+class TileTriggersDisabledTests(DirectWriteTestCase):
+    """Each test runs inside TestCase's transaction, as the AAT pipeline's
+    import runs inside its own, so these cover the savepoint path. The
+    autocommit path is covered by TileTriggersLockTests."""
+
+    def get_tile_trigger_states(self):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT tgname, tgenabled FROM pg_trigger
+                 WHERE tgrelid = 'tiles'::regclass
+                   AND tgname IN (
+                       '__arches_check_excess_tiles_trigger',
+                       '__arches_trg_update_spatial_attributes'
+                   )
+                """
+            )
+            return set(dict(cursor.fetchall()).values())
+
+    def load_concept_in_scheme(self, scheme_id):
+        concept_id = uuid.uuid4()
+        load_resources_and_tiles(
+            [
+                self.make_resource_row(
+                    scheme_id, const.SCHEMES_GRAPH_ID, LOCKED_STATE_ID
+                ),
+                self.make_resource_row(
+                    concept_id, const.CONCEPTS_GRAPH_ID, LOCKED_STATE_ID
+                ),
+            ],
+            [
+                self.make_tile_row(
+                    concept_id,
+                    const.CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
+                    self.part_of_scheme_reference(scheme_id, uuid.uuid4()),
+                )
+            ],
+            log=silent,
+        )
+
+    def test_triggers_are_off_for_the_write_and_on_again_after_it(self):
+        """The block starts with deferred trigger events from an earlier load
+        still pending, as the concept load does after the scheme load."""
+        scheme_id = uuid.uuid4()
+        self.load_concept_in_scheme(scheme_id)
+
+        with tile_triggers_disabled():
+            self.assertEqual(self.get_tile_trigger_states(), {"D"})
+            self.load_concept_in_scheme(scheme_id)
+
+        self.assertEqual(self.get_tile_trigger_states(), {"O"})
+
+        with self.assertRaises(RuntimeError):
+            with tile_triggers_disabled():
+                raise RuntimeError("write failed")
+
+        self.assertEqual(self.get_tile_trigger_states(), {"O"})
+
+
+class TileTriggersLockTests(TransactionTestCase):
+    # Without this, the flush after this test recreates content types with new
+    # ids, and later serialized_rollback classes then fail restoring theirs.
+    serialized_rollback = True
+
+    def test_the_write_transaction_does_not_hold_a_lock_on_tiles(self):
+        """Outside a transaction the triggers are toggled in autocommit, so the
+        lock ALTER TABLE takes is released before the write begins, rather than
+        blocking every other tile write until the load commits."""
+        with tile_triggers_disabled(), transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT count(*) FROM pg_locks
+                     WHERE relation = 'tiles'::regclass
+                       AND pid = pg_backend_pid()
+                       AND mode = 'ShareRowExclusiveLock'
+                    """
+                )
+                self.assertEqual(cursor.fetchone()[0], 0)
 
 
 class MergeIntoTiledataTests(DirectWriteTestCase):

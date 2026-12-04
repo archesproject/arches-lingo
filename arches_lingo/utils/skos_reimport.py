@@ -10,7 +10,6 @@ from django.utils.translation import gettext as _
 from arches.app.etl_modules.save import (
     _post_save_edit_log,
     _update_load_details,
-    disable_tile_triggers,
     log_event_details,
 )
 from arches.app.etl_modules.staging_to_tile import staging_to_tile
@@ -24,6 +23,7 @@ from arches.app.models.models import (
 from arches.app.models.system_settings import settings
 
 from arches_lingo.const import CONCEPTS_GRAPH_ID, SCHEMES_GRAPH_ID
+from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 logger = logging.getLogger(__name__)
 
@@ -203,10 +203,7 @@ def delete_skos_sourced_tiles(resource_ids, edit_log_transaction_id=None):
     writes no edit log, so it passes none.
 
     Deleting through the ORM also removes the resource relationships those
-    tiles hold, which a raw delete would leave behind. The deferred foreign key
-    checks the delete queues are run straight away, because the save that
-    follows alters the tiles table, which Postgres refuses while trigger
-    events are pending.
+    tiles hold, which a raw delete would leave behind.
     """
     if not resource_ids:
         return
@@ -222,7 +219,6 @@ def delete_skos_sourced_tiles(resource_ids, edit_log_transaction_id=None):
     if edit_log_transaction_id:
         log_tile_deletions(tiles_to_delete, edit_log_transaction_id)
     tiles_to_delete.delete()
-    connection.check_constraints()
 
 
 def log_tile_deletions(tiles_to_delete, transaction_id):
@@ -261,31 +257,19 @@ def save_to_tiles_replacing_skos_sourced_tiles(
     The deletes and the save share one transaction, so a failed save leaves
     the replaced tiles in place. save_to_tiles cannot provide that from inside
     an outer transaction: re-enabling the tile triggers issues its own COMMIT,
-    which would commit the deletes even after staging_to_tile rolled back.
-    Here the triggers are disabled and re-enabled inside the transaction, so a
-    rollback restores them too.
+    which would commit the deletes even after staging_to_tile rolled back. The
+    triggers are toggled outside that transaction instead, as save_to_tiles
+    toggles them, so the lock it takes on `tiles` is not held for the save.
     """
     try:
-        with transaction.atomic(), connection.cursor() as cursor:
-            delete_skos_sourced_tiles(
-                replaced_resource_ids, edit_log_transaction_id=loadid
-            )
-            disable_tile_triggers(cursor, loadid)
-            log_event_details(cursor, loadid, "done|Saving the tiles...")
-            staging_to_tile(loadid)
-            # Postgres refuses to alter the tiles table while the inserts'
-            # deferred foreign key checks are still pending.
-            connection.check_constraints()
-            log_event_details(
-                cursor, loadid, "done|Reenabling the triggers in the tile table..."
-            )
-            cursor.execute(
-                """
-                ALTER TABLE tiles ENABLE TRIGGER __arches_check_excess_tiles_trigger;
-                ALTER TABLE tiles ENABLE TRIGGER __arches_trg_update_spatial_attributes;
-            """
-            )
-            _update_load_details(cursor, loadid)
+        with tile_triggers_disabled(loadid):
+            with transaction.atomic(), connection.cursor() as cursor:
+                delete_skos_sourced_tiles(
+                    replaced_resource_ids, edit_log_transaction_id=loadid
+                )
+                log_event_details(cursor, loadid, "done|Saving the tiles...")
+                staging_to_tile(loadid)
+                _update_load_details(cursor, loadid)
     except Exception as error:
         logger.exception(error)
         LoadEvent.objects.filter(loadid=loadid).update(
