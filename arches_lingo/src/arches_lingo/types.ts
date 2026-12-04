@@ -361,7 +361,6 @@ export interface ConceptHeaderData {
     principalUser?: number | string;
     lifeCycleState: string;
     partOfScheme?: ResourceInstanceListAliasedNodeData;
-    schemeLabel?: string;
     parentConcepts?: ResourceInstanceReference[];
     type?: ReferenceSelectTreeNode[];
     status?: ReferenceSelectTreeNode[];
