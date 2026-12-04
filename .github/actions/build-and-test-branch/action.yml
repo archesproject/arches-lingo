@@ -15,8 +15,8 @@ runs:
     - name: Install Java, GDAL, and other system dependencies
       run: |
         sudo apt update
-        sudo apt-get install libxml2-dev libpq-dev openjdk-8-jdk libgdal-dev libxslt-dev
-        echo Postgres and ES dependencies installed
+        sudo apt-get install libxml2-dev libpq-dev openjdk-8-jdk libgdal-dev libxslt-dev gettext
+        echo Postgres, ES and gettext dependencies installed
       shell: bash
 
     - name: Set up Elasticsearch
@@ -86,9 +86,12 @@ runs:
 
     - name: Check the backend translation template is current
       run: |
-        sudo apt-get install -y gettext
         export ARCHES_DJANGO_DEBUG="True"
         translation_template=${{ inputs.project-name }}/locale/django.pot
+        if [ ! -f "$translation_template" ]; then
+          echo "$translation_template is not committed, skipping."
+          exit 0
+        fi
         committed_template=$(mktemp)
         cp "$translation_template" "$committed_template"
         npm run gettext:extract:backend
