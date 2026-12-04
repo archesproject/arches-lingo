@@ -388,6 +388,10 @@ class TileTriggersDisabledTests(DirectWriteTestCase):
 
 
 class TileTriggersLockTests(TransactionTestCase):
+    # Without this, the flush after this test recreates content types with new
+    # ids, and later serialized_rollback classes then fail restoring theirs.
+    serialized_rollback = True
+
     def test_the_write_transaction_does_not_hold_a_lock_on_tiles(self):
         """Outside a transaction the triggers are toggled in autocommit, so the
         lock ALTER TABLE takes is released before the write begins, rather than
