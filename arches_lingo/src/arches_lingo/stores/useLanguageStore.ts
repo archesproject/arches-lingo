@@ -26,6 +26,7 @@ export const useLanguageStore = defineStore("language", () => {
         isdefault: true,
     });
     const availableLanguages = ref<Language[]>([]);
+    const languageSwitchCount = ref(0);
 
     async function setSelectedLanguage(lang: Language) {
         if (lang.code === selectedLanguage.value.code) return;
@@ -39,9 +40,9 @@ export const useLanguageStore = defineStore("language", () => {
         try {
             const i18nData = await fetchI18nData(lang.code);
             Object.assign(gettext.translations, i18nData.translations);
+        } finally {
             gettext.current = lang.code;
-        } catch {
-            gettext.current = lang.code;
+            languageSwitchCount.value++;
         }
     }
 
@@ -70,9 +71,11 @@ export const useLanguageStore = defineStore("language", () => {
                       };
             });
 
+            // The interface may start in the request language, so the
+            // system language comes from the database's default first.
             const dbSystem =
-                dbLanguages.find((lang) => lang.code === systemLanguageCode) ??
-                dbLanguages.find((lang) => lang.isdefault);
+                dbLanguages.find((lang) => lang.isdefault) ??
+                dbLanguages.find((lang) => lang.code === systemLanguageCode);
             if (dbSystem) {
                 systemLanguage.value = {
                     ...dbSystem,
@@ -111,6 +114,7 @@ export const useLanguageStore = defineStore("language", () => {
         selectedLanguage,
         systemLanguage,
         availableLanguages,
+        languageSwitchCount,
         setSelectedLanguage,
         initialize,
     };
