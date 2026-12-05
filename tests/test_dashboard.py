@@ -19,6 +19,8 @@ from arches_lingo.const import (
     CONCEPT_NAME_TYPE_NODE,
     CONCEPTS_GRAPH_ID,
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
+    CONCEPT_TYPE_NODEGROUP,
+    CONCEPT_TYPE_NODEID,
     LABEL_LIST_ID,
     PREF_LABEL_URI,
     SCHEMES_GRAPH_ID,
@@ -71,6 +73,24 @@ class DashboardStatsViewTests(DashboardTestMixin, ViewTests):
 
         self.assertEqual(data["concept_count"], 5)
         self.assertEqual(data["scheme_count"], 1)
+
+    def test_concepts_with_an_empty_type_count_as_untyped(self):
+        for concept, empty_type in zip(self.concepts, (None, [])):
+            TileModel.objects.create(
+                resourceinstance=concept,
+                nodegroup_id=CONCEPT_TYPE_NODEGROUP,
+                data={CONCEPT_TYPE_NODEID: empty_type},
+            )
+
+        response = self.client.get(reverse("api-lingo-dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        untyped_entry = next(
+            entry
+            for entry in json.loads(response.content)["concepts_by_type"]
+            if entry["uri"] is None
+        )
+        self.assertEqual(untyped_entry["count"], 5)
 
     def test_concept_count_filtered_by_unknown_scheme(self):
         other_scheme_id = str(uuid.uuid4())

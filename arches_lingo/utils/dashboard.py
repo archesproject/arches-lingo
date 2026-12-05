@@ -180,9 +180,16 @@ def get_concept_type_breakdown(concept_qs, concept_count: int) -> list:
 
     uri_label_map = build_uri_label_map(controlled_list_id)
 
-    type_tiles = models.TileModel.objects.filter(
-        nodegroup_id=CONCEPT_TYPE_NODEGROUP,
-        resourceinstance_id__in=concept_qs.values("pk"),
+    # A concept created without a type can have a type tile whose value is
+    # null or an empty list. It counts as untyped.
+    type_tiles = (
+        models.TileModel.objects.filter(
+            nodegroup_id=CONCEPT_TYPE_NODEGROUP,
+            resourceinstance_id__in=concept_qs.values("pk"),
+            **{f"data__{CONCEPT_TYPE_NODEID}__isnull": False},
+        )
+        .exclude(**{f"data__{CONCEPT_TYPE_NODEID}": None})
+        .exclude(**{f"data__{CONCEPT_TYPE_NODEID}": []})
     )
 
     # Expand the JSONB array of type references and group by URI in the database.
