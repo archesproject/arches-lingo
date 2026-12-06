@@ -812,7 +812,7 @@ function toggleCascade() {
         <!-- Concept set facet -->
         <Select
             v-if="showConceptSetSelect"
-            :model-value="condition.value as string"
+            :model-value="condition.value ? Number(condition.value) : null"
             :options="conceptSets"
             option-label="name"
             option-value="id"
