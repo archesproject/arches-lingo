@@ -257,6 +257,7 @@ function onSetsUpdated(sets: ConceptSetItem[]) {
 
 function loadConceptSet(conceptSetId: number) {
     allResultsSelected.value = false;
+    selectedConceptIds.value = new Set();
     activeConceptSetId.value = conceptSetId;
     queryGroup.value = {
         id: generateConditionId(),

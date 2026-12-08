@@ -148,10 +148,13 @@ def _attribute_edit_log_to_user(cursor, userid, loadid):
     )
 
 
-def save_to_tiles_without_indexing(userid, loadid, recalculate_descriptors=True):
+def save_to_tiles_without_indexing(
+    userid, loadid, recalculate_descriptors=True, save_function=save_to_tiles
+):
     """Write staged tiles and refresh descriptors, leaving the index alone.
 
-    Runs arches.app.etl_modules.save.save_to_tiles with indexing turned off.
+    Runs `save_function` (arches.app.etl_modules.save.save_to_tiles, or a
+    function taking the same arguments) with indexing turned off.
     Arches only recalculates descriptors while indexing, so this recalculates
     them itself and then attributes the edit log again, so its resource names
     come from the new descriptors.
@@ -161,7 +164,7 @@ def save_to_tiles_without_indexing(userid, loadid, recalculate_descriptors=True)
     several queries and a row update per resource -- so skipping it when the
     result is guaranteed identical is worth the explicit argument.
     """
-    save_result = save_to_tiles(userid, loadid, index=False)
+    save_result = save_function(userid, loadid, index=False)
     if not save_result.get("success"):
         return save_result
 
