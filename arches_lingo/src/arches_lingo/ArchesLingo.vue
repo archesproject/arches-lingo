@@ -194,10 +194,14 @@ function focusMainContent() {
                     </aside>
                 </SplitterPanel>
                 <SplitterPanel :size="75">
+                    <!-- The page remounts when a language switch applies, so
+                    input is blocked until then rather than lost. -->
                     <main
                         :id="MAIN_CONTENT_ID"
                         class="page-content"
                         tabindex="-1"
+                        :inert="languageStore.isSwitchingLanguage"
+                        :aria-busy="languageStore.isSwitchingLanguage"
                     >
                         <RouterView
                             :key="`${route.path}:${languageStore.languageSwitchCount}`"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useGettext } from "vue3-gettext";
 import { useToast } from "openvue/usetoast";
 
@@ -22,6 +22,7 @@ import {
     ERROR,
     SUCCESS,
 } from "@/arches_lingo/constants.ts";
+import { useReportUnsavedChanges } from "@/arches_lingo/composables/useEditorDirtyState.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 
 import type { User } from "@/arches_lingo/types.ts";
@@ -55,9 +56,32 @@ const confirmPassword = ref("");
 const passwordMessage = ref("");
 const passwordMessageSeverity = ref<"success" | "error">("success");
 
+const EDITABLE_PROFILE_FIELDS = [
+    "first_name",
+    "last_name",
+    "email",
+    "phone",
+] as const;
+const savedProfile = ref<User | null>(null);
+
+const hasUnsavedProfileChanges = computed(() =>
+    EDITABLE_PROFILE_FIELDS.some(
+        (field) =>
+            savedProfile.value !== null &&
+            profile.value[field] !== savedProfile.value[field],
+    ),
+);
+const hasUnsavedPasswordChanges = computed(() =>
+    Boolean(oldPassword.value || newPassword.value || confirmPassword.value),
+);
+useReportUnsavedChanges(
+    () => hasUnsavedProfileChanges.value || hasUnsavedPasswordChanges.value,
+);
+
 onMounted(async () => {
     try {
         profile.value = await fetchUserProfile();
+        savedProfile.value = { ...profile.value };
     } catch (error) {
         toast.add({
             severity: ERROR,
@@ -80,6 +104,7 @@ async function saveProfile() {
             phone: profile.value.phone,
         });
         profile.value = updated;
+        savedProfile.value = { ...updated };
         userStore.setUser(updated);
 
         toast.add({

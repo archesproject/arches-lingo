@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 
 import { useConfirm } from "openvue/useconfirm";
 import { useGettext } from "vue3-gettext";
@@ -16,6 +16,25 @@ const isUnsavedChangesConfirmOpen = ref(false);
 
 export function useEditorDirtyState() {
     return { isEditorDirty, isUnsavedChangesConfirmOpen };
+}
+
+/**
+ * Reports a page's unsaved changes to the shared dirty state, for pages that
+ * edit without ComponentEditor, so route changes, reloads and language
+ * switches ask before discarding them.
+ *
+ * Must be called from a component `setup` context.
+ */
+export function useReportUnsavedChanges(hasUnsavedChanges: () => boolean) {
+    watch(hasUnsavedChanges, (isDirty) => {
+        isEditorDirty.value = isDirty;
+    });
+
+    onBeforeUnmount(() => {
+        if (hasUnsavedChanges()) {
+            isEditorDirty.value = false;
+        }
+    });
 }
 
 /**

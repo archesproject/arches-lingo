@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { useGettext } from "vue3-gettext";
 import { useToast } from "openvue/usetoast";
 
@@ -28,6 +28,10 @@ import {
     NOTE_TYPE_LIST_ID,
     CONCEPT_TYPE_LIST_ID,
 } from "@/arches_lingo/constants.ts";
+import {
+    createEmptyQueryGroup,
+    useAdvancedSearchStore,
+} from "@/arches_lingo/stores/useAdvancedSearchStore.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 
@@ -43,14 +47,13 @@ import type { Labellable } from "@/arches_controlled_lists/types.ts";
 import type {
     AdvancedSearchOptions,
     AdvancedSearchQuery,
-    AdvancedSearchResponse,
     ConceptSetItem,
     ControlledListOption,
     SearchCondition,
-    SearchGroup,
 } from "@/arches_lingo/types.ts";
 
-const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
+const languageStore = useLanguageStore();
+const { selectedLanguage, systemLanguage } = storeToRefs(languageStore);
 const userStore = useUserStore();
 const { isAnonymous, isEditor } = storeToRefs(userStore);
 
@@ -72,22 +75,20 @@ const searchOptions = ref<AdvancedSearchOptions>({
 
 const conceptSets = ref<ConceptSetItem[]>([]);
 
-const queryGroup = ref<SearchGroup>({
-    id: generateConditionId(),
-    operator: "and",
-    conditions: [
-        {
-            id: generateConditionId(),
-            facet: "label",
-            value: "",
-        } as SearchCondition,
-    ],
-});
+const advancedSearchStore = useAdvancedSearchStore();
+const {
+    queryGroup,
+    searchResults,
+    executedQuery,
+    currentPage,
+    selectedConceptIds,
+    allResultsSelected,
+    activeConceptSetId,
+    showSidePanel,
+} = storeToRefs(advancedSearchStore);
+const languageSwitchCountAtMount = languageStore.languageSwitchCount;
+let isPageMounted = true;
 
-const searchResults = ref<AdvancedSearchResponse | null>(null);
-// The query behind searchResults, which edits to the form do not change until
-// the search runs again.
-const executedQuery = ref<AdvancedSearchQuery | null>(null);
 // A query with no conditions matches every concept, too broad for a worksheet.
 const worksheetQuery = computed(() =>
     isEditor.value && executedQuery.value?.conditions.length
@@ -95,11 +96,6 @@ const worksheetQuery = computed(() =>
         : null,
 );
 const isSearching = ref(false);
-const currentPage = ref(1);
-const selectedConceptIds = ref<Set<string>>(new Set());
-const allResultsSelected = ref(false);
-const activeConceptSetId = ref<number | null>(null);
-const showSidePanel = ref(true);
 
 const currentQueryForSet = computed(() =>
     allResultsSelected.value ? buildQuery() : null,
@@ -174,15 +170,23 @@ function buildQuery(): AdvancedSearchQuery {
 }
 
 async function executeSearch(page: number = 1) {
+    await runSearch(buildQuery(), page);
+}
+
+async function runSearch(query: AdvancedSearchQuery, page: number) {
     isSearching.value = true;
     currentPage.value = page;
 
     try {
-        const query = buildQuery();
-        searchResults.value = await executeAdvancedSearch(query, page, 25);
+        const results = await executeAdvancedSearch(query, page, 25);
+        // The store outlives this page; a search that ends after it unmounts
+        // must not overwrite the next page's state.
+        if (!isPageMounted) return;
+        searchResults.value = results;
         // A copy: the query shares its conditions array with the form.
         executedQuery.value = JSON.parse(JSON.stringify(query));
     } catch (error) {
+        if (!isPageMounted) return;
         toast.add({
             severity: ERROR,
             life: DEFAULT_ERROR_TOAST_LIFE,
@@ -197,17 +201,7 @@ async function executeSearch(page: number = 1) {
 }
 
 function clearSearch() {
-    queryGroup.value = {
-        id: generateConditionId(),
-        operator: "and",
-        conditions: [
-            {
-                id: generateConditionId(),
-                facet: "label",
-                value: "",
-            } as SearchCondition,
-        ],
-    };
+    queryGroup.value = createEmptyQueryGroup();
     searchResults.value = null;
     selectedConceptIds.value = new Set();
     allResultsSelected.value = false;
@@ -277,7 +271,20 @@ function onConceptsRemoved() {
     executeSearch(currentPage.value);
 }
 
-onMounted(loadSearchOptions);
+onMounted(() => {
+    loadSearchOptions();
+    // Results the server localized are fetched again in the new language.
+    if (executedQuery.value) {
+        runSearch(executedQuery.value, currentPage.value);
+    }
+});
+
+onBeforeUnmount(() => {
+    isPageMounted = false;
+    if (languageStore.languageSwitchCount === languageSwitchCountAtMount) {
+        advancedSearchStore.resetSearch();
+    }
+});
 </script>
 
 <template>
