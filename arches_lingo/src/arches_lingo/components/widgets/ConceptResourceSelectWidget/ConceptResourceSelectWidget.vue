@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { watchEffect, ref } from "vue";
+import { ref } from "vue";
 
-import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
+
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import GenericWidgetLabel from "@/arches_vue_components/generics/GenericWidget/components/GenericWidgetLabel.vue";
 import GenericFormField from "@/arches_vue_components/generics/GenericWidget/components/GenericFormField.vue";
@@ -63,12 +64,13 @@ const resolvedInitialValue = ref<ResourceInstanceListAliasedNodeData | null>(
     null,
 );
 
-watchEffect(async () => {
+async function fetchWidgetConfiguration() {
     if (cardXNodeXWidgetData.value) {
         return;
     }
 
     isLoading.value = true;
+    configurationError.value = undefined;
     try {
         if (conceptIds) {
             searchResult.value = await getConceptHierarchy(conceptIds);
@@ -84,7 +86,9 @@ watchEffect(async () => {
         isLoading.value = false;
         widgetReadyTracker?.reportReady();
     }
-});
+}
+
+fetchWidgetConfiguration();
 
 async function getConceptHierarchy(conceptIds: string[]) {
     if (conceptIds.length === 0) {
@@ -114,13 +118,11 @@ function onWidgetInitialized(
         v-if="isLoading"
         style="height: 2rem"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="configurationError"
-        severity="error"
-        size="small"
-    >
-        {{ configurationError.message }}
-    </Message>
+        :error="configurationError"
+        @retry="fetchWidgetConfiguration"
+    />
     <template v-else-if="cardXNodeXWidgetData">
         <GenericWidgetLabel
             v-if="shouldShowLabel"
