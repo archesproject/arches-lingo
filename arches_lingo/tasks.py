@@ -8,12 +8,12 @@ from arches.app.models import models
 from arches_lingo.etl_modules import migrate_to_lingo
 from arches_lingo.models import ConceptMatchRun, MatchLinkImport
 from arches_lingo.utils.concept_matching import MatchScope, run_detection
-from arches_lingo.utils.deleted_resource_indexing import (
-    remove_deleted_resources_from_search_index,
-)
 from arches_lingo.utils.openrefine_round_trip.match_link_import import (
     apply_match_link_import,
 )
+
+# Defined next to the code that dispatches it; imported so workers register it.
+from arches_lingo.utils.search_index_sync import update_search_index_task  # noqa: F401
 from arches.app.tasks import notify_completion
 
 
@@ -134,15 +134,6 @@ def detect_concept_matches_task(run_id, scope_parameters, signals, options):
 
     if run.user:
         notify_completion(message, run.user)
-
-
-@shared_task
-def remove_deleted_scheme_from_index_task(
-    deleted_resource_ids, referencing_resource_ids
-):
-    remove_deleted_resources_from_search_index(
-        deleted_resource_ids, referencing_resource_ids
-    )
 
 
 @shared_task

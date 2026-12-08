@@ -13,18 +13,13 @@ from arches.app.models.models import (
     TileModel,
 )
 from arches.app.models.system_settings import settings
-from arches.app.utils import task_management
 
 from arches_lingo.const import (
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
     SCHEMES_GRAPH_ID,
 )
-from arches_lingo.tasks import remove_deleted_scheme_from_index_task
-from arches_lingo.utils.celery_thresholds import get_celery_concept_count_threshold
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID
-from arches_lingo.utils.deleted_resource_indexing import (
-    remove_deleted_resources_from_search_index,
-)
+from arches_lingo.utils.search_index_sync import update_search_index_on_commit
 
 
 class SchemeDeletionError(Exception):
@@ -95,10 +90,9 @@ def delete_scheme(scheme_id, user):
             record_deletions_in_edit_log(cursor, user)
             deleted_resource_ids = delete_collected_resources(cursor)
 
-        transaction.on_commit(
-            lambda: clean_up_search_index(
-                deleted_resource_ids, referencing_resource_ids
-            )
+        update_search_index_on_commit(
+            changed_resource_ids=referencing_resource_ids,
+            deleted_resource_ids=deleted_resource_ids,
         )
     return len(deleted_resource_ids) - 1
 
@@ -200,22 +194,3 @@ def delete_collected_resources(cursor):
         RETURNING resourceinstanceid"""
     )
     return [str(resource_id) for (resource_id,) in cursor.fetchall()]
-
-
-def clean_up_search_index(deleted_resource_ids, referencing_resource_ids):
-    """Hand a large cleanup to a celery worker; removing tens of thousands of
-    resources from the index takes minutes."""
-    referencing_resource_ids = [
-        str(resource_id) for resource_id in referencing_resource_ids
-    ]
-    if (
-        len(deleted_resource_ids) > get_celery_concept_count_threshold()
-        and task_management.check_if_celery_available()
-    ):
-        remove_deleted_scheme_from_index_task.apply_async(
-            args=[deleted_resource_ids, referencing_resource_ids]
-        )
-    else:
-        remove_deleted_resources_from_search_index(
-            deleted_resource_ids, referencing_resource_ids
-        )
