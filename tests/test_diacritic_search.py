@@ -94,11 +94,10 @@ class DiacriticInsensitiveSearchTests(SchemeWithConceptsTestCase):
                     {self.water.pk},
                 )
 
-    def test_search_can_use_the_unaccented_label_index(self):
-        """The search expression must match the index's expression exactly,
-        or the index is silently never used. Enough other labels are added,
-        and per-row filtering made costly enough, that the planner prefers
-        the index over scanning every label, as it does on a real vocabulary."""
+    def explain_with_filler_labels(self, sql, params):
+        """Enough other labels are added, and per-row filtering made costly
+        enough, that the planner prefers the index over scanning every label,
+        as it does on a real vocabulary."""
         TileModel.objects.bulk_create(
             TileModel(
                 resourceinstance=self.concepts[-1],
@@ -107,13 +106,26 @@ class DiacriticInsensitiveSearchTests(SchemeWithConceptsTestCase):
             )
             for number in range(INDEX_TEST_FILLER_LABEL_COUNT)
         )
-        sql, params = build_search_queryset(
-            None, "stiinta", 0, ORDER_MODE_UNSORTED
-        )._build_base_sql()
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute("ANALYZE tiles")
             cursor.execute("SET LOCAL enable_seqscan = off")
             cursor.execute("SET LOCAL cpu_operator_cost = 0.25")
             cursor.execute(f"EXPLAIN {sql}", params)
-            plan = "\n".join(row[0] for row in cursor.fetchall())
+            return "\n".join(row[0] for row in cursor.fetchall())
+
+    def test_search_can_use_the_unaccented_label_index(self):
+        """The search expression must match the index's expression exactly,
+        or the index is silently never used."""
+        sql, params = build_search_queryset(
+            None, "stiinta", 0, ORDER_MODE_UNSORTED
+        )._build_base_sql()
+        plan = self.explain_with_filler_labels(sql, params)
+        self.assertIn("tiles_unaccented_label_content_trgm", plan)
+
+    def test_advanced_search_label_condition_can_use_the_unaccented_label_index(self):
+        label_tiles = AdvancedSearchEvaluator(user=self.admin)._facet_label(
+            {"facet": "label", "value": "stiinta"}
+        )
+        sql, params = label_tiles.query.sql_with_params()
+        plan = self.explain_with_filler_labels(sql, params)
         self.assertIn("tiles_unaccented_label_content_trgm", plan)

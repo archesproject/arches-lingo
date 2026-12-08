@@ -18,12 +18,11 @@ that the rest of the AND/OR composition machinery can continue to use lazy
 QuerySets.
 """
 
-from django.contrib.postgres.lookups import Unaccent
 from django.db import connection
-from django.db.models import BooleanField, Q, Value
+from django.db.models import BooleanField, Func, Q, TextField, Value
 from django.db.models.expressions import RawSQL
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.lookups import IContains, IEndsWith, IExact, IStartsWith
+from django.db.models.lookups import Lookup
 
 from arches.app.models.models import ResourceInstance, TileModel
 
@@ -66,6 +65,11 @@ from arches_lingo.const import (
     DIGITAL_OBJECT_STATEMENT_CONTENT_NODE,
 )
 from arches_lingo.models import ConceptSet
+from arches_lingo.utils.concepts import (
+    UNACCENT_FUNCTION,
+    escape_like_pattern,
+    fold_diacritics,
+)
 
 
 VALID_FACETS = {
@@ -86,6 +90,18 @@ VALID_FACETS = {
     "attribution_contributor",
     "related_image",
 }
+
+
+class UnaccentedILike(Lookup):
+    """A plain ILIKE: Django's case-insensitive lookups wrap both sides in
+    UPPER(), which no longer matches the indexed expression."""
+
+    lookup_name = "unaccented_ilike"
+
+    def as_sql(self, compiler, connection):
+        lhs_sql, lhs_params = self.process_lhs(compiler, connection)
+        rhs_sql, rhs_params = self.process_rhs(compiler, connection)
+        return f"{lhs_sql} ILIKE {rhs_sql}", (*lhs_params, *rhs_params)
 
 
 class AdvancedSearchEvaluator:
@@ -175,11 +191,11 @@ class AdvancedSearchEvaluator:
         "ends_with": "iendswith",
     }
 
-    UNACCENTED_MATCH_MODE_LOOKUPS = {
-        "contains": IContains,
-        "exact": IExact,
-        "starts_with": IStartsWith,
-        "ends_with": IEndsWith,
+    UNACCENTED_LIKE_PATTERNS = {
+        "contains": "%{}%",
+        "exact": "{}",
+        "starts_with": "{}%",
+        "ends_with": "%{}",
     }
 
     def _text_filter(self, field, value, match_mode="contains"):
@@ -189,13 +205,24 @@ class AdvancedSearchEvaluator:
         return Q(**{f"{field}__{lookup}": value})
 
     def _unaccented_text_filter(self, node_id, value, match_mode="contains"):
-        """Match human-readable text ignoring diacritics, so "apa" finds "apă"."""
+        """Match human-readable text ignoring diacritics, so "apa" finds "apă".
+
+        Folds the text through the same function the migration 0022 trigram
+        index is built on, so label conditions can use that index.
+        """
         if match_mode == "exists":
             return self._text_filter(f"data__{node_id}", value, match_mode)
-        lookup_class = self.UNACCENTED_MATCH_MODE_LOOKUPS.get(match_mode, IContains)
+        like_pattern = self.UNACCENTED_LIKE_PATTERNS.get(
+            match_mode, self.UNACCENTED_LIKE_PATTERNS["contains"]
+        ).format(escape_like_pattern(fold_diacritics(value)))
         return Q(
-            lookup_class(
-                Unaccent(KeyTextTransform(node_id, "data")), Unaccent(Value(value))
+            UnaccentedILike(
+                Func(
+                    KeyTextTransform(node_id, "data"),
+                    function=UNACCENT_FUNCTION,
+                    output_field=TextField(),
+                ),
+                Value(like_pattern),
             )
         )
 
