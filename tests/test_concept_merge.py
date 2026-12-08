@@ -1199,9 +1199,15 @@ class ConceptMergeViewTests(ConceptMergeTestCase):
         self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
 
     def test_body_that_is_not_a_json_object_returns_400(self):
-        with self.assertLogs("django.request", level="WARNING"):
-            response = self.post_merge(self.survivor.pk, [str(self.absorbed.pk)])
-        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        for body in (json.dumps([str(self.absorbed.pk)]), "{not json"):
+            with self.subTest(body=body):
+                with self.assertLogs("django.request", level="WARNING"):
+                    response = self.client.post(
+                        reverse("api-concept-merge", kwargs={"pk": self.survivor.pk}),
+                        data=body,
+                        content_type="application/json",
+                    )
+                self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
 
     def test_non_editor_is_forbidden(self):
         self.client.force_login(
