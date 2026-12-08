@@ -1,6 +1,10 @@
 import uuid
+from http import HTTPStatus
 
 from django.db import transaction
+from django.utils.translation import gettext as _
+
+from arches.app.models.models import ResourceInstance
 
 from arches_lingo.models import ConceptMerge
 from arches_lingo.utils.concept_lifecycle import (
@@ -17,13 +21,39 @@ from arches_lingo.utils.concept_merge.tiles import (
     write_match_tiles,
 )
 from arches_lingo.utils.concept_merge.validation import (
+    ConceptMergeError,
     concept_is_writable,
     resolve_scheme_id,
+    validate_merge,
 )
 
 
+def lock_concepts_for_merge(survivor_id, absorbed_id):
+    """Lock both concept rows and return them freshly read, survivor first.
+
+    A second submission of the same merge waits here until the first commits,
+    then sees the absorbed concept as that merge left it.
+    """
+    locked_concepts_by_id = {
+        str(concept.pk): concept
+        for concept in ResourceInstance.objects.select_for_update(of=("self",))
+        .select_related("resource_instance_lifecycle_state")
+        .filter(pk__in=[survivor_id, absorbed_id])
+        .order_by("pk")
+    }
+    try:
+        return (
+            locked_concepts_by_id[str(survivor_id)],
+            locked_concepts_by_id[str(absorbed_id)],
+        )
+    except KeyError:
+        raise ConceptMergeError(
+            _("Not found"), _("Concept not found."), status=HTTPStatus.NOT_FOUND
+        )
+
+
 def merge_concepts(survivor, absorbed, selections, user, user_is_lingo_admin=False):
-    """Apply a validated merge and return its audit record.
+    """Validate and apply a merge, and return its audit record.
 
     The concept the editor is viewing is the survivor; the concept they pick is
     absorbed. Selected tiles are copied from the absorbed concept onto the
@@ -31,6 +61,9 @@ def merge_concepts(survivor, absorbed, selections, user, user_is_lingo_admin=Fal
     concept's still-resolvable URI does not dead-end, and within a scheme the
     absorbed concept can be retired -- or, as a draft, deleted -- in the same
     transaction.
+
+    Both concepts are locked and validated inside the transaction, so a repeated
+    submission cannot merge the same concepts twice.
     """
     edit_transaction_id = uuid.uuid4()
     # Read up front: deleting a draft absorbed concept clears its pk.
@@ -44,12 +77,19 @@ def merge_concepts(survivor, absorbed, selections, user, user_is_lingo_admin=Fal
         str(tile_id)
         for tile_id in selections.get("survivor_pref_label_demotions") or []
     }
-    is_cross_scheme = resolve_scheme_id(survivor.pk) != resolve_scheme_id(absorbed.pk)
     should_delete_absorbed = bool(selections.get("delete_absorbed_concept"))
     should_retire_absorbed = bool(selections.get("retire_absorbed_concept"))
-    absorbed_concept_labels = get_labels_by_concept_id([absorbed.pk])[str(absorbed.pk)]
 
     with transaction.atomic():
+        survivor, absorbed = lock_concepts_for_merge(survivor_id, absorbed_id)
+        validate_merge(survivor, absorbed, selections, user_is_lingo_admin)
+        is_cross_scheme = resolve_scheme_id(survivor_id) != resolve_scheme_id(
+            absorbed_id
+        )
+        absorbed_concept_labels = get_labels_by_concept_id([absorbed_id])[
+            str(absorbed_id)
+        ]
+
         # Demote first, so a surviving label that lost its language is already an
         # altLabel by the time the absorbed preferred label is copied across.
         demote_pref_label_tiles(
