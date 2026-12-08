@@ -7,7 +7,12 @@ import SchemeLabelViewer from "@/arches_lingo/components/scheme/SchemeLabel/comp
 
 import { EDIT, VIEW } from "@/arches_lingo/constants.ts";
 
+import { useResourceStore } from "@/arches_lingo/composables/useResourceStore.ts";
 import { useSectionTileList } from "@/arches_lingo/composables/useSectionTileData.ts";
+import {
+    toExistingLabels,
+    useNewTileDefaults,
+} from "@/arches_lingo/composables/useNewTileDefaults.ts";
 
 import type {
     AppellativeStatus,
@@ -28,9 +33,28 @@ const emit = defineEmits<{
     (event: "update:isEditorLoading", value: boolean): void;
 }>();
 
+const store = useResourceStore();
+const { withLabelDefaults } = useNewTileDefaults();
+
 const { isLoading, tileData, fetchError, shouldCreateNewTile, retryFetch } =
-    useSectionTileList<AppellativeStatus>(props, () =>
-        emit("update:isEditorLoading", false),
+    useSectionTileList<AppellativeStatus>(
+        props,
+        () => emit("update:isEditorLoading", false),
+        {
+            prepareBlankTile: async (blankTile) => {
+                await store.initialLoad;
+                const existingLabels = toExistingLabels(
+                    store.resource.value?.aliased_data?.[
+                        props.nodegroupAlias
+                    ] ?? [],
+                );
+                return withLabelDefaults(
+                    blankTile,
+                    props.graphSlug,
+                    existingLabels,
+                );
+            },
+        },
     );
 </script>
 

@@ -1,5 +1,3 @@
-import { ref, watch } from "vue";
-
 import { useLanguageStore as useUiLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useLanguageStore as useLanguageOptionsStore } from "@/arches_vue_components/stores/useLanguageStore.ts";
 import { useReferenceSelectOptionsStore } from "@/arches_controlled_lists/stores/useReferenceSelectOptionsStore.ts";
@@ -16,7 +14,6 @@ import {
     SKOS_PREF_LABEL_URI,
 } from "@/arches_lingo/constants.ts";
 
-import type { Ref } from "vue";
 import type {
     AliasedData,
     AliasedNodeData,
@@ -264,55 +261,4 @@ export function useNewTileDefaults() {
     }
 
     return { withLabelDefaults, withNoteDefaults };
-}
-
-export interface BlankTileDefaultsOptions<Tile extends AliasedTile> {
-    isNewTile: boolean;
-    applyDefaults: (blankTile: Tile) => Promise<Tile>;
-    onDefaultsApplied: () => void;
-}
-
-/**
- * Applies defaults to the blank tile a section loads, at the point the tile
- * list is set. It takes the list ref, so it works on any loader that still
- * sets that ref. While defaults are pending, `isApplyingDefaults` is true, and
- * the section should keep its skeleton up and hold back "editor loaded".
- */
-export function useBlankTileDefaults<Tile extends AliasedTile>(
-    tiles: Ref<Tile[]>,
-    options: BlankTileDefaultsOptions<Tile>,
-) {
-    const isApplyingDefaults = ref(false);
-    const defaultedTiles = new WeakSet<Tile>();
-
-    async function applyToBlankTile(blankTile: Tile) {
-        isApplyingDefaults.value = true;
-        try {
-            const defaultedTile = await options.applyDefaults(blankTile);
-            defaultedTiles.add(defaultedTile);
-            tiles.value = [defaultedTile];
-        } finally {
-            isApplyingDefaults.value = false;
-        }
-        options.onDefaultsApplied();
-    }
-
-    watch(
-        tiles,
-        (tileList) => {
-            const [blankTile] = tileList;
-            if (
-                !options.isNewTile ||
-                tileList.length !== 1 ||
-                defaultedTiles.has(blankTile) ||
-                isApplyingDefaults.value
-            ) {
-                return;
-            }
-            void applyToBlankTile(blankTile);
-        },
-        { flush: "sync" },
-    );
-
-    return { isApplyingDefaults };
 }
