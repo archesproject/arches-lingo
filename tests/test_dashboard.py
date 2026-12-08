@@ -3,14 +3,18 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from django.urls import reverse
+from django.utils import translation
 
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models.models import (
     EditLog,
+    Language,
     ResourceInstance,
     ResourceXResource,
     TileModel,
 )
+
+from arches.extensions.controlled_lists.models import ListItem, ListItemValue
 
 from arches_lingo.const import (
     CONCEPT_NAME_CONTENT_NODE,
@@ -25,6 +29,8 @@ from arches_lingo.const import (
     PREF_LABEL_URI,
     SCHEMES_GRAPH_ID,
 )
+
+from arches_lingo.utils.dashboard import build_uri_label_map
 
 from tests.tests import ViewTests
 
@@ -221,6 +227,30 @@ class DashboardStatsViewTests(DashboardTestMixin, ViewTests):
 
         uris = [entry["uri"] for entry in data["labels_by_type"]]
         self.assertIn(PREF_LABEL_URI, uris)
+
+    def test_labels_by_type_use_the_active_language(self):
+        Language.objects.get_or_create(
+            code="ar", defaults={"name": "Arabic", "default_direction": "rtl"}
+        )
+        pref_label_item = ListItem.objects.get(
+            list_id=LABEL_LIST_ID, uri=PREF_LABEL_URI
+        )
+        ListItemValue.objects.create(
+            list_item=pref_label_item,
+            valuetype_id="prefLabel",
+            language_id="ar",
+            value="التسمية المفضلة",
+        )
+        english_label = pref_label_item.find_best_label(language="en")
+
+        for language_code, expected_label in [
+            ("en", english_label),
+            ("ar", "التسمية المفضلة"),
+        ]:
+            with self.subTest(language_code=language_code):
+                with translation.override(language_code):
+                    uri_label_map = build_uri_label_map(LABEL_LIST_ID)
+                self.assertEqual(uri_label_map[PREF_LABEL_URI], expected_label)
 
     def test_labels_per_concept(self):
         # 5 concepts × 1 label each → 1.0
