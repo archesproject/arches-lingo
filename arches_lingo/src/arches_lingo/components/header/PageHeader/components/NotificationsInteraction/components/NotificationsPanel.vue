@@ -7,14 +7,22 @@ import VirtualScroller, {
     type VirtualScrollerLazyEvent,
 } from "openvue/virtualscroller";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import NotificationRow from "@/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationRow.vue";
 import { dismissNotifications } from "@/arches_lingo/api.ts";
 import type { Notification } from "@/arches_lingo/types.ts";
 import { SEARCH_RESULT_ITEM_SIZE } from "@/arches_lingo/constants.ts";
 import { scaleWithRootFontSize } from "@/arches_lingo/utils.ts";
 
-const { isLoading } = defineProps<{ isLoading: boolean }>();
-const emit = defineEmits(["load-additional-notifications", "after-hide"]);
+const { isLoading, fetchError = undefined } = defineProps<{
+    isLoading: boolean;
+    fetchError?: unknown;
+}>();
+const emit = defineEmits([
+    "load-additional-notifications",
+    "after-hide",
+    "retry",
+]);
 
 const shouldShowNotificationsPanel = defineModel(
     "shouldShowNotificationsPanel",
@@ -86,7 +94,17 @@ function dismissAllNotifications() {
         @after-hide="emit('after-hide')"
     >
         <template #default>
-            <template v-if="notifications.length === 0 && !isLoading">
+            <div
+                v-if="fetchError && !isLoading"
+                class="notification-row"
+            >
+                <FetchErrorMessage
+                    :summary="$gettext('Notifications could not be fetched.')"
+                    :error="fetchError"
+                    @retry="emit('retry')"
+                />
+            </div>
+            <template v-else-if="notifications.length === 0 && !isLoading">
                 <div class="notification-row">
                     <span>
                         {{

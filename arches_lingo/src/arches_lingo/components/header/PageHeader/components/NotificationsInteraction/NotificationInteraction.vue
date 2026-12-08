@@ -29,6 +29,7 @@ const notificationsButton = useTemplateRef<ComponentPublicInstance>(
 );
 const notifications = ref<Notification[]>([]);
 const isLoading = ref(false);
+const fetchError = ref<unknown>();
 const showUnreadOnly = ref(true);
 const currentPageNumber = ref(1);
 const pageDetails = ref<PaginatorDetails | null>(null);
@@ -57,7 +58,17 @@ async function loadNotifications(
     { shouldAnnounceNew = false } = {},
 ) {
     isLoading.value = true;
-    const parsed = await fetchUserNotifications(items, pageNumber, unreadOnly);
+    let parsed;
+    try {
+        parsed = await fetchUserNotifications(items, pageNumber, unreadOnly);
+        fetchError.value = undefined;
+    } catch (error) {
+        // Polling retries on its own; the panel offers Retry meanwhile.
+        fetchError.value = error;
+        return;
+    } finally {
+        isLoading.value = false;
+    }
     let newUnreadCount = 0;
     parsed.notifications.forEach((newNotif: Notification) => {
         if (
@@ -87,7 +98,6 @@ async function loadNotifications(
             new Date(first.created).getTime(),
     );
     pageDetails.value = parsed.paginator;
-    isLoading.value = false;
 }
 
 function loadAdditionalNotifications(event: VirtualScrollerLazyEvent) {
@@ -106,6 +116,11 @@ function loadAdditionalNotifications(event: VirtualScrollerLazyEvent) {
         );
         startPolling();
     }
+}
+
+function retryFetchingNotifications() {
+    resetNotifications();
+    loadNotifications(resultsPerPage.value, 1, showUnreadOnly.value);
 }
 
 function resetNotifications() {
@@ -182,6 +197,8 @@ onUnmounted(() => {
             v-model:notifications="notifications"
             v-model:show-unread-only="showUnreadOnly"
             :is-loading="isLoading"
+            :fetch-error="fetchError"
+            @retry="retryFetchingNotifications"
             @load-additional-notifications="loadAdditionalNotifications"
             @after-hide="onNotificationsPanelAfterHide"
         />
