@@ -6,6 +6,8 @@ import { useToast } from "openvue/usetoast";
 import Button from "openvue/button";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
+
 import {
     fetchResourceInstanceLifecycleState,
     updateResourceInstanceLifecycleState,
@@ -19,6 +21,7 @@ import {
     LOCKED_LIFECYCLE_STATE_ID,
     RETIRED_LIFECYCLE_STATE_ID,
 } from "@/arches_lingo/constants.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 type ResourceInstanceLifecycleState = {
     id: string;
@@ -48,7 +51,7 @@ const toast = useToast();
 const { $gettext } = useGettext();
 
 const lifecycleButtonsContainerRef = ref<HTMLElement | null>(null);
-const isLoading = ref(false);
+const { isLoading, fetchError, trackFetch } = useFetchState();
 const activeRequestStateId = ref<string | undefined>();
 const currentResourceInstanceLifecycleState = ref<
     ResourceInstanceLifecycleState | undefined
@@ -102,27 +105,17 @@ function refreshLifecycleState() {
 }
 
 async function loadLifecycleState() {
-    if (!props.resourceInstanceId) {
+    const resourceInstanceId = props.resourceInstanceId;
+    if (!resourceInstanceId) {
         currentResourceInstanceLifecycleState.value = undefined;
         return;
     }
 
-    isLoading.value = true;
-    try {
-        const fetchedState = await fetchResourceInstanceLifecycleState(
-            props.resourceInstanceId,
-        );
+    await trackFetch(async () => {
+        const fetchedState =
+            await fetchResourceInstanceLifecycleState(resourceInstanceId);
         currentResourceInstanceLifecycleState.value = fetchedState;
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch lifecycle state"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    } finally {
-        isLoading.value = false;
-    }
+    });
 }
 
 function transitionLifecycleState(nextStateId: string) {
@@ -215,6 +208,12 @@ watch(
         <Skeleton
             v-if="isLoading"
             style="width: 10rem; height: 2.25rem"
+        />
+        <FetchErrorMessage
+            v-else-if="fetchError"
+            :summary="$gettext('Unable to fetch lifecycle state')"
+            :error="fetchError"
+            @retry="refreshLifecycleState"
         />
 
         <template v-else>
