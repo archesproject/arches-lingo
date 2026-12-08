@@ -249,6 +249,8 @@ function loadSavedSearch(query: AdvancedSearchQuery) {
     };
     searchResults.value = null;
     selectedConceptIds.value = new Set();
+    allResultsSelected.value = false;
+    activeConceptSetId.value = null;
 }
 
 function onSetsUpdated(sets: ConceptSetItem[]) {
