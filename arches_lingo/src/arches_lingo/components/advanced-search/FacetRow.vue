@@ -51,29 +51,65 @@ const emit = defineEmits<{
     (event: "remove"): void;
 }>();
 
-const facetTypes = computed<{ label: string; value: FacetType }[]>(() => [
-    { label: $gettext("Label"), value: "label" },
-    { label: $gettext("Note"), value: "note" },
-    { label: $gettext("Language"), value: "language" },
-    { label: $gettext("Concept Type"), value: "concept_type" },
+type FacetTypeOption = { label: string; value: FacetType };
+type FacetTypeGroup = { label: string; items: FacetTypeOption[] };
+
+const facetTypeGroups = computed<FacetTypeGroup[]>(() => [
     {
-        label: $gettext("Hierarchical Relationship"),
-        value: "relationship_hierarchical",
+        label: $gettext("Labels and notes"),
+        items: [
+            { label: $gettext("Label"), value: "label" },
+            { label: $gettext("Note"), value: "note" },
+            { label: $gettext("Language"), value: "language" },
+        ],
     },
     {
-        label: $gettext("Associated Relationship"),
-        value: "relationship_associated",
+        label: $gettext("Classification and Grouping"),
+        items: [
+            { label: $gettext("Concept Type"), value: "concept_type" },
+            { label: $gettext("Concept Set"), value: "concept_set" },
+            { label: $gettext("Related Image"), value: "related_image" },
+        ],
     },
-    { label: $gettext("Matched URI"), value: "match_uri" },
-    { label: $gettext("Scheme"), value: "scheme" },
-    { label: $gettext("Top Concept"), value: "top_concept" },
-    { label: $gettext("URI"), value: "uri" },
-    { label: $gettext("Identifier"), value: "identifier" },
-    { label: $gettext("Lifecycle State"), value: "lifecycle_state" },
-    { label: $gettext("Concept Set"), value: "concept_set" },
-    { label: $gettext("Source"), value: "attribution_source" },
-    { label: $gettext("Contributor"), value: "attribution_contributor" },
-    { label: $gettext("Related Image"), value: "related_image" },
+    {
+        label: $gettext("Scheme and lifecycle"),
+        items: [
+            { label: $gettext("Scheme"), value: "scheme" },
+            { label: $gettext("Top Concept"), value: "top_concept" },
+            { label: $gettext("Lifecycle State"), value: "lifecycle_state" },
+        ],
+    },
+    {
+        label: $gettext("Relationships"),
+        items: [
+            {
+                label: $gettext("Hierarchical Relationship"),
+                value: "relationship_hierarchical",
+            },
+            {
+                label: $gettext("Associated Relationship"),
+                value: "relationship_associated",
+            },
+        ],
+    },
+    {
+        label: $gettext("URIs and identifiers"),
+        items: [
+            { label: $gettext("URI"), value: "uri" },
+            { label: $gettext("Identifier"), value: "identifier" },
+            { label: $gettext("Matched URI"), value: "match_uri" },
+        ],
+    },
+    {
+        label: $gettext("Provenance"),
+        items: [
+            { label: $gettext("Source"), value: "attribution_source" },
+            {
+                label: $gettext("Contributor"),
+                value: "attribution_contributor",
+            },
+        ],
+    },
 ]);
 
 const imageAttributes = computed<{ label: string; value: ImageAttribute }[]>(
@@ -620,14 +656,27 @@ function toggleCascade() {
         <!-- Facet type selector -->
         <Select
             :model-value="condition.facet"
-            :options="facetTypes"
+            :options="facetTypeGroups"
+            option-group-label="label"
+            option-group-children="items"
             option-label="label"
             option-value="value"
             :placeholder="$gettext('Select facet')"
             :aria-label="getControlLabel($gettext('facet'))"
             class="facet-type-dropdown"
             @update:model-value="updateFacet"
-        />
+        >
+            <template #optiongroup="slotProps">
+                <span class="facet-type-group-heading">
+                    {{ slotProps.option.label }}
+                </span>
+            </template>
+            <template #option="slotProps">
+                <span class="facet-type-option">
+                    {{ slotProps.option.label }}
+                </span>
+            </template>
+        </Select>
 
         <!-- Image attribute sub-selector (for the related image facet) -->
         <Select
@@ -992,6 +1041,16 @@ function toggleCascade() {
 </template>
 
 <style scoped>
+.facet-type-group-heading {
+    display: block;
+    font-weight: var(--p-lingo-font-weight-bold);
+    color: var(--p-text-color);
+}
+
+.facet-type-option {
+    display: block;
+    padding-inline-start: 1rem;
+}
 .facet-row {
     display: flex;
     align-items: center;
