@@ -28,6 +28,7 @@ import {
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { focusNeighborAfterRemoval } from "@/arches_lingo/utils.ts";
 import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
+import { queryHasCriteria } from "@/arches_lingo/components/advanced-search/utils.ts";
 
 import type {
     AdvancedSearchQuery,
@@ -181,6 +182,7 @@ watch(
                 icon="pi pi-save"
                 size="small"
                 class="save-current-button"
+                :disabled="!queryHasCriteria(currentQuery)"
                 @click="showSaveDialog = true"
             />
         </div>
