@@ -11,13 +11,7 @@ import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessa
 import ConceptSetList from "@/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue";
 import ConceptSetMemberList from "@/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue";
 
-import {
-    fetchConceptSetDetail,
-    createConceptSet,
-    deleteConceptSet,
-    addToConceptSet,
-    removeFromConceptSet,
-} from "@/arches_lingo/api.ts";
+import { fetchConceptSetDetail } from "@/arches_lingo/api.ts";
 import {
     DANGER,
     DEFAULT_ERROR_TOAST_LIFE,
@@ -91,8 +85,7 @@ async function handleBackToList() {
 
 async function handleCreateSet(name: string, description: string) {
     try {
-        const created = await createConceptSet(name, description);
-        conceptSets.value.unshift(created);
+        await conceptSetStore.createSet(name, description);
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -132,13 +125,10 @@ function confirmDeleteSet(setItem: ConceptSetItem) {
 
 async function handleDeleteSet(setItem: ConceptSetItem) {
     try {
-        await deleteConceptSet(setItem.id);
         const deletedSetIndex = conceptSets.value.findIndex(
             (existingSet) => existingSet.id === setItem.id,
         );
-        conceptSets.value = conceptSets.value.filter(
-            (existingSet) => existingSet.id !== setItem.id,
-        );
+        await conceptSetStore.deleteSet(setItem.id);
         await focusNeighborAfterRemoval({
             remainingItems: conceptSets.value,
             removedIndex: deletedSetIndex,
@@ -165,14 +155,8 @@ async function handleAddCurrentConcept(conceptId: string) {
     if (!activeSetDetail.value) return;
     const setId = activeSetDetail.value.id;
     try {
-        const result = await addToConceptSet(setId, [conceptId]);
+        await conceptSetStore.addConcepts(setId, [conceptId]);
         activeSetDetail.value = await fetchConceptSetDetail(setId);
-        const matchingSetInList = conceptSets.value.find(
-            (existingSet) => existingSet.id === setId,
-        );
-        if (matchingSetInList) {
-            matchingSetInList.member_count = result.member_count;
-        }
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -192,14 +176,8 @@ async function handleRemoveMembers(conceptIds: string[]) {
     if (!activeSetDetail.value) return;
     const setId = activeSetDetail.value.id;
     try {
-        const result = await removeFromConceptSet(setId, conceptIds);
+        await conceptSetStore.removeConcepts(setId, conceptIds);
         activeSetDetail.value = await fetchConceptSetDetail(setId);
-        const matchingSetInList = conceptSets.value.find(
-            (existingSet) => existingSet.id === setId,
-        );
-        if (matchingSetInList) {
-            matchingSetInList.member_count = result.member_count;
-        }
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
