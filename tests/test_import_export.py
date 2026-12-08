@@ -1004,6 +1004,24 @@ class ExportTests(TestCase):
         response = self._run_export(self.test_scheme.pk, "unsupported_format")
         self.assertFalse(response["success"])
 
+    @patch.object(
+        LingoResourceExporter, "run_export_task", side_effect=ValueError("boom")
+    )
+    def test_unexpected_export_failure_returns_a_readable_error(self, mock_run_export):
+        with self.assertLogs(
+            "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+        ):
+            response = self._run_export(self.test_scheme.pk, "xml")
+
+        self.assertEqual(
+            response,
+            {
+                "success": False,
+                "message": "An unexpected error occurred during export.",
+            },
+        )
+        self.assertEqual(LoadEvent.objects.latest("load_start_time").status, "failed")
+
     def test_export_failure_sends_notification(self):
         admin_user = User.objects.get(username="admin")
         notifications_before = UserXNotification.objects.filter(
