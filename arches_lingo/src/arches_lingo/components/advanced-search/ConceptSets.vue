@@ -14,13 +14,7 @@ import Textarea from "openvue/textarea";
 
 import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
-import {
-    createConceptSet,
-    deleteConceptSet,
-    addToConceptSet,
-    removeFromConceptSet,
-    executeAdvancedSearch,
-} from "@/arches_lingo/api.ts";
+import { executeAdvancedSearch } from "@/arches_lingo/api.ts";
 import {
     DANGER,
     DEFAULT_ERROR_TOAST_LIFE,
@@ -96,8 +90,7 @@ async function createNewSet() {
 
     isLoading.value = true;
     try {
-        const created = await createConceptSet(name, newSetDescription.value);
-        conceptSets.value.unshift(created);
+        await conceptSetStore.createSet(name, newSetDescription.value);
         showCreateDialog.value = false;
         newSetName.value = "";
         newSetDescription.value = "";
@@ -120,13 +113,10 @@ async function createNewSet() {
 
 async function deleteSet(setItem: ConceptSetItem) {
     try {
-        await deleteConceptSet(setItem.id);
         const deletedSetIndex = conceptSets.value.findIndex(
             (item) => item.id === setItem.id,
         );
-        conceptSets.value = conceptSets.value.filter(
-            (item) => item.id !== setItem.id,
-        );
+        await conceptSetStore.deleteSet(setItem.id);
         await focusNeighborAfterRemoval({
             remainingItems: conceptSets.value,
             removedIndex: deletedSetIndex,
@@ -194,7 +184,7 @@ async function handleAddToSet(selectedIds: Set<string>) {
     isLoading.value = true;
     try {
         const conceptIdsToAdd = await resolveSelectedConceptIds(selectedIds);
-        const result = await addToConceptSet(
+        const result = await conceptSetStore.addConcepts(
             targetSetId.value,
             conceptIdsToAdd,
         );
@@ -207,7 +197,6 @@ async function handleAddToSet(selectedIds: Set<string>) {
                 count: String(result.added),
             }),
         });
-        loadConceptSets();
     } catch (error) {
         toast.add({
             severity: ERROR,
@@ -255,7 +244,7 @@ async function handleRemoveFromSet(setId: number, selectedIds: Set<string>) {
     isLoading.value = true;
     try {
         const conceptIdsToRemove = await resolveSelectedConceptIds(selectedIds);
-        await removeFromConceptSet(setId, conceptIdsToRemove);
+        await conceptSetStore.removeConcepts(setId, conceptIdsToRemove);
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -263,7 +252,6 @@ async function handleRemoveFromSet(setId: number, selectedIds: Set<string>) {
                 count: String(conceptIdsToRemove.length),
             }),
         });
-        await loadConceptSets();
         emit("concepts-removed");
     } catch (error) {
         toast.add({
