@@ -173,24 +173,27 @@ function confirmDeleteSet(setItem: ConceptSetItem) {
     });
 }
 
+async function resolveSelectedConceptIds(
+    selectedIds: Set<string>,
+): Promise<string[]> {
+    if (props.allResultsSelected && props.currentQueryForSet) {
+        const allResults = await executeAdvancedSearch(
+            props.currentQueryForSet,
+            1,
+            props.totalResults,
+        );
+        return allResults.data.map((item) => item.id);
+    }
+    return Array.from(selectedIds);
+}
+
 async function handleAddToSet(selectedIds: Set<string>) {
     if (targetSetId.value === null) return;
     if (!props.allResultsSelected && selectedIds.size === 0) return;
 
     isLoading.value = true;
     try {
-        let conceptIdsToAdd: string[];
-        if (props.allResultsSelected && props.currentQueryForSet) {
-            const allResults = await executeAdvancedSearch(
-                props.currentQueryForSet,
-                1,
-                props.totalResults,
-            );
-            conceptIdsToAdd = allResults.data.map((item) => item.id);
-        } else {
-            conceptIdsToAdd = Array.from(selectedIds);
-        }
-
+        const conceptIdsToAdd = await resolveSelectedConceptIds(selectedIds);
         const result = await addToConceptSet(
             targetSetId.value,
             conceptIdsToAdd,
@@ -221,7 +224,11 @@ const removeFromActiveSetLabel = computed(() => {
     const activeSet = conceptSets.value.find(
         (setItem) => setItem.id === props.activeConceptSetId,
     );
-    const count = String(props.selectedConceptIds.size);
+    const count = String(
+        props.allResultsSelected
+            ? props.totalResults
+            : props.selectedConceptIds.size,
+    );
     if (!activeSet) {
         return $gettext("Remove from Set (%{count})", { count }, true);
     }
@@ -244,15 +251,16 @@ function loadSet(setItem: ConceptSetItem) {
 }
 
 async function handleRemoveFromSet(setId: number, selectedIds: Set<string>) {
-    if (selectedIds.size === 0) return;
+    if (!props.allResultsSelected && selectedIds.size === 0) return;
     isLoading.value = true;
     try {
-        await removeFromConceptSet(setId, Array.from(selectedIds));
+        const conceptIdsToRemove = await resolveSelectedConceptIds(selectedIds);
+        await removeFromConceptSet(setId, conceptIdsToRemove);
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
             summary: $gettext("%{count} concepts removed from set.", {
-                count: String(selectedIds.size),
+                count: String(conceptIdsToRemove.length),
             }),
         });
         await loadConceptSets();
@@ -306,7 +314,7 @@ watch(
                 icon="pi pi-minus-circle"
                 size="small"
                 severity="danger"
-                :disabled="selectedConceptIds.size === 0"
+                :disabled="!allResultsSelected && selectedConceptIds.size === 0"
                 :loading="isLoading"
                 @click="
                     handleRemoveFromSet(activeConceptSetId!, selectedConceptIds)

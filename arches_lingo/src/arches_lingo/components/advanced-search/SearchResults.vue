@@ -33,6 +33,7 @@ const props = defineProps<{
     results: AdvancedSearchResponse | null;
     loading: boolean;
     selectedIds: Set<string>;
+    allResultsSelected?: boolean;
     // Null hides the worksheet download, e.g. for users who are not editors.
     worksheetQuery: AdvancedSearchQuery | null;
 }>();
@@ -45,6 +46,10 @@ const emit = defineEmits<{
 }>();
 
 const expandedRows = ref<Set<string>>(new Set());
+
+function isResultSelected(id: string) {
+    return props.allResultsSelected || props.selectedIds.has(id);
+}
 const resultsList = useTemplateRef<HTMLUListElement>("resultsList");
 const resultActionsHintId = useId();
 const {
@@ -136,6 +141,12 @@ function onPageChange(event: { page: number }) {
                     })
                 }}
             </span>
+            <span
+                v-if="allResultsSelected"
+                class="all-results-status"
+            >
+                {{ $gettext("All results selected") }}
+            </span>
             <div class="results-actions">
                 <ReconciliationWorksheetExportButton
                     v-if="worksheetQuery && results.total_results > 0"
@@ -192,7 +203,7 @@ function onPageChange(event: { page: number }) {
             >
                 <div class="result-row">
                     <Checkbox
-                        :model-value="selectedIds.has(item.id)"
+                        :model-value="isResultSelected(item.id)"
                         binary
                         :tabindex="getResultTabIndex(resultIndex)"
                         :aria-label="
@@ -360,6 +371,11 @@ function onPageChange(event: { page: number }) {
     font-weight: var(--p-lingo-font-weight-normal);
     font-size: var(--p-lingo-font-size-smallnormal);
     color: var(--p-text-color);
+}
+
+.all-results-status {
+    font-size: var(--p-lingo-font-size-xsmall);
+    color: var(--p-lingo-accent-color);
 }
 
 .results-actions {
