@@ -294,6 +294,14 @@ class ViewTests(SchemeWithConceptsTestCase):
         self.assertNotIn("narrower", top)
         self.assertTrue(top["has_narrower"])
 
+    def test_concept_relationships_returns_404_for_missing_concept(self):
+        with self.assertLogs("django.request", level="WARNING"):
+            response = self.client.get(
+                reverse("api-lingo-concept-relationships"),
+                {"concept": str(uuid.uuid4())},
+            )
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
     def test_get_concept_children(self):
         response = self.client.get(
             reverse(
