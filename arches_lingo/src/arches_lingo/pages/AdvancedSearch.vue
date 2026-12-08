@@ -241,9 +241,19 @@ function clearSearch() {
     activeConceptSetId.value = null;
 }
 
+function currentPageConceptIds(): Set<string> {
+    return new Set(searchResults.value?.data.map((item) => item.id) ?? []);
+}
+
+// Unchecking one result leaves all-results mode. The rest of the page that
+// showed as selected stays selected; other pages are not kept.
 function toggleSelectConcept(id: string) {
+    const newSet = new Set(
+        allResultsSelected.value
+            ? currentPageConceptIds()
+            : selectedConceptIds.value,
+    );
     allResultsSelected.value = false;
-    const newSet = new Set(selectedConceptIds.value);
     if (newSet.has(id)) {
         newSet.delete(id);
     } else {
@@ -383,6 +393,7 @@ onMounted(loadSearchOptions);
                             :results="searchResults"
                             :loading="isSearching"
                             :selected-ids="selectedConceptIds"
+                            :all-results-selected="allResultsSelected"
                             :worksheet-query="worksheetQuery"
                             @page-change="changePage($event)"
                             @toggle-select="toggleSelectConcept"
