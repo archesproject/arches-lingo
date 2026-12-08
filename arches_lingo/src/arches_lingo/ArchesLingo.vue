@@ -134,7 +134,8 @@ function getCarriedQuery(
 }
 
 function refreshSchemeHierarchy() {
-    conceptStore.refresh();
+    // The store keeps the error for the hierarchy to show.
+    conceptStore.refresh().catch(() => undefined);
     schemeHierarchyKey.value++;
 }
 
