@@ -122,3 +122,11 @@ export const openPanelComponentKey = Symbol() as InjectionKey<
     ) => void
 >;
 export const displayedRowKey = Symbol() as InjectionKey<Ref<Concept | null>>;
+
+// The Explore panel's state, which follows the user from page to page.
+export const PRESERVED_QUERY_PARAMS = [
+    "filter",
+    "sort",
+    "hierarchy",
+    "lifecycle",
+];

@@ -63,6 +63,22 @@ describe("useMatchReviewRoute", () => {
         expect(router.currentRoute.value.fullPath).toBe("/concept-matches/12");
     });
 
+    it("keeps the Explore panel's state when paging", async () => {
+        const { router, route } = await mountAt(
+            "/concept-matches/12?hierarchy=1&filter=brass&sort=alpha&lifecycle=draft&concept=abc",
+        );
+
+        await route.showView({ pageNumber: 2 });
+
+        expect(router.currentRoute.value.query).toEqual({
+            hierarchy: "1",
+            filter: "brass",
+            sort: "alpha",
+            lifecycle: "draft",
+            page: "2",
+        });
+    });
+
     it("follows the page and queue as the address changes", async () => {
         const { router, route } = await mountAt("/concept-matches/12");
 
