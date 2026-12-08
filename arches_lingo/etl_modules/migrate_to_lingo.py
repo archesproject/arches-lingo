@@ -677,10 +677,7 @@ class LingoResourceImporter(BaseImportModule):
                     "datatype": node.datatype,
                 }
             self.blank_tile_lookup[nodegroupid] = blank_tile
-        return {
-            node_id: dict(node_template)
-            for node_id, node_template in self.blank_tile_lookup[nodegroupid].items()
-        }
+        return copy.deepcopy(self.blank_tile_lookup[nodegroupid])
 
     def build_concept_hierarchy(self, cursor, scheme_conceptid):
         cursor.execute(
