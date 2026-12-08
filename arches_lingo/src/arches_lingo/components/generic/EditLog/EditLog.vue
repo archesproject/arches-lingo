@@ -9,6 +9,8 @@ import Button from "openvue/button";
 import Dialog from "openvue/dialog";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
+
 import {
     fetchResourceEditLog,
     revertResourceToTimestamp,
@@ -22,6 +24,7 @@ import {
 } from "@/arches_lingo/constants.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { focusWithoutScrolling } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type { DataComponentMode, EditLogEntry } from "@/arches_lingo/types.ts";
 
@@ -57,7 +60,9 @@ const canEditResourceInstances = computed(() => {
     );
 });
 
-const isLoading = ref(true);
+const { isLoading, fetchError, trackFetch } = useFetchState({
+    initiallyLoading: true,
+});
 const isReverting = ref(false);
 
 const edits = ref([] as EditLogEntry[]);
@@ -112,24 +117,10 @@ async function loadEditLog() {
         return;
     }
 
-    isLoading.value = true;
-
-    try {
+    await trackFetch(async () => {
         const responseData = await fetchResourceEditLog(resourceInstanceId);
         edits.value = responseData.edits;
-    } catch (caughtError) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch edit history"),
-            detail:
-                caughtError instanceof Error
-                    ? caughtError.message
-                    : String(caughtError),
-        });
-    } finally {
-        isLoading.value = false;
-    }
+    });
 }
 
 function formatTimestamp(timestamp: string) {
@@ -282,6 +273,12 @@ async function acceptRevert() {
         <Skeleton
             v-if="isLoading"
             style="width: 100%; height: 16rem"
+        />
+        <FetchErrorMessage
+            v-else-if="fetchError"
+            :summary="$gettext('Unable to fetch edit history')"
+            :error="fetchError"
+            @retry="loadEditLog"
         />
 
         <div

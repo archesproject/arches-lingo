@@ -12,7 +12,6 @@ import {
 
 import { useRoute, useRouter } from "vue-router";
 import { useGettext } from "vue3-gettext";
-import { useToast } from "openvue/usetoast";
 
 import Splitter from "openvue/splitter";
 import SplitterPanel from "openvue/splitterpanel";
@@ -48,7 +47,6 @@ import {
     focusWithoutScrolling,
     getCurrentResourceId,
 } from "@/arches_lingo/utils.ts";
-import { DEFAULT_ERROR_TOAST_LIFE, ERROR } from "@/arches_lingo/constants.ts";
 import { getSplitterGutterPassThrough } from "@/arches_lingo/utils.ts";
 
 import type { Component } from "vue";
@@ -63,7 +61,6 @@ const props = defineProps<{
     }[];
 }>();
 
-const toast = useToast();
 const route = useRoute();
 const router = useRouter();
 const { $gettext } = useGettext();
@@ -104,6 +101,7 @@ let pendingSectionRefresh: Promise<void> | undefined;
 
 const resourceInstanceLifecycleState = ref<object | undefined>(undefined);
 const isFetchingResourceInstanceLifecycleState = ref(false);
+const resourceInstanceLifecycleStateFetchError = ref<unknown>();
 
 const resourceInstanceId = computed<string | undefined>(() => {
     const currentResourceId = getCurrentResourceId(route);
@@ -151,6 +149,15 @@ provide("closeEditor", closeEditorAfterSave);
 provide("updateAfterComponentDeletion", updateAfterComponentDeletion);
 provide("refreshReportSection", refreshReportSection);
 provide("resourceInstanceLifecycleState", resourceInstanceLifecycleState);
+// The concept and scheme headers show this error inline, with Retry.
+provide(
+    "resourceInstanceLifecycleStateFetchError",
+    resourceInstanceLifecycleStateFetchError,
+);
+provide(
+    "retryResourceInstanceLifecycleStateFetch",
+    loadResourceInstanceLifecycleState,
+);
 
 function rememberEditorTrigger() {
     const activeElement = document.activeElement;
@@ -293,6 +300,7 @@ async function loadResourceInstanceLifecycleState() {
     }
 
     isFetchingResourceInstanceLifecycleState.value = true;
+    resourceInstanceLifecycleStateFetchError.value = undefined;
 
     try {
         if (!resourceInstanceId.value) {
@@ -311,12 +319,7 @@ async function loadResourceInstanceLifecycleState() {
             return;
         }
 
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch lifecycle state"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+        resourceInstanceLifecycleStateFetchError.value = error;
     } finally {
         isFetchingResourceInstanceLifecycleState.value = false;
     }
