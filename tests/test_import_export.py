@@ -35,6 +35,10 @@ from arches.app.models.models import (
     Value,
 )
 from arches.app.utils.skos import SKOSReader
+from arches.extensions.controlled_lists.datatypes.datatypes import (
+    Reference,
+    ReferenceLabel,
+)
 from arches.extensions.controlled_lists.models import ListItem
 from arches.extensions.querysets.models import ResourceTileTree
 
@@ -51,6 +55,7 @@ from arches_lingo.const import (
     EXPORT_STATUS_COMPLETE,
     EXPORT_STATUS_QUEUED,
     GUIDE_TERM_URI,
+    IDENTIFIER_TYPES_LIST_ID,
     LABEL_LIST_ID,
     LINGO_EDITOR_GROUP_NAME,
     LINGO_EXPORTER_GROUP_NAME,
@@ -1207,6 +1212,54 @@ class ImportFileErrorTests(TestCase):
         self.assertIn("truncated.xml could not be read", response.json()["message"])
         load_event.refresh_from_db()
         self.assertEqual(load_event.status, "failed")
+
+
+class SKOSPredicateTests(TestCase):
+    def write_statement(self, predicate_reference, statement_object):
+        return SKOSWriter().write_skos_from_triples(
+            {},
+            {
+                uuid.uuid4(): [
+                    {"predicate": [predicate_reference], "object": statement_object}
+                ]
+            },
+        )
+
+    def make_type_reference(self, uri, list_id, labels_by_language):
+        return Reference(
+            uri=uri,
+            list_id=list_id,
+            labels=[
+                ReferenceLabel(
+                    id=uuid.uuid4(),
+                    value=label,
+                    language_id=language_code,
+                    valuetype_id="prefLabel",
+                    list_item_id=uuid.uuid4(),
+                )
+                for language_code, label in labels_by_language.items()
+            ],
+        )
+
+    def test_identifier_with_a_translated_type_exports_as_dcterms_identifier(self):
+        identifier_type = self.make_type_reference(
+            "https://vocab.getty.edu/aat/300404012",
+            uuid.UUID(IDENTIFIER_TYPES_LIST_ID),
+            {"ar": "معرّف", "en": "identifier"},
+        )
+
+        rdf_graph = self.write_statement(identifier_type, "zzreview")
+
+        exported_graph = Graph().parse(
+            data=rdf_graph.serialize(format="pretty-xml"), format="xml"
+        )
+        self.assertEqual(
+            [
+                str(identifier)
+                for identifier in exported_graph.objects(None, DCTERMS.identifier)
+            ],
+            ["zzreview"],
+        )
 
 
 class ExportViewTests(TestCase):

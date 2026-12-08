@@ -15,6 +15,7 @@ from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models.models import ResourceIdentifier, ResourceInstance, TileModel
 
 from arches_lingo.const import (
+    IDENTIFIER_TYPES_LIST_ID,
     MATCH_STATUS_COMPARATE_NODE,
     MATCH_STATUS_NODEGROUP,
     MATCH_STATUS_RELATION_NODE,
@@ -238,16 +239,28 @@ class SkosSerializerTests(_LingoResourceTestCase):
         )
 
     def test_predicate_mapping_never_produces_an_invalid_uri(self):
-        def predicate(uri, label):
+        def predicate(uri, english_label, list_id="any-type-list"):
+            # Translated labels come first, as tiles saved by the UI may list them.
             return SimpleNamespace(
-                uri=uri, labels=[SimpleNamespace(value=label, valuetype_id="prefLabel")]
+                uri=uri,
+                list_id=list_id,
+                labels=[
+                    SimpleNamespace(
+                        value=value, valuetype_id="prefLabel", language_id=language
+                    )
+                    for language, value in (("ar", "نوع"), ("en", english_label))
+                ],
             )
 
         writer = SKOSWriter()
         for list_item, expected_predicate in [
             (predicate(str(SKOS.scopeNote), "scope note"), SKOS.scopeNote),
             (
-                predicate("https://vocab.getty.edu/aat/300404012", "identifier"),
+                predicate(
+                    "https://vocab.getty.edu/aat/300404012",
+                    "identifier",
+                    list_id=IDENTIFIER_TYPES_LIST_ID,
+                ),
                 DCTERMS.identifier,
             ),
             (
@@ -258,11 +271,12 @@ class SkosSerializerTests(_LingoResourceTestCase):
                 URIRef("http://www.w3.org/2004/02/skos/core#broaderGeneric"),
             ),
             (
-                predicate("https://example.org/types/1", "has some type"),
-                URIRef("https://example.org/types/1"),
+                predicate("https://example.org/types/someType", "has some type"),
+                URIRef("https://example.org/types/someType"),
             ),
+            (predicate("https://vocab.getty.edu/aat/300000000", "a b"), None),
         ]:
-            with self.subTest(label=list_item.labels[0].value):
+            with self.subTest(uri=list_item.uri):
                 self.assertEqual(
                     writer.reformat_predicate_based_on_namespace(list_item),
                     expected_predicate,
