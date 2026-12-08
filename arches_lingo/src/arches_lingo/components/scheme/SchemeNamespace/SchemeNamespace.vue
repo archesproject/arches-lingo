@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import SchemeNamespaceEditor from "@/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceEditor.vue";
 import SchemeNamespaceViewer from "@/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceViewer.vue";
 
@@ -28,10 +28,10 @@ const emit = defineEmits<{
     (event: "update:isEditorLoading", value: boolean): void;
 }>();
 
-const { isLoading, tileData, fetchError } = useSectionTile<SchemeNamespace>(
-    props,
-    () => emit("update:isEditorLoading", false),
-);
+const { isLoading, tileData, fetchError, retryFetch } =
+    useSectionTile<SchemeNamespace>(props, () =>
+        emit("update:isEditorLoading", false),
+    );
 </script>
 
 <template>
@@ -39,13 +39,11 @@ const { isLoading, tileData, fetchError } = useSectionTile<SchemeNamespace>(
         v-if="isLoading"
         style="width: 100%"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="fetchError"
-        severity="error"
-        size="small"
-    >
-        {{ fetchError.message }}
-    </Message>
+        :error="fetchError"
+        @retry="retryFetch"
+    />
     <template v-else>
         <SchemeNamespaceViewer
             v-if="mode === VIEW"

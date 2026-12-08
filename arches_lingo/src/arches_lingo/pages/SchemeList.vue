@@ -5,12 +5,7 @@ import { storeToRefs } from "pinia";
 
 import Skeleton from "openvue/skeleton";
 
-import { useToast } from "openvue/usetoast";
-import {
-    DEFAULT_ERROR_TOAST_LIFE,
-    ERROR,
-} from "@/arches_controlled_lists/constants.ts";
-
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import SchemeCard from "@/arches_lingo/components/scheme/SchemeCard.vue";
 import { fetchLingoResources } from "@/arches_lingo/api.ts";
 import { NEW } from "@/arches_lingo/constants.ts";
@@ -18,29 +13,24 @@ import { sortItemsByLabel } from "@/arches_lingo/utils.ts";
 import { useConceptStore } from "@/arches_lingo/stores/useConceptStore.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type { Scheme, SchemeStatement } from "@/arches_lingo/types";
 
-const toast = useToast();
 const { $gettext } = useGettext();
 const { isEditor } = storeToRefs(useUserStore());
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 const conceptStore = useConceptStore();
 
-const isLoading = ref(true);
+const { isLoading, fetchError, trackFetch } = useFetchState({
+    initiallyLoading: true,
+});
+const { fetchError: statementsFetchError, trackFetch: trackStatementsFetch } =
+    useFetchState();
 const schemes = ref<Scheme[]>([]);
 const statementsMap = ref<Map<string, SchemeStatement[]>>(new Map());
 
-onMounted(async () => {
-    try {
-        await conceptStore.initialize();
-        buildSchemeList();
-    } finally {
-        isLoading.value = false;
-    }
-
-    fetchStatements();
-});
+onMounted(() => fetchSchemeEntries(() => conceptStore.initialize()));
 
 const schemeEntries = computed(() =>
     sortItemsByLabel(
@@ -63,7 +53,7 @@ function buildSchemeList() {
 }
 
 async function fetchStatements() {
-    try {
+    await trackStatementsFetch(async () => {
         const resources = await fetchLingoResources("scheme");
         const schemeStatementMap = new Map<string, SchemeStatement[]>();
 
@@ -74,28 +64,22 @@ async function fetchStatements() {
             }
         }
         statementsMap.value = schemeStatementMap;
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch schemes"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+    });
+}
+
+async function fetchSchemeEntries(fetchConceptStore: () => Promise<void>) {
+    statementsMap.value = new Map();
+    const isFetched = await trackFetch(async () => {
+        await fetchConceptStore();
+        buildSchemeList();
+    });
+    if (isFetched) {
+        fetchStatements();
     }
 }
 
-async function fetchSchemes() {
-    isLoading.value = true;
-    statementsMap.value = new Map();
-
-    try {
-        await conceptStore.refresh();
-        buildSchemeList();
-    } finally {
-        isLoading.value = false;
-    }
-
-    fetchStatements();
+function fetchSchemes() {
+    return fetchSchemeEntries(() => conceptStore.refresh());
 }
 </script>
 
@@ -107,6 +91,20 @@ async function fetchSchemes() {
     />
 
     <div class="scheme-cards-container">
+        <FetchErrorMessage
+            v-if="fetchError && !isLoading"
+            class="fetch-error"
+            :summary="$gettext('Schemes could not be fetched.')"
+            :error="fetchError"
+            @retry="fetchSchemes"
+        />
+        <FetchErrorMessage
+            v-else-if="statementsFetchError && !isLoading"
+            class="fetch-error"
+            :summary="$gettext('Scheme descriptions could not be fetched.')"
+            :error="statementsFetchError"
+            @retry="fetchStatements"
+        />
         <ul class="scheme-cards">
             <li
                 v-for="{ scheme, statements } in schemeEntries"
@@ -126,6 +124,10 @@ async function fetchSchemes() {
 .loading-skeleton {
     width: 100%;
     height: 100%;
+}
+
+.fetch-error {
+    margin-top: 1rem;
 }
 
 .scheme-cards-container {
