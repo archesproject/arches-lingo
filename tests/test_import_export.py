@@ -16,11 +16,16 @@ from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.core.management.base import CommandError
 from django.db import connection
 from django.http import HttpRequest
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import (
+    SimpleTestCase,
+    TestCase,
+    TransactionTestCase,
+    override_settings,
+)
 from django.urls import reverse
 from django.utils import translation
 from rdflib import Graph, URIRef
-from rdflib.namespace import DCTERMS
+from rdflib.namespace import DCTERMS, OWL
 
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models.models import (
@@ -40,6 +45,7 @@ from arches.extensions.querysets.models import ResourceTileTree
 
 from arches_lingo.const import (
     CONCEPT_NAME_CONTENT_NODE,
+    CONCEPT_NAME_DATA_ASSIGNMENT_OBJ_USED_NODE,
     CONCEPT_NAME_LANGUAGE_NODE,
     CONCEPT_NAME_NODEGROUP,
     CONCEPT_NAME_TYPE_NODE,
@@ -50,21 +56,35 @@ from arches_lingo.const import (
     DELEGATED_TO_CELERY,
     EXPORT_STATUS_COMPLETE,
     EXPORT_STATUS_QUEUED,
+    FACET_URI,
     GUIDE_TERM_URI,
     LABEL_LIST_ID,
     LINGO_EDITOR_GROUP_NAME,
     LINGO_EXPORTER_GROUP_NAME,
+    SCHEME_URI_CONTENT_NODE,
+    SCHEME_URI_NODEGROUP,
     SCHEMES_GRAPH_ID,
+    URI_CONTENT_NODE,
+    URI_NODEGROUP,
 )
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.tasks import export_lingo_resources_task
-from arches_lingo.utils.concept_lifecycle import PUBLISHED_STATE_ID
+from arches_lingo.utils.concept_lifecycle import EDITING_STATE_ID, PUBLISHED_STATE_ID
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSReader as LingoSKOSReader
-from arches_lingo.utils.skos import SKOSWriter, subject_uri_for
+from arches_lingo.utils.skos import (
+    ARCHES,
+    SKOSWriter,
+    find_same_as_resource_ids,
+    subject_uri_for,
+)
 from arches_lingo.utils.skos_serializer import build_triples_for_resource
 from arches_lingo.utils.skos_import_report import SkosImportReport
+from arches_lingo.utils.skos_reimport import (
+    find_resource_ids_by_subject_uri,
+    tiles_hold_same_imported_values,
+)
 from tests.tests import ViewTests
 
 from .test_settings import PROJECT_TEST_ROOT
@@ -442,24 +462,31 @@ class ImportTests(TransactionTestCase):
                 "pk", flat=True
             )
         )
-        label_tile_ids = set(
+        label_tile_ids_by_content = dict(
             TileModel.objects.filter(nodegroup_id=CONCEPT_NAME_NODEGROUP).values_list(
-                "pk", flat=True
+                f"data__{CONCEPT_NAME_CONTENT_NODE}", "pk"
             )
         )
+        changed_file_data = file_data.replace(
+            b'"value": "junk sculpture"}', b'"value": "junk sculptures"}'
+        )
 
-        # 7a. Overwrite replaces SKOS-sourced tiles in place, logs the deletes
-        # and keeps the rest
-        importer, _, response = self._upload_thesaurus_file(file_data, self.file_name)
+        # 7a. Overwrite replaces the SKOS-sourced tiles that changed, logs the
+        # deletes, keeps the rest and leaves no stale legacy id error behind
+        importer, load_event, response = self._upload_thesaurus_file(
+            changed_file_data, self.file_name
+        )
         self.assertTrue(response["success"], response.get("message"))
-        self.assertLessEqual(
-            {str(tile_id) for tile_id in label_tile_ids},
+        self.assertEqual(
             set(
                 EditLog.objects.filter(
                     transactionid=importer.loadid, edittype="tile delete"
                 ).values_list("tileinstanceid", flat=True)
             ),
+            {str(label_tile_ids_by_content.pop("junk sculpture"))},
         )
+        load_event.refresh_from_db()
+        self.assertIsNone(load_event.error_message)
         self._assert_resources_loaded()
         self.assertEqual(
             set(ResourceInstance.objects.values_list("pk", flat=True)), resource_ids
@@ -473,12 +500,13 @@ class ImportTests(TransactionTestCase):
             ),
             type_tile_ids,
         )
-        self.assertTrue(
-            label_tile_ids.isdisjoint(
+        self.assertLessEqual(
+            set(label_tile_ids_by_content.values()),
+            set(
                 TileModel.objects.filter(
                     nodegroup_id=CONCEPT_NAME_NODEGROUP
                 ).values_list("pk", flat=True)
-            )
+            ),
         )
 
         # 7b. Ignore leaves existing resources untouched
@@ -494,6 +522,7 @@ class ImportTests(TransactionTestCase):
             "arches_lingo.utils.skos_reimport.staging_to_tile",
             side_effect=Exception("save failed"),
         ):
+            # The file still says "junk sculpture", so a label tile is replaced
             _, _, response = self._upload_thesaurus_file(file_data, self.file_name)
         self.assertFalse(response["success"])
         self.assertEqual(set(TileModel.objects.values_list("pk", flat=True)), tile_ids)
@@ -522,6 +551,210 @@ class ImportTests(TransactionTestCase):
         self.assertFalse(response["success"])
         self.assertIn("cannot be overwritten", str(response["message"]))
         self.assertEqual(set(TileModel.objects.values_list("pk", flat=True)), tile_ids)
+
+        # 8. Lingo's own export of a published scheme names its concepts by
+        # their minted URIs, which re-importing matches to the same concepts
+        self._assert_export_of_published_scheme_reimports_in_place(scheme)
+
+    def _assert_export_of_published_scheme_reimports_in_place(self, scheme):
+        lingo_resources = ResourceInstance.objects.filter(
+            graph_id__in=[SCHEMES_GRAPH_ID, CONCEPTS_GRAPH_ID]
+        )
+        lingo_resources.update(legacyid=None)
+        minted_uris_by_concept_id = {
+            concept_id: f"https://lingo.example/schemes/test/concepts/{index}"
+            for index, concept_id in enumerate(
+                lingo_resources.filter(graph_id=CONCEPTS_GRAPH_ID).values_list(
+                    "pk", flat=True
+                )
+            )
+        }
+        TileModel.objects.bulk_create(
+            TileModel(
+                resourceinstance_id=concept_id,
+                nodegroup_id=URI_NODEGROUP,
+                data={URI_CONTENT_NODE: minted_uri},
+            )
+            for concept_id, minted_uri in minted_uris_by_concept_id.items()
+        )
+        junk_sculpture_label = TileModel.objects.get(
+            nodegroup_id=CONCEPT_NAME_NODEGROUP,
+            **{f"data__{CONCEPT_NAME_CONTENT_NODE}": "Gerümpelplastik"},
+        )
+        label_source = [{"resourceId": str(scheme.pk), "resourceXresourceId": ""}]
+        junk_sculpture_label.data[CONCEPT_NAME_DATA_ASSIGNMENT_OBJ_USED_NODE] = (
+            label_source
+        )
+        TileModel.objects.filter(pk=junk_sculpture_label.pk).update(
+            data=junk_sculpture_label.data
+        )
+
+        exported_graph = Graph().parse(
+            data=LingoResourceExporter()._export_as_skos(str(scheme.pk), "xml")[0][
+                "content"
+            ],
+            format="xml",
+        )
+        junk_sculpture_uri = URIRef(
+            minted_uris_by_concept_id[junk_sculpture_label.resourceinstance_id]
+        )
+        exported_graph.add((junk_sculpture_uri, DCTERMS.type, URIRef(FACET_URI)))
+        resource_ids = set(lingo_resources.values_list("pk", flat=True))
+        tile_count = TileModel.objects.count()
+
+        # 8a. Overwrite refuses published concepts it matched through owl:sameAs
+        lingo_resources.update(resource_instance_lifecycle_state_id=PUBLISHED_STATE_ID)
+        _, _, response = self._upload_thesaurus_file(
+            self._serialize_to_bytes(exported_graph, "xml"), "export.xml"
+        )
+        self.assertFalse(response["success"])
+        self.assertIn("cannot be overwritten", str(response["message"]))
+        self.assertEqual(
+            set(lingo_resources.values_list("pk", flat=True)), resource_ids
+        )
+
+        # 8b. Overwrite of editable concepts updates them in place, keeping the
+        # provenance of unchanged labels and taking the type the file states
+        lingo_resources.update(resource_instance_lifecycle_state_id=EDITING_STATE_ID)
+        _, _, response = self._upload_thesaurus_file(
+            self._serialize_to_bytes(exported_graph, "xml"), "export.xml"
+        )
+        self.assertTrue(response["success"], response.get("message"))
+        self.assertEqual(
+            set(lingo_resources.values_list("pk", flat=True)), resource_ids
+        )
+        self.assertEqual(TileModel.objects.count(), tile_count)
+        junk_sculpture_label.refresh_from_db()
+        self.assertEqual(
+            junk_sculpture_label.data[CONCEPT_NAME_DATA_ASSIGNMENT_OBJ_USED_NODE],
+            label_source,
+        )
+        junk_sculpture_type = TileModel.objects.get(
+            resourceinstance_id=junk_sculpture_label.resourceinstance_id,
+            nodegroup_id=CONCEPT_TYPE_NODEGROUP,
+        )
+        self.assertIn("facet", str(junk_sculpture_type.data[CONCEPT_TYPE_NODEID]))
+
+        # 8c. Ignore matches the minted URIs to the URI tiles without owl:sameAs
+        exported_graph.remove((None, OWL.sameAs, None))
+        tile_ids = set(TileModel.objects.values_list("pk", flat=True))
+        _, _, response = self._upload_thesaurus_file(
+            self._serialize_to_bytes(exported_graph, "xml"),
+            "export.xml",
+            overwrite_option="ignore",
+        )
+        self.assertTrue(response["success"], response.get("message"))
+        self.assertEqual(
+            set(lingo_resources.values_list("pk", flat=True)), resource_ids
+        )
+        self.assertEqual(set(TileModel.objects.values_list("pk", flat=True)), tile_ids)
+
+
+class SubjectResolutionTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        ViewTests.setUpTestData()
+
+    def test_subjects_resolve_by_same_as_then_legacy_id_then_minted_uri(self):
+        concepts = list(
+            ResourceInstance.objects.filter(graph_id=CONCEPTS_GRAPH_ID).order_by("name")
+        )
+        original, minted, duplicate, same_as_only, loaded = concepts
+        scheme = ResourceInstance.objects.get(graph_id=SCHEMES_GRAPH_ID)
+        # A copy an earlier import made of a published concept holds its
+        # public URI as legacy id; the export's owl:sameAs names the original.
+        ResourceInstance.objects.filter(pk=duplicate.pk).update(
+            legacyid="https://example.org/published"
+        )
+        ResourceInstance.objects.filter(pk=loaded.pk).update(
+            legacyid="https://example.org/loaded"
+        )
+        TileModel.objects.create(
+            resourceinstance=minted,
+            nodegroup_id=URI_NODEGROUP,
+            data={URI_CONTENT_NODE: "https://example.org/minted"},
+        )
+        TileModel.objects.create(
+            resourceinstance=scheme,
+            nodegroup_id=SCHEME_URI_NODEGROUP,
+            data={SCHEME_URI_CONTENT_NODE: "https://example.org/scheme"},
+        )
+
+        resource_ids_by_subject_uri = find_resource_ids_by_subject_uri(
+            [
+                "https://example.org/published",
+                "https://example.org/loaded",
+                "https://example.org/minted",
+                "https://example.org/scheme",
+                "https://example.org/same-as",
+                "https://example.org/same-as-nothing",
+                "https://example.org/unknown",
+            ],
+            same_as_resource_ids_by_subject_uri={
+                "https://example.org/published": original.pk,
+                "https://example.org/same-as": same_as_only.pk,
+                "https://example.org/same-as-nothing": uuid.uuid4(),
+            },
+        )
+
+        self.assertEqual(
+            resource_ids_by_subject_uri,
+            {
+                "https://example.org/published": original.pk,
+                "https://example.org/loaded": loaded.pk,
+                "https://example.org/minted": minted.pk,
+                "https://example.org/scheme": scheme.pk,
+                "https://example.org/same-as": same_as_only.pk,
+            },
+        )
+
+
+class ReimportMatchingTests(SimpleTestCase):
+    def test_same_as_names_resources_only_through_arches_uuid_uris(self):
+        resource_id = uuid.uuid4()
+        graph = Graph()
+        for subject, same_as in (
+            ("https://example.org/a", ARCHES[str(resource_id)]),
+            ("https://example.org/b", ARCHES["not-a-uuid"]),
+            ("https://example.org/c", URIRef("https://elsewhere.example/c")),
+        ):
+            graph.add((URIRef(subject), OWL.sameAs, URIRef(same_as)))
+
+        self.assertEqual(
+            find_same_as_resource_ids(graph), {"https://example.org/a": resource_id}
+        )
+
+    def test_a_node_the_incoming_tile_leaves_empty_keeps_the_existing_value(self):
+        comparate_node, relation_node = "comparate", "relation"
+        nodes = [(comparate_node, "resource-instance"), (relation_node, "reference")]
+        related_concept_id = str(uuid.uuid4())
+        existing_tiledata = {
+            comparate_node: [
+                {"resourceId": related_concept_id, "resourceXresourceId": "1"}
+            ],
+            relation_node: [{"uri": "https://example.org/broader-generic"}],
+        }
+
+        self.assertTrue(
+            tiles_hold_same_imported_values(
+                {
+                    comparate_node: [{"resourceId": related_concept_id}],
+                    relation_node: None,
+                },
+                existing_tiledata,
+                nodes,
+            )
+        )
+        self.assertFalse(
+            tiles_hold_same_imported_values(
+                {
+                    comparate_node: [{"resourceId": related_concept_id}],
+                    relation_node: [{"uri": "https://example.org/related"}],
+                },
+                existing_tiledata,
+                nodes,
+            )
+        )
 
 
 class SKOSMatchImportTests(TestCase):
@@ -604,9 +837,8 @@ class SKOSConceptTypeTests(TestCase):
             """,
         )
 
-        _, concepts = LingoSKOSReader().extract_concepts_from_skos_for_lingo_import(
-            graph
-        )
+        reader = LingoSKOSReader()
+        _, concepts = reader.extract_concepts_from_skos_for_lingo_import(graph)
 
         types_by_subject = {
             concept["legacyid"]: tile["type"]["type"]
@@ -626,6 +858,18 @@ class SKOSConceptTypeTests(TestCase):
                 "https://example.org/thesaurus/unrecognized": "concept",
                 "https://example.org/thesaurus/untyped": "concept",
             },
+        )
+        self.assertEqual(
+            {concept["legacyid"] for concept in concepts if concept["has_stated_type"]},
+            {
+                "https://example.org/thesaurus/guide-term",
+                "https://example.org/thesaurus/facet",
+            },
+        )
+        self.assertIn(
+            "1 dcterms:type statement naming a term type that is not in the term "
+            "types list (https://example.org/not-a-term-type)",
+            reader.import_report.summary(),
         )
 
     def test_only_non_default_concept_types_are_exported(self):
@@ -755,6 +999,7 @@ class SKOSImportReportTests(TestCase):
                     "dcterms:source": 2,
                     "https://other.example/vocabulary#rank": 1,
                 },
+                "unrecognized_concept_type_counts": {},
             },
         )
 

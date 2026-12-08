@@ -48,10 +48,54 @@ def normalize_concept_type_uri(uri):
 
 # Statements the reader acts on without turning them into a tile of their own,
 # so they are not reported as skipped. owl:sameAs comes from Lingo's own export,
-# linking a public URI to the resource id the import already uses.
+# linking a public URI to the resource it was minted for.
 IMPLICITLY_IMPORTED_PREDICATES = frozenset(
     {RDF.type, SKOS.inScheme, SKOS.topConceptOf, OWL.sameAs}
 )
+
+# Objects that name another scheme or concept, which may be one that exists
+# already rather than one in the file.
+RESOURCE_REFERENCE_PREDICATES = (
+    SKOS.hasTopConcept,
+    SKOS.topConceptOf,
+    SKOS.broader,
+    SKOS.narrower,
+    SKOS.related,
+)
+
+
+def find_subject_uris_to_resolve(graph):
+    """Return every scheme and concept URI the file describes or refers to."""
+    subject_uris = {
+        str(subject)
+        for subject in (
+            *graph.subjects(RDF.type, SKOS.ConceptScheme),
+            *graph.subjects(SKOS.inScheme, None),
+        )
+    }
+    for predicate in RESOURCE_REFERENCE_PREDICATES:
+        subject_uris.update(
+            str(referenced_resource)
+            for referenced_resource in graph.objects(None, predicate)
+            if isinstance(referenced_resource, URIRef)
+        )
+    return subject_uris
+
+
+def find_same_as_resource_ids(graph):
+    """Return {subject URI: resource id} for each `owl:sameAs <ARCHES/uuid>`."""
+    arches_namespace = str(ARCHES)
+    same_as_resource_ids = {}
+    for subject, same_as in graph.subject_objects(OWL.sameAs):
+        if not str(same_as).startswith(arches_namespace):
+            continue
+        try:
+            same_as_resource_ids[str(subject)] = uuid.UUID(
+                str(same_as).removeprefix(arches_namespace)
+            )
+        except ValueError:
+            continue
+    return same_as_resource_ids
 
 
 def subject_uri_for(resource_id, resource_uri_map=None):
@@ -120,11 +164,12 @@ class SKOSReader(SKOSReader):
     def generate_uuidv5_from_subject(self, baseuuid, subject):
         """Reuse a previously assigned resource id when one is known.
 
-        A pinned id wins, then the id of a resource an earlier import loaded
-        from the same subject URI, so re-importing a file updates what it
-        loaded before rather than duplicating it. Otherwise falls back to the
-        inherited derivation, which extracts an embedded UUID if the subject
-        URI contains one, else derives a uuid5.
+        A pinned id wins, then the id of the existing resource the subject
+        describes (see find_resource_ids_by_subject_uri), so re-importing a
+        file, or Lingo's own export, updates those resources rather than
+        duplicating them. Otherwise falls back to the inherited derivation,
+        which extracts an embedded UUID if the subject URI contains one, else
+        derives a uuid5.
         """
         pinned_id = getattr(self, "pinned_resource_ids", {}).get(str(subject))
         if pinned_id is not None:
@@ -182,13 +227,8 @@ class SKOSReader(SKOSReader):
         self.pinned_resource_ids = pinned_resource_ids or {}
         self.existing_resource_ids_by_subject = (
             find_resource_ids_by_subject_uri(
-                {
-                    str(subject)
-                    for subject in (
-                        *graph.subjects(RDF.type, SKOS.ConceptScheme),
-                        *graph.subjects(SKOS.inScheme, None),
-                    )
-                }
+                find_subject_uris_to_resolve(graph),
+                same_as_resource_ids_by_subject_uri=find_same_as_resource_ids(graph),
             )
             if isinstance(graph, Graph)
             else {}
@@ -438,11 +478,16 @@ class SKOSReader(SKOSReader):
                         elif predicate == DCTERMS.type:
                             # The type node holds one term type, so the first
                             # one the term types list recognizes wins.
-                            concept_type = concept_type or (
+                            recognized_concept_type = (
                                 self._get_concept_type_lookup().get(
                                     normalize_concept_type_uri(object)
                                 )
                             )
+                            if recognized_concept_type is None:
+                                self.import_report.unrecognized_concept_type_counts[
+                                    str(object)
+                                ] += 1
+                            concept_type = concept_type or recognized_concept_type
                         else:
                             mock_tile = self.map_predicate_object_to_mock_tile(
                                 object, predicate_str, isScheme
@@ -461,6 +506,7 @@ class SKOSReader(SKOSReader):
                         }
                     }
                     new_concept["tile_data"].append(type_tile)
+                    new_concept["has_stated_type"] = concept_type is not None
 
                     self.concepts.append(new_concept)
 

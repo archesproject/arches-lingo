@@ -19,6 +19,7 @@ class SkosImportReport:
     concepts_outside_schemes_count: int = 0
     unresolved_match_count: int = 0
     skipped_predicate_counts: Counter = field(default_factory=Counter)
+    unrecognized_concept_type_counts: Counter = field(default_factory=Counter)
 
     def is_empty(self):
         return not any(
@@ -28,12 +29,16 @@ class SkosImportReport:
                 self.concepts_outside_schemes_count,
                 self.unresolved_match_count,
                 self.skipped_predicate_counts,
+                self.unrecognized_concept_type_counts,
             )
         )
 
     def as_dict(self):
         report = asdict(self)
         report["skipped_predicate_counts"] = dict(self.skipped_predicate_counts)
+        report["unrecognized_concept_type_counts"] = dict(
+            self.unrecognized_concept_type_counts
+        )
         return report
 
     def summary(self):
@@ -77,6 +82,30 @@ class SkosImportReport:
                     "{count} matches with no target URI",
                     self.unresolved_match_count,
                 ).format(count=self.unresolved_match_count)
+            )
+        if self.unrecognized_concept_type_counts:
+            unrecognized_type_statement_count = sum(
+                self.unrecognized_concept_type_counts.values()
+            )
+            most_common_unrecognized_types = (
+                self.unrecognized_concept_type_counts.most_common(
+                    PREDICATES_NAMED_IN_SUMMARY
+                )
+            )
+            items.append(
+                ngettext(
+                    "{count} dcterms:type statement naming a term type that is not "
+                    "in the term types list ({types})",
+                    "{count} dcterms:type statements naming term types that are not "
+                    "in the term types list ({types})",
+                    unrecognized_type_statement_count,
+                ).format(
+                    count=unrecognized_type_statement_count,
+                    types=", ".join(
+                        concept_type_uri
+                        for concept_type_uri, _count in most_common_unrecognized_types
+                    ),
+                )
             )
 
         most_common = self.skipped_predicate_counts.most_common()
