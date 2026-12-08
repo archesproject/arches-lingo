@@ -1,6 +1,6 @@
+from django.conf import settings
 from django.views.generic import View
 
-from arches.app.models.system_settings import settings
 from arches.app.utils.response import JSONResponse
 
 from arches_lingo.mixins.permissions import AnonymousAccessMixin
@@ -9,11 +9,17 @@ from arches_lingo.utils.resource_list import (
     get_resource_reference_count,
 )
 
+DEFAULT_RESOURCE_LIST_PAGE_SIZE = 25
+
+
+def get_resource_list_page_size():
+    return getattr(settings, "RESOURCE_LIST_PAGE_SIZE", DEFAULT_RESOURCE_LIST_PAGE_SIZE)
+
 
 class SourcesListView(AnonymousAccessMixin, View):
     def get(self, request):
         search_term = request.GET.get("search", "")
-        limit = int(request.GET.get("limit", settings.RESOURCE_LIST_PAGE_SIZE))
+        limit = int(request.GET.get("limit", get_resource_list_page_size()))
         offset = int(request.GET.get("offset", 0))
         resource_ids = request.GET.getlist("ids") or None
 
@@ -30,7 +36,7 @@ class SourcesListView(AnonymousAccessMixin, View):
 class ContributorsListView(AnonymousAccessMixin, View):
     def get(self, request):
         search_term = request.GET.get("search", "")
-        limit = int(request.GET.get("limit", settings.RESOURCE_LIST_PAGE_SIZE))
+        limit = int(request.GET.get("limit", get_resource_list_page_size()))
         offset = int(request.GET.get("offset", 0))
         resource_ids = request.GET.getlist("ids") or None
 
