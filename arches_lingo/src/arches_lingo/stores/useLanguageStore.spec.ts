@@ -2,7 +2,11 @@ import Cookies from "js-cookie";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fetchI18nData, fetchLanguages } from "@/arches_lingo/api.ts";
+import {
+    fetchAppSettings,
+    fetchI18nData,
+    fetchLanguages,
+} from "@/arches_lingo/api.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 
 import type { Language } from "@/arches_vue_components/types";
@@ -17,7 +21,7 @@ vi.mock("vue3-gettext", () => ({
 }));
 
 vi.mock("@/arches_lingo/api.ts", () => ({
-    fetchAppSettings: vi.fn(async () => ({ language_code: "en" })),
+    fetchAppSettings: vi.fn(),
     fetchLanguages: vi.fn(),
     fetchI18nData: vi.fn(async (languageCode?: string) => ({
         enabled_languages: { en: "English", ar: "Arabic" },
@@ -79,19 +83,23 @@ describe("useLanguageStore", () => {
         gettext.current = "ar";
         Cookies.remove("django_language", { path: "/" });
         vi.mocked(fetchLanguages).mockResolvedValue([englishRow, arabicRow]);
+        vi.mocked(fetchAppSettings).mockResolvedValue({
+            language_code: "en",
+        } as Awaited<ReturnType<typeof fetchAppSettings>>);
     });
 
-    it("uses the database default as the system language when the interface starts in another language", async () => {
+    it("uses the settings language as the system language when the interface starts in another language", async () => {
         const { languageStore } = await initializeLanguageStore();
 
         expect(languageStore.selectedLanguage.code).toBe("ar");
         expect(languageStore.systemLanguage.code).toBe("en");
+        expect(languageStore.systemLanguage.id).toBe(englishRow.id);
     });
 
-    it("falls back to the settings language when no database language is the default", async () => {
+    it("prefers the settings language over a different database default", async () => {
         vi.mocked(fetchLanguages).mockResolvedValue([
             { ...englishRow, isdefault: false },
-            arabicRow,
+            { ...arabicRow, isdefault: true },
         ]);
 
         const { languageStore } = await initializeLanguageStore();
@@ -101,11 +109,26 @@ describe("useLanguageStore", () => {
     });
 
     it("uses the settings language as the system language when it has no database row", async () => {
-        vi.mocked(fetchLanguages).mockResolvedValue([arabicRow]);
+        vi.mocked(fetchLanguages).mockResolvedValue([
+            { ...arabicRow, isdefault: true },
+        ]);
 
         const { languageStore } = await initializeLanguageStore();
 
         expect(languageStore.systemLanguage.code).toBe("en");
+    });
+
+    it("falls back to the database default when the settings fail to load", async () => {
+        vi.mocked(fetchAppSettings).mockRejectedValue(new Error("offline"));
+        vi.mocked(fetchLanguages).mockResolvedValue([
+            { ...englishRow, isdefault: false },
+            { ...arabicRow, isdefault: true },
+        ]);
+        gettext.current = "en";
+
+        const { languageStore } = await initializeLanguageStore();
+
+        expect(languageStore.systemLanguage.code).toBe("ar");
     });
 
     it("counts each language switch after the interface language changes", async () => {

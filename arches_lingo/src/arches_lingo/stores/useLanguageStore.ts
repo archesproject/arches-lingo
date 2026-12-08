@@ -91,14 +91,16 @@ export const useLanguageStore = defineStore("language", () => {
                       };
             });
 
-            // The interface may start in the request language, so the
-            // system language comes from the database's default first, then
-            // from settings.LANGUAGE_CODE, as on the server.
+            // The system language is settings.LANGUAGE_CODE, as on the server.
+            // Only if the settings could not load does the database default,
+            // then the request language, stand in for it.
             const settingsLanguageCode =
-                appSettingsStore.systemLanguageCode ?? requestLanguageCode;
-            const dbSystem =
-                dbLanguages.find((lang) => lang.isdefault) ??
-                dbLanguages.find((lang) => lang.code === settingsLanguageCode);
+                appSettingsStore.systemLanguageCode ||
+                dbLanguages.find((lang) => lang.isdefault)?.code ||
+                requestLanguageCode;
+            const dbSystem = dbLanguages.find(
+                (lang) => lang.code === settingsLanguageCode,
+            );
             systemLanguage.value = dbSystem
                 ? {
                       ...dbSystem,
