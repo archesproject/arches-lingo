@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId, useTemplateRef, watch } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useGettext } from "vue3-gettext";
 import { useToast } from "openvue/usetoast";
@@ -64,7 +64,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
     (event: "load-set", conceptSetId: number): void;
-    (event: "sets-updated", sets: ConceptSetItem[]): void;
     (event: "concepts-removed"): void;
 }>();
 
@@ -88,7 +87,6 @@ function focusInConceptSets(selector: string) {
 async function loadConceptSets() {
     await trackConceptSetsFetch(async () => {
         await conceptSetStore.loadConceptSets();
-        emit("sets-updated", conceptSets.value);
     });
 }
 
@@ -100,7 +98,6 @@ async function createNewSet() {
     try {
         const created = await createConceptSet(name, newSetDescription.value);
         conceptSets.value.unshift(created);
-        emit("sets-updated", conceptSets.value);
         showCreateDialog.value = false;
         newSetName.value = "";
         newSetDescription.value = "";
@@ -130,7 +127,6 @@ async function deleteSet(setItem: ConceptSetItem) {
         conceptSets.value = conceptSets.value.filter(
             (item) => item.id !== setItem.id,
         );
-        emit("sets-updated", conceptSets.value);
         await focusNeighborAfterRemoval({
             remainingItems: conceptSets.value,
             removedIndex: deletedSetIndex,
@@ -221,6 +217,21 @@ async function handleAddToSet(selectedIds: Set<string>) {
     }
 }
 
+const removeFromActiveSetLabel = computed(() => {
+    const activeSet = conceptSets.value.find(
+        (setItem) => setItem.id === props.activeConceptSetId,
+    );
+    const count = String(props.selectedConceptIds.size);
+    if (!activeSet) {
+        return $gettext("Remove from Set (%{count})", { count }, true);
+    }
+    return $gettext(
+        "Remove from %{name} (%{count})",
+        { name: activeSet.name, count },
+        true,
+    );
+});
+
 function getActiveSetAriaCurrent(setItem: ConceptSetItem) {
     if (setItem.id === props.activeConceptSetId) {
         return "true";
@@ -291,7 +302,7 @@ watch(
             />
             <Button
                 v-if="activeConceptSetId !== null"
-                :label="$gettext('Remove from Set')"
+                :label="removeFromActiveSetLabel"
                 icon="pi pi-minus-circle"
                 size="small"
                 severity="danger"
