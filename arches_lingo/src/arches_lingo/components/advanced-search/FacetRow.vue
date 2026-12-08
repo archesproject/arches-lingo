@@ -14,6 +14,7 @@ import {
     fetchContributors,
     fetchSources,
 } from "@/arches_lingo/api.ts";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 import {
@@ -133,6 +134,8 @@ const conceptItemSize = 36;
 const scaledConceptItemSize = scaleWithRootFontSize(conceptItemSize);
 const conceptOptions = ref<SearchResultItem[]>([]);
 const isLoadingConcepts = ref(false);
+const conceptFetchError = ref<unknown>();
+let lastConceptFilter = "";
 const conceptSearchPage = ref(0);
 const conceptSearchTotalCount = ref(0);
 const preloadedConceptOptions = ref<SearchResultItem[]>([]);
@@ -143,12 +146,16 @@ const sourceSearchResults = ref<
     { display_value: string; resource_id: string }[]
 >([]);
 const isLoadingSources = ref(false);
+const sourceFetchError = ref<unknown>();
+let lastSourceTerm = "";
 let sourceSearchTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const contributorSearchResults = ref<
     { display_value: string; resource_id: string }[]
 >([]);
 const isLoadingContributors = ref(false);
+const contributorFetchError = ref<unknown>();
+let lastContributorTerm = "";
 let contributorSearchTimeout: ReturnType<typeof setTimeout> | null = null;
 
 function onConceptFilter(event: { value: string }) {
@@ -178,8 +185,12 @@ function mergeSelectedIntoOptions(
 
 async function loadConceptPage(page: number, filterTerm?: string) {
     const requestId = ++activeConceptRequestId;
+    if (page === 1) {
+        lastConceptFilter = filterTerm || "";
+    }
     try {
         isLoadingConcepts.value = true;
+        conceptFetchError.value = undefined;
         const parsedResponse = await fetchConceptResources(
             filterTerm || "",
             conceptItemSize,
@@ -205,8 +216,9 @@ async function loadConceptPage(page: number, filterTerm?: string) {
         }
         conceptSearchPage.value = parsedResponse.current_page;
         conceptSearchTotalCount.value = parsedResponse.total_results;
-    } catch {
+    } catch (error) {
         if (requestId === activeConceptRequestId) {
+            conceptFetchError.value = error;
             conceptOptions.value = preloadedConceptOptions.value;
         }
     } finally {
@@ -281,8 +293,10 @@ function onSourceFilter(event: { value: string }) {
 }
 
 async function loadSources(term?: string) {
+    lastSourceTerm = term || "";
     try {
         isLoadingSources.value = true;
+        sourceFetchError.value = undefined;
         const result = await fetchSources(term || "", 50, 0);
         sourceSearchResults.value = (result.results || []).map(
             (item: { resourceinstanceid: string; display_name: string }) => ({
@@ -290,7 +304,8 @@ async function loadSources(term?: string) {
                 resource_id: item.resourceinstanceid,
             }),
         );
-    } catch {
+    } catch (error) {
+        sourceFetchError.value = error;
         sourceSearchResults.value = [];
     } finally {
         isLoadingSources.value = false;
@@ -307,8 +322,10 @@ function onContributorFilter(event: { value: string }) {
 }
 
 async function loadContributors(term?: string) {
+    lastContributorTerm = term || "";
     try {
         isLoadingContributors.value = true;
+        contributorFetchError.value = undefined;
         const result = await fetchContributors(term || "", 50, 0);
         contributorSearchResults.value = (result.results || []).map(
             (item: { resourceinstanceid: string; display_name: string }) => ({
@@ -316,7 +333,8 @@ async function loadContributors(term?: string) {
                 resource_id: item.resourceinstanceid,
             }),
         );
-    } catch {
+    } catch (error) {
+        contributorFetchError.value = error;
         contributorSearchResults.value = [];
     } finally {
         isLoadingContributors.value = false;
@@ -352,6 +370,18 @@ async function preloadSelectedContributor(resourceId: string) {
 }
 
 // Preload selected concepts when a relationship facet is loaded with existing values
+function retryConceptPage() {
+    loadConceptPage(1, lastConceptFilter);
+}
+
+function retrySources() {
+    loadSources(lastSourceTerm);
+}
+
+function retryContributors() {
+    loadContributors(lastContributorTerm);
+}
+
 watch(
     () => props.condition.facet,
     (facet) => {
@@ -706,6 +736,12 @@ function toggleCascade() {
                 </div>
             </template>
         </Select>
+        <FetchErrorMessage
+            v-if="conceptFetchError"
+            :summary="$gettext('Could not fetch concepts.')"
+            :error="conceptFetchError"
+            @retry="retryConceptPage"
+        />
 
         <!-- Label type filter (from controlled list) -->
         <Select
@@ -846,6 +882,13 @@ function toggleCascade() {
             "
         />
 
+        <FetchErrorMessage
+            v-if="sourceFetchError"
+            :summary="$gettext('Could not fetch sources.')"
+            :error="sourceFetchError"
+            @retry="retrySources"
+        />
+
         <Select
             v-if="showContributorPicker"
             :model-value="condition.value as string"
@@ -866,6 +909,13 @@ function toggleCascade() {
             @update:model-value="
                 (val: string | null) => updateField('value', val ?? '')
             "
+        />
+
+        <FetchErrorMessage
+            v-if="contributorFetchError"
+            :summary="$gettext('Could not fetch contributors.')"
+            :error="contributorFetchError"
+            @retry="retryContributors"
         />
 
         <!-- Concept type facet (from controlled list) -->

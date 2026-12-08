@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useGettext } from "vue3-gettext";
-import { useToast } from "openvue/usetoast";
 
 import Panel from "openvue/panel";
 import Splitter from "openvue/splitter";
@@ -11,6 +10,7 @@ import SearchQueryBuilder from "@/arches_lingo/components/advanced-search/Search
 import SearchResults from "@/arches_lingo/components/advanced-search/SearchResults.vue";
 import SavedSearches from "@/arches_lingo/components/advanced-search/SavedSearches.vue";
 import ConceptSets from "@/arches_lingo/components/advanced-search/ConceptSets.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import PanelToggleHeader from "@/arches_lingo/components/generic/PanelToggleHeader.vue";
 
 import { useMediaQuery } from "@/arches_lingo/composables/useMediaQuery.ts";
@@ -21,8 +21,6 @@ import {
     fetchControlledListOptions,
 } from "@/arches_lingo/api.ts";
 import {
-    DEFAULT_ERROR_TOAST_LIFE,
-    ERROR,
     LABEL_TYPE_LIST_ID,
     NARROW_SCREEN_MEDIA_QUERY,
     NOTE_TYPE_LIST_ID,
@@ -37,6 +35,7 @@ import {
     generateConditionId,
     getSplitterGutterPassThrough,
 } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 
 import type { Labellable } from "@/arches_controlled_lists/types.ts";
@@ -55,7 +54,6 @@ const userStore = useUserStore();
 const { isAnonymous, isEditor } = storeToRefs(userStore);
 
 const { $gettext } = useGettext();
-const toast = useToast();
 const isNarrowScreen = useMediaQuery(NARROW_SCREEN_MEDIA_QUERY);
 
 const conceptSetsRef =
@@ -94,6 +92,9 @@ const worksheetQuery = computed(() =>
         ? executedQuery.value
         : null,
 );
+const searchError = ref<unknown>();
+const { fetchError: searchOptionsError, trackFetch: trackSearchOptionsFetch } =
+    useFetchState();
 const isSearching = ref(false);
 const currentPage = ref(1);
 const selectedConceptIds = ref<Set<string>>(new Set());
@@ -129,7 +130,7 @@ function flattenListItems(items: Labellable[]): ControlledListOption[] {
 }
 
 async function loadSearchOptions() {
-    try {
+    await trackSearchOptionsFetch(async () => {
         const [options, labelList, noteList, conceptTypeList] =
             await Promise.all([
                 fetchAdvancedSearchOptions(),
@@ -156,14 +157,7 @@ async function loadSearchOptions() {
                 conceptTypeList.items,
             );
         }
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load search options."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 function buildQuery(): AdvancedSearchQuery {
@@ -182,13 +176,9 @@ async function executeSearch(page: number = 1) {
         searchResults.value = await executeAdvancedSearch(query, page, 25);
         // A copy: the query shares its conditions array with the form.
         executedQuery.value = JSON.parse(JSON.stringify(query));
+        searchError.value = undefined;
     } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Search failed."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+        searchError.value = error;
         searchResults.value = null;
         executedQuery.value = null;
     } finally {
@@ -197,6 +187,7 @@ async function executeSearch(page: number = 1) {
 }
 
 function clearSearch() {
+    searchError.value = undefined;
     queryGroup.value = {
         id: generateConditionId(),
         operator: "and",
@@ -242,6 +233,7 @@ function deselectAll() {
 }
 
 function loadSavedSearch(query: AdvancedSearchQuery) {
+    searchError.value = undefined;
     queryGroup.value = {
         id: generateConditionId(),
         operator: query.operator,
@@ -311,7 +303,14 @@ onMounted(loadSearchOptions);
                     id="advanced-search-content"
                     class="search-content"
                 >
+                    <FetchErrorMessage
+                        v-if="searchOptionsError"
+                        :summary="$gettext('Failed to fetch search options.')"
+                        :error="searchOptionsError"
+                        @retry="loadSearchOptions"
+                    />
                     <SearchQueryBuilder
+                        v-else
                         :query-group="queryGroup"
                         :options="searchOptions"
                         :concept-sets="conceptSets"
@@ -323,11 +322,18 @@ onMounted(loadSearchOptions);
 
                     <!-- Search Results Section -->
                     <Panel
-                        v-if="searchResults || isSearching"
+                        v-if="searchResults || isSearching || searchError"
                         :header="$gettext('Results')"
                         class="results-panel"
                     >
+                        <FetchErrorMessage
+                            v-if="searchError && !isSearching"
+                            :summary="$gettext('Search failed.')"
+                            :error="searchError"
+                            @retry="executeSearch(currentPage)"
+                        />
                         <SearchResults
+                            v-else
                             :results="searchResults"
                             :loading="isSearching"
                             :selected-ids="selectedConceptIds"

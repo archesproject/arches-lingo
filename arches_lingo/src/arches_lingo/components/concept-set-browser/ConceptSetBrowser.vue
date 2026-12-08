@@ -7,6 +7,7 @@ import { useConfirm } from "openvue/useconfirm";
 
 import ConfirmDialog from "openvue/confirmdialog";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import ConceptSetList from "@/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue";
 import ConceptSetMemberList from "@/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue";
 
@@ -28,6 +29,7 @@ import {
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { focusNeighborAfterRemoval } from "@/arches_lingo/utils.ts";
 import { useConceptSetStore } from "@/arches_lingo/stores/useConceptSetStore.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type { ConceptSetDetail, ConceptSetItem } from "@/arches_lingo/types.ts";
 
@@ -43,6 +45,10 @@ const DELETE_CONCEPT_SET_CONFIRM_GROUP = "delete-browser-concept-set";
 const conceptSetStore = useConceptSetStore();
 const { conceptSets } = storeToRefs(conceptSetStore);
 const activeSetDetail = ref<ConceptSetDetail | null>(null);
+const { fetchError: conceptSetsFetchError, trackFetch: trackConceptSetsFetch } =
+    useFetchState();
+const setDetailFetchError = ref<unknown>();
+const setItemThatFailedToFetch = ref<ConceptSetItem | null>(null);
 const conceptSetList =
     useTemplateRef<InstanceType<typeof ConceptSetList>>("conceptSetList");
 const conceptSetMemberList = useTemplateRef<
@@ -50,30 +56,27 @@ const conceptSetMemberList = useTemplateRef<
 >("conceptSetMemberList");
 
 async function loadConceptSets() {
-    try {
+    await trackConceptSetsFetch(async () => {
         await conceptSetStore.loadConceptSets();
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load concept sets."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 async function handleSelectSet(setItem: ConceptSetItem) {
+    setDetailFetchError.value = undefined;
+    setItemThatFailedToFetch.value = null;
     try {
         activeSetDetail.value = await fetchConceptSetDetail(setItem.id);
         await nextTick();
         conceptSetMemberList.value?.focusBackButton();
     } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load concept set."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+        setDetailFetchError.value = error;
+        setItemThatFailedToFetch.value = setItem;
+    }
+}
+
+function retryFetchingSetDetail() {
+    if (setItemThatFailedToFetch.value) {
+        handleSelectSet(setItemThatFailedToFetch.value);
     }
 }
 
@@ -235,14 +238,32 @@ watch(
             @remove-members="handleRemoveMembers"
             @add-current-concept="handleAddCurrentConcept"
         />
-        <ConceptSetList
-            v-else
-            ref="conceptSetList"
-            :concept-sets="conceptSets"
-            @select-set="handleSelectSet"
-            @create-set="handleCreateSet"
-            @delete-set="confirmDeleteSet"
-        />
+        <template v-else>
+            <FetchErrorMessage
+                v-if="setDetailFetchError"
+                :summary="$gettext('Failed to fetch concept set.')"
+                :error="setDetailFetchError"
+                @retry="retryFetchingSetDetail"
+            />
+            <ConceptSetList
+                ref="conceptSetList"
+                :concept-sets="conceptSets"
+                @select-set="handleSelectSet"
+                @create-set="handleCreateSet"
+                @delete-set="confirmDeleteSet"
+            >
+                <template
+                    v-if="conceptSetsFetchError"
+                    #fetch-error
+                >
+                    <FetchErrorMessage
+                        :summary="$gettext('Failed to fetch concept sets.')"
+                        :error="conceptSetsFetchError"
+                        @retry="loadConceptSets"
+                    />
+                </template>
+            </ConceptSetList>
+        </template>
         <ConfirmDialog :group="DELETE_CONCEPT_SET_CONFIRM_GROUP" />
     </div>
 </template>

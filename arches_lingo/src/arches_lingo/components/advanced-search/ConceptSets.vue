@@ -12,6 +12,8 @@ import InputText from "openvue/inputtext";
 import Select from "openvue/select";
 import Textarea from "openvue/textarea";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
+
 import {
     createConceptSet,
     deleteConceptSet,
@@ -30,6 +32,7 @@ import {
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { useConceptSetStore } from "@/arches_lingo/stores/useConceptSetStore.ts";
 import { focusNeighborAfterRemoval } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type {
     AdvancedSearchQuery,
@@ -74,6 +77,8 @@ const newSetName = ref("");
 const newSetDescription = ref("");
 const targetSetId = ref<number | null>(null);
 const isLoading = ref(false);
+const { fetchError: conceptSetsFetchError, trackFetch: trackConceptSetsFetch } =
+    useFetchState();
 const conceptSetsElement = useTemplateRef<HTMLElement>("conceptSetsElement");
 
 function focusInConceptSets(selector: string) {
@@ -81,17 +86,10 @@ function focusInConceptSets(selector: string) {
 }
 
 async function loadConceptSets() {
-    try {
+    await trackConceptSetsFetch(async () => {
         await conceptSetStore.loadConceptSets();
         emit("sets-updated", conceptSets.value);
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load concept sets."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 async function createNewSet() {
@@ -313,8 +311,14 @@ watch(
             />
         </div>
 
+        <FetchErrorMessage
+            v-if="conceptSetsFetchError"
+            :summary="$gettext('Failed to fetch concept sets.')"
+            :error="conceptSetsFetchError"
+            @retry="loadConceptSets"
+        />
         <div
-            v-if="conceptSets.length === 0"
+            v-else-if="conceptSets.length === 0"
             class="empty-message"
         >
             {{ $gettext("No concept sets yet.") }}
