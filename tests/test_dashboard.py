@@ -80,8 +80,9 @@ class DashboardStatsViewTests(DashboardTestMixin, ViewTests):
         self.assertEqual(data["concept_count"], 5)
         self.assertEqual(data["scheme_count"], 1)
 
-    def test_concepts_with_an_empty_type_count_as_untyped(self):
-        for concept, empty_type in zip(self.concepts, (None, [])):
+    def test_concepts_with_an_empty_or_malformed_type_count_as_untyped(self):
+        empty_or_malformed_types = (None, [], "concept", {"uri": "concept"})
+        for concept, empty_type in zip(self.concepts, empty_or_malformed_types):
             TileModel.objects.create(
                 resourceinstance=concept,
                 nodegroup_id=CONCEPT_TYPE_NODEGROUP,
