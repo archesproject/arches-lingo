@@ -493,6 +493,13 @@ onMounted(loadSearchOptions);
     flex-direction: column;
 }
 
+.results-panel :deep(.p-panel-content-wrapper) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
 .results-panel :deep(.p-panel-content) {
     flex: 1 1 auto;
     overflow: hidden;
