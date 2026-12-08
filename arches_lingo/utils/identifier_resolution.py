@@ -20,6 +20,22 @@ def resolve_scheme_identifier(scheme_identifier):
     )
 
 
+def is_scheme_identifier_used_by_another_scheme(
+    scheme_identifier, scheme_resource_instance_id
+):
+    """Scheme identifiers are resolved among all schemes, so one that another
+    scheme already has would make the scheme's URL ambiguous."""
+    return (
+        ResourceIdentifier.objects.filter(
+            identifier=scheme_identifier,
+            source=IDENTIFIER_SOURCE,
+            resourceid__graph_id=SCHEMES_GRAPH_ID,
+        )
+        .exclude(resourceid_id=scheme_resource_instance_id)
+        .exists()
+    )
+
+
 def resolve_concept_identifier(scheme_identifier, concept_identifier):
     """Concept identifiers are numbered per scheme, so the same identifier
     exists in every scheme; only a concept in the named scheme matches."""

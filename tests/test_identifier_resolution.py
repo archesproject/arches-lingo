@@ -8,9 +8,11 @@ from arches.app.models.models import ResourceIdentifier, ResourceInstance, TileM
 from arches_lingo.const import (
     CONCEPTS_GRAPH_ID,
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
+    SCHEME_IDENTIFIER_NODEGROUP,
     SCHEMES_GRAPH_ID,
     IDENTIFIER_SOURCE,
 )
+from arches_lingo.utils.identifier_resolution import resolve_scheme_identifier
 
 from tests.tests import SchemeWithConceptsTestCase
 
@@ -99,3 +101,71 @@ class IdentifierResolveViewTests(SchemeWithConceptsTestCase):
         serialized_concept = response.content.decode()
         self.assertIn(str(self.other_scheme_concept.pk), serialized_concept)
         self.assertNotIn(str(self.first_concept.pk), serialized_concept)
+
+
+class SchemeIdentifierUniquenessTests(SchemeWithConceptsTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.other_scheme = ResourceInstance.objects.create(
+            graph_id=SCHEMES_GRAPH_ID, name="Other Scheme"
+        )
+        for resource, identifier in [
+            (cls.scheme, "test-scheme"),
+            (cls.other_scheme, "other-scheme"),
+            (cls.concepts[0], "1"),
+        ]:
+            ResourceIdentifier.objects.create(
+                resourceid=resource,
+                identifier=identifier,
+                source=IDENTIFIER_SOURCE,
+            )
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def save_scheme_identifier(self, scheme, identifier):
+        return self.client.post(
+            reverse(
+                "api-scheme-identifier",
+                kwargs={"scheme_resource_instance_id": str(scheme.pk)},
+            ),
+            data={"identifier": identifier},
+            content_type="application/json",
+        )
+
+    def scheme_identifier_of(self, scheme):
+        return ResourceIdentifier.objects.get(
+            resourceid=scheme, source=IDENTIFIER_SOURCE
+        ).identifier
+
+    def test_identifier_used_by_another_scheme_is_rejected(self):
+        tiles_before = TileModel.objects.filter(
+            resourceinstance=self.scheme, nodegroup_id=SCHEME_IDENTIFIER_NODEGROUP
+        ).count()
+
+        response = self.save_scheme_identifier(self.scheme, "other-scheme")
+
+        self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
+        self.assertIn("other-scheme", json.loads(response.content)["message"])
+        self.assertEqual(self.scheme_identifier_of(self.scheme), "test-scheme")
+        self.assertEqual(self.scheme_identifier_of(self.other_scheme), "other-scheme")
+        self.assertEqual(
+            TileModel.objects.filter(
+                resourceinstance=self.scheme,
+                nodegroup_id=SCHEME_IDENTIFIER_NODEGROUP,
+            ).count(),
+            tiles_before,
+        )
+
+    def test_scheme_can_keep_its_own_identifier(self):
+        response = self.save_scheme_identifier(self.scheme, "test-scheme")
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertEqual(self.scheme_identifier_of(self.scheme), "test-scheme")
+
+    def test_unused_identifier_is_saved(self):
+        response = self.save_scheme_identifier(self.scheme, "brand-new")
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertEqual(self.scheme_identifier_of(self.scheme), "brand-new")

@@ -19,6 +19,9 @@ from arches_lingo.const import (
 )
 from arches_lingo.mixins.permissions import LingoEditorMixin
 from arches_lingo.permissions import is_lingo_admin
+from arches_lingo.utils.identifier_resolution import (
+    is_scheme_identifier_used_by_another_scheme,
+)
 from arches_lingo.utils.scheme_lock import is_scheme_locked
 
 
@@ -38,6 +41,19 @@ class SchemeIdentifierView(LingoEditorMixin, APIBase):
 
         if not identifier:
             return JSONErrorResponse("identifier is required", status=400)
+
+        if is_scheme_identifier_used_by_another_scheme(
+            identifier, scheme_resource_instance_id
+        ):
+            return JSONErrorResponse(
+                title=_("Identifier is already in use."),
+                message=_(
+                    "Another scheme already uses the identifier %(identifier)s. "
+                    "Choose a different identifier."
+                )
+                % {"identifier": identifier},
+                status=HTTPStatus.CONFLICT,
+            )
 
         resource_identifier, _identifier_was_created = (
             ResourceIdentifier.objects.update_or_create(
