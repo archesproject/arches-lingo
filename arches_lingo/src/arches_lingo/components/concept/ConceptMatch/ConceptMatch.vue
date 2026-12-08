@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import ConceptMatchEditor from "@/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchEditor.vue";
 import ConceptMatchViewer from "@/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue";
 
@@ -28,7 +28,7 @@ const emit = defineEmits<{
     (event: "update:isEditorLoading", value: boolean): void;
 }>();
 
-const { isLoading, tileData, fetchError, shouldCreateNewTile } =
+const { isLoading, tileData, fetchError, shouldCreateNewTile, retryFetch } =
     useSectionTileList<ConceptMatchStatus>(props, () =>
         emit("update:isEditorLoading", false),
     );
@@ -39,13 +39,11 @@ const { isLoading, tileData, fetchError, shouldCreateNewTile } =
         v-if="isLoading"
         style="width: 100%"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="fetchError"
-        severity="error"
-        size="small"
-    >
-        {{ fetchError.message }}
-    </Message>
+        :error="fetchError"
+        @retry="retryFetch"
+    />
     <template v-else>
         <ConceptMatchViewer
             v-if="mode === VIEW"

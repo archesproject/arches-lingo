@@ -1,6 +1,7 @@
 import { onMounted, ref, watch } from "vue";
 
 import { fetchTileData } from "@/arches_vue_components/generics/GenericCard/api.ts";
+import { useFetchRetry } from "@/arches_lingo/composables/useFetchState.ts";
 import { useResourceStore } from "@/arches_lingo/composables/useResourceStore.ts";
 import { EDIT } from "@/arches_lingo/constants.ts";
 
@@ -49,6 +50,8 @@ function useSectionTileData<TileData>(
                 return;
             }
             if (resource && props.resourceInstanceId && !shouldCreateNewTile) {
+                // Another section's Retry may have reloaded the shared resource.
+                fetchError.value = undefined;
                 tileData.value = shape.fromNodegroupValue(
                     resource.aliased_data?.[props.nodegroupAlias],
                 );
@@ -59,21 +62,28 @@ function useSectionTileData<TileData>(
     );
 
     async function fetchBlankTile() {
-        const blankTile = await fetchTileData(
-            props.graphSlug,
-            props.nodegroupAlias,
-        );
-        tileData.value = shape.fromBlankTile(blankTile);
-        finishLoading();
+        isLoading.value = true;
+        fetchError.value = undefined;
+        try {
+            const blankTile = await fetchTileData(
+                props.graphSlug,
+                props.nodegroupAlias,
+            );
+            tileData.value = shape.fromBlankTile(blankTile);
+        } catch (error) {
+            fetchError.value = error as Error;
+        } finally {
+            finishLoading();
+        }
     }
 
-    function retryFetch() {
+    const retryFetch = useFetchRetry({ fetchError, isLoading }, () => {
         if (shouldCreateNewTile) {
             fetchBlankTile();
             return;
         }
         resourceStore.refreshResource();
-    }
+    });
 
     onMounted(async () => {
         if (shouldCreateNewTile) {
