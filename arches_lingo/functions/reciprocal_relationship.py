@@ -2,6 +2,7 @@ import copy
 import logging
 import threading
 import uuid
+from contextlib import contextmanager
 
 from arches.app.functions.base import BaseFunction
 from arches.app.models.tile import Tile
@@ -28,6 +29,22 @@ RECIPROCAL_SYNC_CONTEXT = "reciprocal_sync"
 # - save uses both context= and thread-local (belt and suspenders)
 # - delete has no context param, so thread-local is the only guard
 _thread_local = threading.local()
+
+
+@contextmanager
+def reciprocal_delete_suspended():
+    """Delete relationship tiles without deleting their counterparts.
+
+    For removing tiles that a bulk load wrote without running this function,
+    such as when a load is undone: the counterpart may predate the load.
+    """
+    was_suspended = getattr(_thread_local, "syncing_delete", False)
+    _thread_local.syncing_delete = True
+    try:
+        yield
+    finally:
+        _thread_local.syncing_delete = was_suspended
+
 
 details = {
     "functionid": "dc0a3a78-f8a3-4472-b77d-7301d6718a36",
