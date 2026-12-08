@@ -10,6 +10,8 @@ import ConfirmDialog from "openvue/confirmdialog";
 import Dialog from "openvue/dialog";
 import InputText from "openvue/inputtext";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
+
 import {
     fetchSavedSearches,
     createSavedSearch,
@@ -25,6 +27,7 @@ import {
 } from "@/arches_lingo/constants.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { focusNeighborAfterRemoval } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type {
     AdvancedSearchQuery,
@@ -51,6 +54,10 @@ const savedSearches = ref<SavedSearchItem[]>([]);
 const showSaveDialog = ref(false);
 const newSearchName = ref("");
 const isLoading = ref(false);
+const {
+    fetchError: savedSearchesFetchError,
+    trackFetch: trackSavedSearchesFetch,
+} = useFetchState();
 const savedSearchesElement = useTemplateRef<HTMLElement>(
     "savedSearchesElement",
 );
@@ -60,17 +67,10 @@ function focusInSavedSearches(selector: string) {
 }
 
 async function loadSavedSearches() {
-    try {
+    await trackSavedSearchesFetch(async () => {
         const result = await fetchSavedSearches();
         savedSearches.value = result.data;
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load saved searches."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 async function saveCurrentSearch() {
@@ -185,8 +185,14 @@ watch(
             />
         </div>
 
+        <FetchErrorMessage
+            v-if="savedSearchesFetchError"
+            :summary="$gettext('Failed to fetch saved searches.')"
+            :error="savedSearchesFetchError"
+            @retry="loadSavedSearches"
+        />
         <div
-            v-if="savedSearches.length === 0"
+            v-else-if="savedSearches.length === 0"
             class="empty-message"
         >
             {{ $gettext("No saved searches yet.") }}
