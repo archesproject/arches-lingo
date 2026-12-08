@@ -50,7 +50,11 @@ from arches_lingo.utils.celery_thresholds import (
     get_import_celery_byte_size_limit,
 )
 from arches_lingo.utils.skos_reimport import (
-    delete_skos_sourced_tiles,
+    TileReplacementPlan,
+    delete_replaced_tiles,
+    fail_load_reusing_another_resources_legacy_ids,
+    keep_existing_tiles_matching,
+    keep_existing_tiles_matching_staged_tiles,
     normalize_overwrite_option,
     prepare_resources_for_reimport,
     save_to_tiles_replacing_skos_sourced_tiles,
@@ -149,7 +153,7 @@ class LingoResourceImporter(BaseImportModule):
             if request
             else kwargs.get("overwrite_option")
         )
-        self.replaced_resource_ids = set()
+        self.tile_replacement_plan = TileReplacementPlan()
         self.imported_scheme_id = None
         # See utils.skos.load_pinned_resource_ids.
         self.pinned_resource_ids = (
@@ -461,7 +465,7 @@ class LingoResourceImporter(BaseImportModule):
         lifecycle_state_id = self._initial_lifecycle_state_id(graph_id)
 
         resource_rows = []
-        tile_rows = []
+        tiles_to_write = []
         validation_errors = []
         sortorder_counter = defaultdict(lambda: defaultdict(int))
 
@@ -496,20 +500,56 @@ class LingoResourceImporter(BaseImportModule):
 
                 sortorder = sortorder_counter[resource_id][nodegroup_id]
                 sortorder_counter[resource_id][nodegroup_id] += 1
-                tile_rows.append(
+                tiles_to_write.append(
                     (
-                        str(uuid.uuid4()),
-                        str(resource_id),
+                        uuid.uuid4(),
+                        resource_id,
                         nodegroup_id,
                         sortorder,
-                        tiledata_for_copy(build_tiledata(tile_value)),
+                        build_tiledata(tile_value),
                     )
                 )
 
         if validation_errors:
             raise TileValidationError(validation_errors)
 
+        loaded_resource_ids = [
+            resource_to_load["resourceinstanceid"]
+            for resource_to_load in resources_to_load
+        ]
+        repeated_tile_ids = self._keep_existing_tiles_matching(
+            tiles_to_write, loaded_resource_ids
+        )
+        delete_replaced_tiles(self.tile_replacement_plan, loaded_resource_ids)
+        tile_rows = [
+            (
+                str(tile_id),
+                str(resource_id),
+                nodegroup_id,
+                sortorder,
+                tiledata_for_copy(tiledata),
+            )
+            for tile_id, resource_id, nodegroup_id, sortorder, tiledata in (
+                tiles_to_write
+            )
+            if tile_id not in repeated_tile_ids
+        ]
         return load_resources_and_tiles(resource_rows, tile_rows, log=self.log)
+
+    def _keep_existing_tiles_matching(self, tiles_to_write, loaded_resource_ids):
+        replaced_resource_ids = self.tile_replacement_plan.replaced_resource_ids
+        if not replaced_resource_ids.intersection(loaded_resource_ids):
+            return set()
+        return keep_existing_tiles_matching(
+            [
+                (tile_id, resource_id, nodegroup_id, tiledata)
+                for tile_id, resource_id, nodegroup_id, _sortorder, tiledata in (
+                    tiles_to_write
+                )
+                if resource_id in replaced_resource_ids
+            ],
+            self.tile_replacement_plan,
+        )
 
     def populate_staging_table(
         self, cursor, concepts_to_load, nodegroup_lookup, node_lookup
@@ -1316,7 +1356,6 @@ class LingoResourceImporter(BaseImportModule):
                 # behind with nothing in it.
                 with report_elapsed("write schemes + concepts", log=self.log):
                     with transaction.atomic():
-                        delete_skos_sourced_tiles(self.replaced_resource_ids)
                         self.load_directly(
                             cursor,
                             self.schemes,
@@ -1375,6 +1414,12 @@ class LingoResourceImporter(BaseImportModule):
                     cursor, self.loadid, concepts_to_migrate, concept_hierarchy
                 )
 
+            if self.tile_replacement_plan.replaced_resource_ids:
+                with report_elapsed("keep unchanged tiles", log=self.log):
+                    keep_existing_tiles_matching_staged_tiles(
+                        self.loadid, self.tile_replacement_plan
+                    )
+
             # Validate and save to tiles
             with report_elapsed("validate staged rows", log=self.log):
                 validation = self.validate(self.loadid)
@@ -1420,12 +1465,16 @@ class LingoResourceImporter(BaseImportModule):
                 )
         self._finalize_import()
 
+    def validate(self, loadid):
+        fail_load_reusing_another_resources_legacy_ids(loadid)
+        return {"success": True, "data": self.get_validation_result(loadid)}
+
     def _save_staged_tiles(self):
         save_function = save_to_tiles
-        if self.replaced_resource_ids:
+        if self.tile_replacement_plan.replaced_resource_ids:
             save_function = functools.partial(
                 save_to_tiles_replacing_skos_sourced_tiles,
-                replaced_resource_ids=self.replaced_resource_ids,
+                replacement_plan=self.tile_replacement_plan,
             )
         if self.skip_indexing:
             return save_to_tiles_without_indexing(
@@ -1438,7 +1487,7 @@ class LingoResourceImporter(BaseImportModule):
         self.imported_scheme_id = (
             self.schemes[0]["resourceinstanceid"] if self.schemes else None
         )
-        resources_to_load, self.replaced_resource_ids = prepare_resources_for_reimport(
+        resources_to_load, self.tile_replacement_plan = prepare_resources_for_reimport(
             self.schemes + self.concepts, self.overwrite_option
         )
         self.schemes = [

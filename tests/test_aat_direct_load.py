@@ -33,6 +33,7 @@ from arches_lingo.utils.aat.direct_tile_load import (
     tiledata_for_copy,
 )
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, LOCKED_STATE_ID
+from arches_lingo.utils.skos_reimport import TileReplacementPlan
 
 from tests.tests import ViewTests
 
@@ -600,6 +601,49 @@ class LoadDirectlyTests(DirectWriteTestCase):
             ResourceInstance.objects.filter(
                 pk=good_concept["resourceinstanceid"]
             ).exists()
+        )
+
+    def test_overwrite_keeps_unchanged_tiles_with_their_provenance(self):
+        resource_id = uuid.uuid4()
+        with connection.cursor() as cursor:
+            self.importer.load_directly(
+                cursor,
+                [self.make_concept(resource_id, "trumpets", "clarions")],
+                self.nodegroup_lookup,
+                self.node_lookup,
+            )
+        trumpets_label = TileModel.objects.get(
+            resourceinstance_id=resource_id,
+            **{f"data__{const.CONCEPT_NAME_CONTENT_NODE}": "trumpets"},
+        )
+        label_source = [{"resourceId": str(uuid.uuid4()), "resourceXresourceId": ""}]
+        trumpets_label.data[const.CONCEPT_NAME_DATA_ASSIGNMENT_OBJ_USED_NODE] = (
+            label_source
+        )
+        trumpets_label.save()
+
+        self.importer.tile_replacement_plan = TileReplacementPlan(
+            replaced_resource_ids={resource_id}
+        )
+        with connection.cursor() as cursor:
+            self.importer.load_directly(
+                cursor,
+                [self.make_concept(resource_id, "trumpets", "horns")],
+                self.nodegroup_lookup,
+                self.node_lookup,
+            )
+
+        labels_by_content = {
+            label.data[const.CONCEPT_NAME_CONTENT_NODE]: label
+            for label in TileModel.objects.filter(resourceinstance_id=resource_id)
+        }
+        self.assertEqual(set(labels_by_content), {"trumpets", "horns"})
+        self.assertEqual(labels_by_content["trumpets"].pk, trumpets_label.pk)
+        self.assertEqual(
+            labels_by_content["trumpets"].data[
+                const.CONCEPT_NAME_DATA_ASSIGNMENT_OBJ_USED_NODE
+            ],
+            label_source,
         )
 
     def test_nothing_to_load_is_not_an_error(self):
