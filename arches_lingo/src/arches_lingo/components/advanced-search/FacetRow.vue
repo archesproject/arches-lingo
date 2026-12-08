@@ -99,6 +99,7 @@ const hierarchyDirections = computed(() => [
 ]);
 
 const searchTextPlaceholder = computed(() => $gettext("Search text..."));
+const filterOptionsPlaceholder = computed(() => $gettext("Search options..."));
 const noConceptsFoundMessage = computed(() => $gettext("No concepts found"));
 const searchConceptsFilterPlaceholder = computed(() =>
     $gettext("Search concepts..."),
@@ -748,6 +749,8 @@ function toggleCascade() {
             v-if="showLabelTypeDropdown"
             :model-value="condition.label_type"
             :options="options.label_types"
+            :filter="true"
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="value"
             :placeholder="anyTypePlaceholder"
@@ -765,6 +768,8 @@ function toggleCascade() {
             v-if="showNoteTypeDropdown"
             :model-value="condition.note_type"
             :options="options.note_types"
+            :filter="true"
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="value"
             :placeholder="anyTypePlaceholder"
@@ -781,6 +786,8 @@ function toggleCascade() {
             v-if="showLanguageDropdown"
             :model-value="condition.language"
             :options="options.languages"
+            :filter="true"
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="code"
             :placeholder="anyLanguagePlaceholder"
@@ -795,6 +802,8 @@ function toggleCascade() {
             v-if="showLanguageSelect"
             :model-value="condition.value as string"
             :options="options.languages"
+            :filter="true"
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="code"
             :placeholder="selectLanguagePlaceholder"
@@ -808,6 +817,8 @@ function toggleCascade() {
             v-if="showSchemeSelect"
             :model-value="condition.value as string"
             :options="schemeDisplayOptions"
+            :filter="true"
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="id"
             :placeholder="selectSchemePlaceholder"
@@ -821,6 +832,8 @@ function toggleCascade() {
             v-if="showTopConceptSchemeSelect"
             :model-value="condition.value as string"
             :options="schemeDisplayOptions"
+            :filter="true"
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="id"
             :placeholder="anyScheme"
@@ -837,6 +850,8 @@ function toggleCascade() {
             v-if="showLifecycleSelect"
             :model-value="condition.value as string"
             :options="options.lifecycle_states"
+            :filter="true"
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="id"
             :placeholder="selectStatePlaceholder"
