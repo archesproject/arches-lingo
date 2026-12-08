@@ -8,10 +8,15 @@ from arches.app.models.card import Card
 from arches.app.models.tile import Tile
 
 from arches_lingo.const import EDIT_TYPE_LABELS
+from arches_lingo.permissions import is_lingo_admin
 
 
 def build_permitted_edit_log(resource_instance, user):
-    """Return a list of serialized edit dicts for resource_instance, filtered by user permissions."""
+    """Return a list of serialized edit dicts for resource_instance, filtered by user permissions.
+
+    Editors' names and email addresses are shown only to Lingo admins and superusers;
+    everyone else sees the username.
+    """
     edits = models.EditLog.objects.filter(
         resourceinstanceid=str(resource_instance.pk)
     ).order_by("timestamp")
@@ -25,6 +30,8 @@ def build_permitted_edit_log(resource_instance, user):
         pk__in=[uuid.UUID(edit.nodegroupid) for edit in edits if edit.nodegroupid]
     ).in_bulk()
 
+    may_see_editor_personal_details = is_lingo_admin(user)
+
     permitted_edits = []
     for edit in edits:
         if edit.nodegroupid:
@@ -32,30 +39,28 @@ def build_permitted_edit_log(resource_instance, user):
             if nodegroup and not user.has_perm("read_nodegroup", nodegroup):
                 continue
 
-        permitted_edits.append(
-            {
-                "editlogid": str(edit.editlogid),
-                "transactionid": (
-                    str(edit.transactionid) if edit.transactionid else None
-                ),
-                "edittype": edit.edittype,
-                "edittype_label": EDIT_TYPE_LABELS.get(edit.edittype, edit.edittype),
-                "timestamp": edit.timestamp.isoformat() if edit.timestamp else None,
-                "userid": edit.userid,
-                "user_firstname": edit.user_firstname,
-                "user_lastname": edit.user_lastname,
-                "user_username": edit.user_username,
-                "user_email": edit.user_email,
-                "nodegroupid": edit.nodegroupid,
-                "tileinstanceid": edit.tileinstanceid,
-                "card_name": (
-                    card_name_by_nodegroup_id.get(edit.nodegroupid)
-                    if edit.nodegroupid
-                    else None
-                ),
-                "note": edit.note,
-            }
-        )
+        serialized_edit = {
+            "editlogid": str(edit.editlogid),
+            "transactionid": str(edit.transactionid) if edit.transactionid else None,
+            "edittype": edit.edittype,
+            "edittype_label": EDIT_TYPE_LABELS.get(edit.edittype, edit.edittype),
+            "timestamp": edit.timestamp.isoformat() if edit.timestamp else None,
+            "userid": edit.userid,
+            "user_username": edit.user_username,
+            "nodegroupid": edit.nodegroupid,
+            "tileinstanceid": edit.tileinstanceid,
+            "card_name": (
+                card_name_by_nodegroup_id.get(edit.nodegroupid)
+                if edit.nodegroupid
+                else None
+            ),
+            "note": edit.note,
+        }
+        if may_see_editor_personal_details:
+            serialized_edit["user_firstname"] = edit.user_firstname
+            serialized_edit["user_lastname"] = edit.user_lastname
+            serialized_edit["user_email"] = edit.user_email
+        permitted_edits.append(serialized_edit)
 
     return permitted_edits
 

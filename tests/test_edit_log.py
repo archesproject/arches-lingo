@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 from arches.app.models.models import EditLog, NodeGroup
 from arches.app.models.tile import Tile as RealTile
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.test import override_settings
 from django.urls import reverse
 
@@ -15,6 +15,7 @@ from arches_lingo.const import (
     CONCEPT_NAME_CONTENT_NODE,
     CONCEPT_NAME_LANGUAGE_NODE,
     CONCEPT_NAME_NODEGROUP,
+    LINGO_EDITOR_GROUP_NAME,
     SCHEME_NAME_NODEGROUP,
 )
 from arches_lingo.utils.edit_log import revert_resource_to_timestamp
@@ -100,11 +101,27 @@ class EditLogGetViewTests(EditLogTestMixin, ViewTests):
 
         self.assertEqual(resource_create_edit["edittype_label"], "Resource Created")
         self.assertEqual(resource_create_edit["user_username"], "admin")
+        self.assertEqual(resource_create_edit["user_email"], "admin@test.com")
         self.assertIsNotNone(resource_create_edit["timestamp"])
         self.assertIsNotNone(resource_create_edit["editlogid"])
         self.assertEqual(resource_create_edit["note"], "Created resource")
         self.assertIsNone(resource_create_edit["nodegroupid"])
         self.assertIsNone(resource_create_edit["card_name"])
+
+    def test_editor_personal_details_are_hidden_from_non_admins(self):
+        lingo_editor = User.objects.create_user(username="lingo_editor")
+        lingo_editor.groups.add(Group.objects.get(name=LINGO_EDITOR_GROUP_NAME))
+        self.client.force_login(lingo_editor)
+
+        resource_create_edit = next(
+            entry
+            for entry in self._get_edit_log()["edits"]
+            if entry["edittype"] == "create"
+        )
+
+        self.assertEqual(resource_create_edit["user_username"], "admin")
+        for personal_detail in ("user_email", "user_firstname", "user_lastname"):
+            self.assertNotIn(personal_detail, resource_create_edit)
 
     def test_tile_edit_includes_card_name_field(self):
         data = self._get_edit_log()
