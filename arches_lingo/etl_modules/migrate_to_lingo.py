@@ -14,6 +14,7 @@ from django.db import connection, transaction
 from django.db.models import FilteredRelation, OuterRef, Prefetch, Q, Subquery
 from django.db.models.expressions import RawSQL
 from django.db.models.functions import Coalesce
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 
 from arches.app.etl_modules.save import save_to_tiles
@@ -24,6 +25,7 @@ from arches.app.models.models import LoadStaging, NodeGroup, LoadEvent
 from arches.app.models.concept import Concept
 from arches.app.models.system_settings import settings
 from arches.app.tasks import notify_completion
+from arches.app.utils.decorators import user_created_transaction_match
 import arches.app.utils.task_management as task_management
 
 import arches_lingo.tasks as tasks
@@ -49,6 +51,7 @@ from arches_lingo.utils.celery_thresholds import (
     get_celery_concept_count_threshold,
     get_import_celery_byte_size_limit,
 )
+from arches_lingo.utils.import_reversal import reverse_load_restoring_replaced_tiles
 from arches_lingo.utils.skos_reimport import (
     delete_skos_sourced_tiles,
     normalize_overwrite_option,
@@ -175,6 +178,24 @@ class LingoResourceImporter(BaseImportModule):
         # its own stdout; the ETL user interface and celery paths have nowhere
         # to print to, so the log is where the messages belong.
         self.log = logger.info
+
+    def reverse_load(self, loadid):
+        reverse_load_restoring_replaced_tiles(loadid)
+
+    # Arches' reverse() hands the work to its own task, which runs the base
+    # module's reverse_load rather than this one.
+    @method_decorator(user_created_transaction_match, name="dispatch")
+    def reverse(self, request, **kwargs):
+        loadid = self.loadid or request.POST.get("loadid")
+        try:
+            if task_management.check_if_celery_available():
+                tasks.reverse_lingo_load_task.apply_async([loadid])
+            else:
+                self.reverse_load(loadid)
+        except Exception as error:
+            logger.exception(error)
+            return {"success": False, "data": str(error)}
+        return {"success": True, "data": ""}
 
     def get_schemes(self, request):
         schemes = (

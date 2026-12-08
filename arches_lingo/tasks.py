@@ -11,6 +11,7 @@ from arches_lingo.utils.concept_matching import MatchScope, run_detection
 from arches_lingo.utils.deleted_resource_indexing import (
     remove_deleted_resources_from_search_index,
 )
+from arches_lingo.utils.import_reversal import reverse_load_restoring_replaced_tiles
 from arches_lingo.utils.openrefine_round_trip.match_link_import import (
     apply_match_link_import,
 )
@@ -88,6 +89,11 @@ def load_lingo_resources_task(loadid, userid, kwargs={}):
             else _("Import failed")
         )
         notify_completion(message, user)
+
+
+@shared_task
+def reverse_lingo_load_task(loadid):
+    reverse_load_restoring_replaced_tiles(loadid)
 
 
 @shared_task

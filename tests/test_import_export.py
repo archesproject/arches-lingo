@@ -28,8 +28,10 @@ from arches.app.models.models import (
     EditLog,
     ETLModule,
     LoadEvent,
+    Node,
     Relation,
     ResourceInstance,
+    ResourceXResource,
     TileModel,
     UserXNotification,
     Value,
@@ -55,11 +57,13 @@ from arches_lingo.const import (
     LINGO_EDITOR_GROUP_NAME,
     LINGO_EXPORTER_GROUP_NAME,
     SCHEMES_GRAPH_ID,
+    STATEMENT_NODEGROUP,
 )
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
-from arches_lingo.tasks import export_lingo_resources_task
+from arches_lingo.tasks import export_lingo_resources_task, reverse_lingo_load_task
 from arches_lingo.utils.concept_lifecycle import PUBLISHED_STATE_ID
+from arches_lingo.utils.import_reversal import LoadReversalError
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSReader as LingoSKOSReader
 from arches_lingo.utils.skos import SKOSWriter, subject_uri_for
@@ -236,6 +240,64 @@ class ImportTests(TransactionTestCase):
         )
         self.assertEqual(len(example_concept_1.aliased_data.relation_status), 0)
 
+    def _tile_snapshot(self):
+        return {
+            tile.pk: (tile.data, tile.parenttile_id, tile.sortorder)
+            for tile in TileModel.objects.all()
+        }
+
+    def _assert_undoing_an_overwrite_restores_what_it_replaced(self, file_data):
+        statement_tile = TileModel.objects.filter(
+            nodegroup_id=STATEMENT_NODEGROUP
+        ).first()
+        provenance_tile = TileModel(
+            resourceinstance_id=statement_tile.resourceinstance_id,
+            nodegroup=Node.objects.get(
+                graph_id=CONCEPTS_GRAPH_ID, alias="statement_data_assignment_statement"
+            ).nodegroup,
+            parenttile=statement_tile,
+            data={},
+        )
+        provenance_tile.save()
+        tiles_before_overwrite = self._tile_snapshot()
+        relationship_count = ResourceXResource.objects.count()
+
+        importer, load_event, response = self._upload_thesaurus_file(
+            file_data, self.file_name
+        )
+        self.assertTrue(response["success"], response.get("message"))
+        self.assertFalse(TileModel.objects.filter(pk=provenance_tile.pk).exists())
+        tiles_after_overwrite = self._tile_snapshot()
+        load_event.refresh_from_db()
+        status_after_overwrite = load_event.status
+
+        # Nothing is restored when Arches' reversal could not remove the
+        # replacements, which it reports only by logging the error.
+        with patch(
+            "arches_lingo.utils.import_reversal.reverse_edit_log_entries",
+            return_value=0,
+        ):
+            with self.assertRaises(LoadReversalError):
+                importer.reverse_load(load_event.loadid)
+        self.assertEqual(self._tile_snapshot(), tiles_after_overwrite)
+        load_event.refresh_from_db()
+        self.assertEqual(load_event.status, status_after_overwrite)
+
+        request = HttpRequest()
+        request.method = "POST"
+        request.user = User.objects.get(username="admin")
+        with patch(
+            "arches.app.utils.task_management.check_if_celery_available",
+            return_value=False,
+        ):
+            response = importer.reverse(request)
+        self.assertTrue(response["success"], response.get("data"))
+        self.assertEqual(self._tile_snapshot(), tiles_before_overwrite)
+        self.assertEqual(ResourceXResource.objects.count(), relationship_count)
+        self._assert_resources_loaded()
+        load_event.refresh_from_db()
+        self.assertEqual(load_event.status, "unloaded")
+
     def test_lingo_resource_importer(self):
         """
         This test is really several tests in one, but due to trouble with TransactionTestCase
@@ -251,8 +313,8 @@ class ImportTests(TransactionTestCase):
         4. Ensure that an import failure sends a notification to the user
         5. Importing the same thesaurus serialized as Turtle and as N-Triples
         6. Rejecting uploads that are not a supported RDF serialization
-        7. Re-importing a file: overwrite, ignore, a failed save, and refusing
-           uneditable resources
+        7. Re-importing a file: overwrite, undoing an overwrite, ignore, a failed
+           save, and refusing uneditable resources
         """
 
         # 1. Test Import from SKOS via management command path
@@ -481,7 +543,11 @@ class ImportTests(TransactionTestCase):
             )
         )
 
-        # 7b. Ignore leaves existing resources untouched
+        # 7b. Undoing an overwrite puts back the tiles it replaced, including
+        # the child tiles their delete cascaded to
+        self._assert_undoing_an_overwrite_restores_what_it_replaced(file_data)
+
+        # 7c. Ignore leaves existing resources untouched
         tile_ids = set(TileModel.objects.values_list("pk", flat=True))
         _, _, response = self._upload_thesaurus_file(
             file_data, self.file_name, overwrite_option="ignore"
@@ -489,7 +555,7 @@ class ImportTests(TransactionTestCase):
         self.assertTrue(response["success"], response.get("message"))
         self.assertEqual(set(TileModel.objects.values_list("pk", flat=True)), tile_ids)
 
-        # 7c. A failed save keeps the replaced tiles and re-enables the triggers
+        # 7d. A failed save keeps the replaced tiles and re-enables the triggers
         with patch(
             "arches_lingo.utils.skos_reimport.staging_to_tile",
             side_effect=Exception("save failed"),
@@ -505,7 +571,7 @@ class ImportTests(TransactionTestCase):
             )
             self.assertTrue(cursor.fetchone()[0])
 
-        # 7d. An unrecognized -ow value is refused rather than read as Overwrite
+        # 7e. An unrecognized -ow value is refused rather than read as Overwrite
         with self.assertRaises(CommandError):
             management.call_command(
                 "packages",
@@ -514,7 +580,7 @@ class ImportTests(TransactionTestCase):
                 overwrite="maybe",
             )
 
-        # 7e. Overwrite refuses resources whose lifecycle state forbids editing
+        # 7f. Overwrite refuses resources whose lifecycle state forbids editing
         scheme = ResourceInstance.objects.get(graph_id=SCHEMES_GRAPH_ID)
         scheme.resource_instance_lifecycle_state_id = PUBLISHED_STATE_ID
         scheme.save()
@@ -708,6 +774,53 @@ class ImportCeleryThresholdTests(TestCase):
 
         self.assertFalse(response["success"])
         self.assertIn("LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT", response["message"])
+
+
+class LoadReversalDispatchTests(TestCase):
+    """Undo has to reach Lingo's reversal, which Arches' own task bypasses."""
+
+    @classmethod
+    def setUpTestData(cls):
+        ImportTests.register_etl_module()
+
+    def setUp(self):
+        self.loadid = str(uuid.uuid4())
+        self.importer = LingoResourceImporter(loadid=self.loadid, userid=1)
+        self.request = HttpRequest()
+        self.request.method = "POST"
+        self.request.user = User.objects.get(username="admin")
+
+    @patch("arches_lingo.tasks.reverse_load_restoring_replaced_tiles")
+    @patch("arches_lingo.etl_modules.migrate_to_lingo.tasks.reverse_lingo_load_task")
+    @patch(
+        "arches_lingo.etl_modules.migrate_to_lingo.task_management.check_if_celery_available",
+        return_value=True,
+    )
+    def test_undo_with_celery_runs_lingos_reversal_in_a_lingo_task(
+        self, mock_celery_available, mock_reverse_task, mock_reversal
+    ):
+        response = self.importer.reverse(self.request)
+
+        self.assertTrue(response["success"])
+        mock_reverse_task.apply_async.assert_called_once_with([self.loadid])
+        reverse_lingo_load_task(self.loadid)
+        mock_reversal.assert_called_once_with(self.loadid)
+
+    @patch(
+        "arches_lingo.etl_modules.migrate_to_lingo.reverse_load_restoring_replaced_tiles",
+        side_effect=LoadReversalError("could not undo"),
+    )
+    @patch(
+        "arches_lingo.etl_modules.migrate_to_lingo.task_management.check_if_celery_available",
+        return_value=False,
+    )
+    def test_a_failed_undo_is_reported(self, mock_celery_available, mock_reversal):
+        with self.assertLogs(
+            "arches_lingo.etl_modules.migrate_to_lingo", level="ERROR"
+        ):
+            response = self.importer.reverse(self.request)
+
+        self.assertEqual(response, {"success": False, "data": "could not undo"})
 
 
 class SKOSImportReportTests(TestCase):
