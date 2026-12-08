@@ -2,6 +2,7 @@
 import { computed, ref, useId, useTemplateRef } from "vue";
 import { useGettext } from "vue3-gettext";
 import { storeToRefs } from "pinia";
+import { useToast } from "openvue/usetoast";
 
 import Button from "openvue/button";
 import Popover from "openvue/popover";
@@ -12,11 +13,17 @@ import {
     useEditorDirtyState,
 } from "@/arches_lingo/composables/useEditorDirtyState.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
-import { ARROW_KEYS } from "@/arches_lingo/constants.ts";
+import {
+    ARROW_KEYS,
+    DEFAULT_ERROR_TOAST_LIFE,
+    ERROR,
+} from "@/arches_lingo/constants.ts";
 
 import type { PopoverMethods } from "openvue/popover";
+import type { Language } from "@/arches_vue_components/types";
 
 const { $gettext } = useGettext();
+const toast = useToast();
 
 const languageStore = useLanguageStore();
 const { selectedLanguage, availableLanguages } = storeToRefs(languageStore);
@@ -43,7 +50,7 @@ function changeLanguage(code: string) {
         confirmDiscard({
             onDiscard: () => {
                 isEditorDirty.value = false;
-                languageStore.setSelectedLanguage(language);
+                switchLanguage(language);
             },
             onKeepEditing: () => {
                 highlightedCode.value = selectedLanguage.value.code;
@@ -51,7 +58,20 @@ function changeLanguage(code: string) {
         });
         return;
     }
-    languageStore.setSelectedLanguage(language);
+    switchLanguage(language);
+}
+
+async function switchLanguage(language: Language) {
+    try {
+        await languageStore.setSelectedLanguage(language);
+    } catch (error) {
+        toast.add({
+            severity: ERROR,
+            life: DEFAULT_ERROR_TOAST_LIFE,
+            summary: $gettext("Unable to load translations"),
+            detail: error instanceof Error ? error.message : undefined,
+        });
+    }
 }
 
 function onLanguageRadioChange(code: string) {

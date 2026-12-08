@@ -5,45 +5,64 @@ import { useGettext } from "vue3-gettext";
 
 import { fetchI18nData, fetchLanguages } from "@/arches_lingo/api.ts";
 import { FALLBACK_LANGUAGE } from "@/arches_lingo/constants.ts";
+import { useAppSettingsStore } from "@/arches_lingo/stores/useAppSettingsStore.ts";
 import { getAutonym } from "@/arches_lingo/utils.ts";
 
 import type { Language } from "@/arches_vue_components/types";
 
 export const useLanguageStore = defineStore("language", () => {
     const gettext = useGettext();
+    const appSettingsStore = useAppSettingsStore();
 
-    const systemLanguageCode = gettext.current ?? FALLBACK_LANGUAGE.code;
+    // The language the server rendered the page in, before any switch.
+    const requestLanguageCode = gettext.current ?? FALLBACK_LANGUAGE.code;
 
     const selectedLanguage = ref<Language>({
         ...FALLBACK_LANGUAGE,
-        code: systemLanguageCode,
-        name: systemLanguageCode,
+        code: requestLanguageCode,
+        name: requestLanguageCode,
     });
     const systemLanguage = ref<Language>({
         ...FALLBACK_LANGUAGE,
-        code: systemLanguageCode,
-        name: systemLanguageCode,
+        code: requestLanguageCode,
+        name: requestLanguageCode,
         isdefault: true,
     });
     const availableLanguages = ref<Language[]>([]);
     const languageSwitchCount = ref(0);
+    const isSwitchingLanguage = ref(false);
 
-    async function setSelectedLanguage(lang: Language) {
-        if (lang.code === selectedLanguage.value.code) return;
-        selectedLanguage.value = lang;
+    // A quick switch away and back can leave an earlier request still
+    // loading; only the latest request may apply its language.
+    let latestLanguageRequestNumber = 0;
 
-        Cookies.set("django_language", lang.code, {
+    async function setSelectedLanguage(language: Language) {
+        if (language.code === selectedLanguage.value.code) return;
+        selectedLanguage.value = language;
+
+        Cookies.set("django_language", language.code, {
             path: "/",
             sameSite: "Strict",
         });
 
+        const languageRequestNumber = ++latestLanguageRequestNumber;
+        isSwitchingLanguage.value = true;
+
+        let translationsError: unknown = null;
         try {
-            const i18nData = await fetchI18nData(lang.code);
+            const i18nData = await fetchI18nData(language.code);
             Object.assign(gettext.translations, i18nData.translations);
-        } finally {
-            gettext.current = lang.code;
-            languageSwitchCount.value++;
+        } catch (error) {
+            translationsError = error;
         }
+
+        if (languageRequestNumber !== latestLanguageRequestNumber) return;
+
+        gettext.current = language.code;
+        languageSwitchCount.value++;
+        isSwitchingLanguage.value = false;
+
+        if (translationsError) throw translationsError;
     }
 
     async function initialize() {
@@ -51,6 +70,7 @@ export const useLanguageStore = defineStore("language", () => {
             const [dbLanguages, i18nData] = await Promise.all([
                 fetchLanguages(),
                 fetchI18nData(),
+                appSettingsStore.initialize().catch(() => undefined),
             ]);
 
             Object.assign(gettext.translations, i18nData.translations);
@@ -72,20 +92,31 @@ export const useLanguageStore = defineStore("language", () => {
             });
 
             // The interface may start in the request language, so the
-            // system language comes from the database's default first.
+            // system language comes from the database's default first, then
+            // from settings.LANGUAGE_CODE, as on the server.
+            const settingsLanguageCode =
+                appSettingsStore.systemLanguageCode ?? requestLanguageCode;
             const dbSystem =
                 dbLanguages.find((lang) => lang.isdefault) ??
-                dbLanguages.find((lang) => lang.code === systemLanguageCode);
-            if (dbSystem) {
-                systemLanguage.value = {
-                    ...dbSystem,
-                    name: getAutonym(dbSystem.code, dbSystem.name),
-                };
-            }
+                dbLanguages.find((lang) => lang.code === settingsLanguageCode);
+            systemLanguage.value = dbSystem
+                ? {
+                      ...dbSystem,
+                      name: getAutonym(dbSystem.code, dbSystem.name),
+                  }
+                : {
+                      ...FALLBACK_LANGUAGE,
+                      code: settingsLanguageCode,
+                      name: getAutonym(
+                          settingsLanguageCode,
+                          i18nData.enabled_languages[settingsLanguageCode] ??
+                              settingsLanguageCode,
+                      ),
+                  };
 
             // Initial language priority:
             // 1. django_language cookie (user's previous explicit choice)
-            // 2. System language (LANGUAGE_CODE), if enabled
+            // 2. Request language, if enabled
             // 3. First available language
             const cookieCode = Cookies.get("django_language");
             const cookieMatch = cookieCode
@@ -93,11 +124,13 @@ export const useLanguageStore = defineStore("language", () => {
                       (lang) => lang.code === cookieCode,
                   )
                 : undefined;
-            const systemMatch = availableLanguages.value.find(
-                (lang) => lang.code === systemLanguageCode,
+            const requestLanguageMatch = availableLanguages.value.find(
+                (lang) => lang.code === requestLanguageCode,
             );
             const initial =
-                cookieMatch ?? systemMatch ?? availableLanguages.value[0];
+                cookieMatch ??
+                requestLanguageMatch ??
+                availableLanguages.value[0];
 
             if (initial) {
                 selectedLanguage.value = initial;
@@ -115,6 +148,7 @@ export const useLanguageStore = defineStore("language", () => {
         systemLanguage,
         availableLanguages,
         languageSwitchCount,
+        isSwitchingLanguage,
         setSelectedLanguage,
         initialize,
     };

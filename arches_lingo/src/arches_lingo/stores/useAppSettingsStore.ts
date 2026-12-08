@@ -37,6 +37,10 @@ export const useAppSettingsStore = defineStore("appSettings", () => {
         () => settings.value?.accessibility_mode ?? false,
     );
 
+    const systemLanguageCode = computed(
+        () => settings.value?.language_code ?? null,
+    );
+
     async function initialize() {
         if (settings.value !== null) return;
         settings.value = await fetchAppSettings();
@@ -52,6 +56,7 @@ export const useAppSettingsStore = defineStore("appSettings", () => {
         archesVersion,
         lingoVersion,
         isAccessibilityMode,
+        systemLanguageCode,
         initialize,
     };
 });
