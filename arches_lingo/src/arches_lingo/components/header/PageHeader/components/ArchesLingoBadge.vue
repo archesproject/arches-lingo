@@ -54,7 +54,7 @@ function handleClick(
                         generateArchesURL('arches_lingo:static_url') +
                         'img/arches_logo_light.png'
                     "
-                    alt="Arches Logo"
+                    :alt="$gettext('Arches Logo')"
                     style="height: 1.5rem; width: auto"
                 />
                 <span class="lingo-title">{{ $gettext("Lingo") }}</span>
@@ -69,7 +69,7 @@ function handleClick(
                     generateArchesURL('arches_lingo:static_url') +
                     'img/arches_logo_light.png'
                 "
-                alt="Arches Logo"
+                :alt="$gettext('Arches Logo')"
                 style="height: 1.5rem; width: auto"
             />
             <span class="lingo-title">{{ $gettext("Lingo") }}</span>
