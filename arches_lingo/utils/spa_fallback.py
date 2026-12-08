@@ -2,7 +2,7 @@ import re
 from urllib.parse import urlparse
 
 from django.conf import settings
-from django.urls import Resolver404, resolve
+from django.urls import resolve
 
 SPA_FALLBACK_URL_NAME = "spa-fallback"
 
@@ -34,10 +34,8 @@ def get_slash_appended_path(request):
     """
     if not settings.APPEND_SLASH or request.path_info.endswith("/"):
         return None
-    try:
-        match = resolve(f"{request.path_info}/", getattr(request, "urlconf", None))
-    except Resolver404:
-        return None
+    # The fallback itself matches any path it serves, so this always resolves.
+    match = resolve(f"{request.path_info}/", getattr(request, "urlconf", None))
     if match.url_name == SPA_FALLBACK_URL_NAME:
         return None
     return request.get_full_path(force_append_slash=True)
