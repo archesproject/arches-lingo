@@ -655,16 +655,22 @@ class SubjectResolutionTests(TestCase):
     def setUpTestData(cls):
         ViewTests.setUpTestData()
 
-    def test_subjects_resolve_by_legacy_id_then_same_as_then_minted_uri(self):
+    def test_subjects_resolve_by_same_as_then_legacy_id_then_minted_uri(self):
         concepts = list(
             ResourceInstance.objects.filter(graph_id=CONCEPTS_GRAPH_ID).order_by("name")
         )
+        original, minted, duplicate, same_as_only, loaded = concepts
         scheme = ResourceInstance.objects.get(graph_id=SCHEMES_GRAPH_ID)
-        ResourceInstance.objects.filter(pk=concepts[0].pk).update(
+        # A copy an earlier import made of a published concept holds its
+        # public URI as legacy id; the export's owl:sameAs names the original.
+        ResourceInstance.objects.filter(pk=duplicate.pk).update(
+            legacyid="https://example.org/published"
+        )
+        ResourceInstance.objects.filter(pk=loaded.pk).update(
             legacyid="https://example.org/loaded"
         )
         TileModel.objects.create(
-            resourceinstance=concepts[1],
+            resourceinstance=minted,
             nodegroup_id=URI_NODEGROUP,
             data={URI_CONTENT_NODE: "https://example.org/minted"},
         )
@@ -676,6 +682,7 @@ class SubjectResolutionTests(TestCase):
 
         resource_ids_by_subject_uri = find_resource_ids_by_subject_uri(
             [
+                "https://example.org/published",
                 "https://example.org/loaded",
                 "https://example.org/minted",
                 "https://example.org/scheme",
@@ -684,8 +691,8 @@ class SubjectResolutionTests(TestCase):
                 "https://example.org/unknown",
             ],
             same_as_resource_ids_by_subject_uri={
-                "https://example.org/loaded": concepts[2].pk,
-                "https://example.org/same-as": concepts[3].pk,
+                "https://example.org/published": original.pk,
+                "https://example.org/same-as": same_as_only.pk,
                 "https://example.org/same-as-nothing": uuid.uuid4(),
             },
         )
@@ -693,10 +700,11 @@ class SubjectResolutionTests(TestCase):
         self.assertEqual(
             resource_ids_by_subject_uri,
             {
-                "https://example.org/loaded": concepts[0].pk,
-                "https://example.org/minted": concepts[1].pk,
+                "https://example.org/published": original.pk,
+                "https://example.org/loaded": loaded.pk,
+                "https://example.org/minted": minted.pk,
                 "https://example.org/scheme": scheme.pk,
-                "https://example.org/same-as": concepts[3].pk,
+                "https://example.org/same-as": same_as_only.pk,
             },
         )
 

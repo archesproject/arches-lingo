@@ -144,22 +144,29 @@ def find_resource_ids_by_subject_uri(
 ):
     """Map subject URIs to the existing schemes and concepts they describe.
 
-    A subject matches, in order: the resource an earlier import loaded from it
-    (its legacy id), the resource its owl:sameAs names, as Lingo's own export
-    writes for a published resource, then a resource whose minted URI it is.
+    A subject matches, in order: the resource its owl:sameAs names, as Lingo's
+    own export writes for a published resource, the resource an earlier import
+    loaded from it (its legacy id), then a resource whose minted URI it is.
+    owl:sameAs comes first because it names the resource the file was exported
+    from, while a legacy id can belong to a copy an earlier import made.
     Batched because a full vocabulary such as AAT has far too many subjects
     for a single IN clause.
     """
-    subject_uris = list(subject_uris)
-    resource_ids_by_subject_uri = find_resource_ids_by_legacyid(subject_uris)
-    same_as_resource_ids_by_subject_uri = same_as_resource_ids_by_subject_uri or {}
+    subject_uris = set(subject_uris)
+    resource_ids_by_subject_uri = find_existing_same_as_resource_ids(
+        {
+            subject_uri: resource_id
+            for subject_uri, resource_id in (
+                same_as_resource_ids_by_subject_uri or {}
+            ).items()
+            if subject_uri in subject_uris
+        }
+    )
     resource_ids_by_subject_uri.update(
-        find_existing_same_as_resource_ids(
-            {
-                subject_uri: resource_id
-                for subject_uri, resource_id in same_as_resource_ids_by_subject_uri.items()
-                if subject_uri not in resource_ids_by_subject_uri
-            }
+        find_resource_ids_by_legacyid(
+            subject_uri
+            for subject_uri in subject_uris
+            if subject_uri not in resource_ids_by_subject_uri
         )
     )
     resource_ids_by_subject_uri.update(
