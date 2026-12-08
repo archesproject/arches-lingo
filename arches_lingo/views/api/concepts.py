@@ -292,7 +292,10 @@ class ConceptDeleteView(LingoEditorMixin, View):
         try:
             with transaction.atomic():
                 delete_concept(
-                    concept, strategy, edit_transaction_id=edit_transaction_id
+                    concept,
+                    strategy,
+                    edit_transaction_id=edit_transaction_id,
+                    user=request.user,
                 )
         except ValueError as error:
             return JSONErrorResponse(

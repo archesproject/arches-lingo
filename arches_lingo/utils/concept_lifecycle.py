@@ -1,15 +1,15 @@
 import uuid
 
 from arches.app.models.models import EditLog, ResourceInstance, TileModel
-from arches.app.models.resource import Resource
 from arches.app.models.tile import Tile
-from arches.app.utils.index_database import index_resources_using_singleprocessing
 
 from arches_lingo.const import (
     CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID,
     CLASSIFICATION_STATUS_NODEGROUP,
     TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
 )
+from arches_lingo.utils.resource_edit_log import record_deletions
+from arches_lingo.utils.search_index_sync import update_search_index
 
 DRAFT_STATE_ID = uuid.UUID("0e7f8c6d-1f7b-4c2a-9a0c-2b9e0d6c8f11")
 EDITING_STATE_ID = uuid.UUID("b3a6a0d2-2b5c-4c2f-9d6c-0c2a5b7d1e8f")
@@ -284,8 +284,12 @@ def orphan_children(concept_id: str, edit_transaction_id=None):
 
 
 def has_non_draft_descendants(concept_id: str) -> bool:
+    return any_not_in_draft(get_all_descendant_ids(concept_id))
+
+
+def any_not_in_draft(concept_ids) -> bool:
     return (
-        ResourceInstance.objects.filter(pk__in=get_all_descendant_ids(concept_id))
+        ResourceInstance.objects.filter(pk__in=concept_ids)
         .exclude(resource_instance_lifecycle_state_id=DRAFT_STATE_ID)
         .exists()
     )
@@ -296,11 +300,14 @@ def delete_concept(
     strategy: str | None,
     reparent_target_id: str | None = None,
     edit_transaction_id=None,
+    user=None,
 ):
     """Delete a concept, rehoming its children according to `strategy`.
 
+    Each deletion is recorded in the edit log under `edit_transaction_id`.
     Like `retire_concept`, this writes nothing to the search index; the caller
-    runs `index_concepts_in_transaction(edit_transaction_id)` once afterwards.
+    runs `index_concepts_in_transaction(edit_transaction_id)` once afterwards,
+    which also removes the deleted concepts from it.
     """
     concept_id = str(concept.pk)
 
@@ -313,13 +320,13 @@ def delete_concept(
         )
 
     elif strategy == STRATEGY_DELETE_CHILDREN:
-        if has_non_draft_descendants(concept_id):
+        descendant_ids = get_all_descendant_ids(concept_id)
+        if any_not_in_draft(descendant_ids):
             raise ValueError(
                 "One or more descendant concepts have been published and cannot be deleted."
             )
-        ResourceInstance.objects.filter(
-            pk__in=get_all_descendant_ids(concept_id)
-        ).delete()
+        record_deletions(descendant_ids, user, edit_transaction_id)
+        ResourceInstance.objects.filter(pk__in=descendant_ids).delete()
 
     elif strategy == STRATEGY_REPARENT:
         reparent_children(
@@ -332,6 +339,7 @@ def delete_concept(
     elif strategy == STRATEGY_ORPHAN:
         orphan_children(concept_id, edit_transaction_id)
 
+    record_deletions([concept_id], user, edit_transaction_id)
     concept.delete()
 
 
@@ -388,8 +396,9 @@ def index_concepts_in_transaction(edit_transaction_id, additional_concept_ids=()
     the end costs one pass over the resources actually affected, and skips the
     intermediate states nobody ever searches for.
 
-    `additional_concept_ids` covers resources whose lifecycle state changed
-    without a tile edit, since those leave no edit-log row to find them by.
+    `additional_concept_ids` covers resources changed without an edit-log row.
+    Resources that no longer exist are removed from the index instead. A large
+    pass is handed to a celery worker.
     """
     resource_ids = set(str(concept_id) for concept_id in additional_concept_ids)
     if edit_transaction_id:
@@ -404,9 +413,15 @@ def index_concepts_in_transaction(edit_transaction_id, additional_concept_ids=()
     if not resource_ids:
         return
 
-    index_resources_using_singleprocessing(
-        resources=Resource.objects.filter(pk__in=resource_ids),
-        quiet=True,
+    existing_resource_ids = {
+        str(resource_id)
+        for resource_id in ResourceInstance.objects.filter(
+            pk__in=resource_ids
+        ).values_list("pk", flat=True)
+    }
+    update_search_index(
+        changed_resource_ids=existing_resource_ids,
+        deleted_resource_ids=resource_ids - existing_resource_ids,
     )
 
 

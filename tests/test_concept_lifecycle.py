@@ -241,6 +241,11 @@ class DeleteConceptTests(SimpleTestCase):
     def setUp(self):
         self.concept = MagicMock()
         self.concept.pk = uuid.uuid4()
+        record_deletions_patcher = patch(
+            "arches_lingo.utils.concept_lifecycle.record_deletions"
+        )
+        self.mock_record_deletions = record_deletions_patcher.start()
+        self.addCleanup(record_deletions_patcher.stop)
 
     @patch("arches_lingo.utils.concept_lifecycle.ResourceInstance")
     def test_delete_children_deletes_descendants(self, MockResourceInstance):
@@ -254,6 +259,10 @@ class DeleteConceptTests(SimpleTestCase):
             delete_concept(self.concept, "delete_children")
         MockResourceInstance.objects.filter.return_value.delete.assert_called_once()
         self.concept.delete.assert_called_once()
+        self.assertEqual(
+            [call.args[0] for call in self.mock_record_deletions.call_args_list],
+            [{"child-id"}, [str(self.concept.pk)]],
+        )
 
     @patch("arches_lingo.utils.concept_lifecycle.ResourceInstance")
     def test_delete_children_raises_when_published_descendants_exist(
@@ -400,7 +409,9 @@ class ConceptDeleteViewTests(ViewTests):
                 reverse("api-concept-delete", kwargs={"pk": uuid.uuid4()})
             )
         self.assertEqual(response.status_code, 200)
-        mock_delete.assert_called_once_with(mock_concept, None, edit_transaction_id=ANY)
+        mock_delete.assert_called_once_with(
+            mock_concept, None, edit_transaction_id=ANY, user=ANY
+        )
 
     @patch("arches_lingo.views.api.concepts.ResourceInstance.objects.get")
     def test_delete_children_with_published_descendants_returns_400(self, mock_get):
