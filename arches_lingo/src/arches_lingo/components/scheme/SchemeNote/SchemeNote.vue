@@ -8,6 +8,7 @@ import SchemeNoteViewer from "@/arches_lingo/components/scheme/SchemeNote/compon
 import { EDIT, VIEW } from "@/arches_lingo/constants.ts";
 
 import { useSectionTileList } from "@/arches_lingo/composables/useSectionTileData.ts";
+import { useNewTileDefaults } from "@/arches_lingo/composables/useNewTileDefaults.ts";
 
 import type {
     DataComponentMode,
@@ -28,9 +29,13 @@ const emit = defineEmits<{
     (event: "update:isEditorLoading", value: boolean): void;
 }>();
 
+const { withNoteDefaults } = useNewTileDefaults();
+
 const { isLoading, tileData, fetchError, shouldCreateNewTile, retryFetch } =
-    useSectionTileList<SchemeStatement>(props, () =>
-        emit("update:isEditorLoading", false),
+    useSectionTileList<SchemeStatement>(
+        props,
+        () => emit("update:isEditorLoading", false),
+        { prepareBlankTile: withNoteDefaults },
     );
 </script>
 
