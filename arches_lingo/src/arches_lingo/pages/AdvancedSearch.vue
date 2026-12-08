@@ -104,7 +104,7 @@ const activeConceptSetId = ref<number | null>(null);
 const showSidePanel = ref(true);
 
 const currentQueryForSet = computed(() =>
-    allResultsSelected.value ? buildQuery() : null,
+    allResultsSelected.value ? executedQuery.value : null,
 );
 
 function flattenListItems(items: Labellable[]): ControlledListOption[] {
@@ -185,17 +185,9 @@ function isQueryForConceptSet(
     );
 }
 
-async function executeSearch(page: number = 1) {
+async function runSearch(query: AdvancedSearchQuery, page: number) {
     isSearching.value = true;
     currentPage.value = page;
-
-    const query = buildQuery();
-    if (
-        activeConceptSetId.value !== null &&
-        !isQueryForConceptSet(query, activeConceptSetId.value)
-    ) {
-        activeConceptSetId.value = null;
-    }
 
     try {
         searchResults.value = await executeAdvancedSearch(query, page, 25);
@@ -209,6 +201,24 @@ async function executeSearch(page: number = 1) {
     } finally {
         isSearching.value = false;
     }
+}
+
+async function executeSearch() {
+    const query = buildQuery();
+    if (
+        activeConceptSetId.value !== null &&
+        !isQueryForConceptSet(query, activeConceptSetId.value)
+    ) {
+        activeConceptSetId.value = null;
+    }
+    selectedConceptIds.value = new Set();
+    allResultsSelected.value = false;
+    await runSearch(query, 1);
+}
+
+async function changePage(page: number) {
+    if (executedQuery.value === null) return;
+    await runSearch(executedQuery.value, page);
 }
 
 function clearSearch() {
@@ -294,11 +304,15 @@ function loadConceptSet(conceptSetId: number) {
             } as SearchCondition,
         ],
     };
-    executeSearch(1);
+    executeSearch();
 }
 
-function onConceptsRemoved() {
-    executeSearch(currentPage.value);
+async function onConceptsRemoved() {
+    selectedConceptIds.value = new Set();
+    allResultsSelected.value = false;
+    if (executedQuery.value !== null) {
+        await runSearch(executedQuery.value, currentPage.value);
+    }
 }
 
 onMounted(loadSearchOptions);
@@ -348,7 +362,7 @@ onMounted(loadSearchOptions);
                         :concept-sets="conceptSets"
                         :is-searching="isSearching"
                         @update:query-group="queryGroup = $event"
-                        @search="executeSearch(1)"
+                        @search="executeSearch()"
                         @clear="clearSearch"
                     />
 
@@ -370,7 +384,7 @@ onMounted(loadSearchOptions);
                             :loading="isSearching"
                             :selected-ids="selectedConceptIds"
                             :worksheet-query="worksheetQuery"
-                            @page-change="executeSearch($event)"
+                            @page-change="changePage($event)"
                             @toggle-select="toggleSelectConcept"
                             @select-all="selectAll"
                             @deselect-all="deselectAll"
