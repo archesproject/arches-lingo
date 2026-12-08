@@ -16,6 +16,7 @@ import Tag from "openvue/tag";
 import { useConfirm } from "openvue/useconfirm";
 import { useToast } from "openvue/usetoast";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import ComponentEditor from "@/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue";
 import { useMediaQuery } from "@/arches_lingo/composables/useMediaQuery.ts";
 import {
@@ -23,6 +24,7 @@ import {
     useEditorDirtyState,
 } from "@/arches_lingo/composables/useEditorDirtyState.ts";
 import { useEscapeToCloseEditor } from "@/arches_lingo/composables/useEscapeToCloseEditor.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 import {
     deleteLingoResource,
     fetchResourceReferenceCount,
@@ -75,7 +77,9 @@ const { $gettext, interpolate, $ngettext } = useGettext();
 const { isEditorDirty } = useEditorDirtyState();
 const { confirmDiscard } = useConfirmDiscard();
 
-const isLoading = ref(true);
+const { isLoading, fetchError, trackFetch } = useFetchState({
+    initiallyLoading: true,
+});
 const resources = ref<ResourceSummary[]>([]);
 const totalRecords = ref(0);
 const currentPage = ref(0);
@@ -171,8 +175,7 @@ watch(
 );
 
 async function loadResources() {
-    isLoading.value = true;
-    try {
+    const isFetched = await trackFetch(async () => {
         const response = await props.fetchResources(
             searchQuery.value,
             PAGE_SIZE,
@@ -180,13 +183,10 @@ async function loadResources() {
         );
         resources.value = response.results;
         totalRecords.value = response.count;
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch resources"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+    });
+    if (!isFetched) {
+        resources.value = [];
+        totalRecords.value = 0;
     }
 
     const resourceIdToSync =
@@ -201,8 +201,6 @@ async function loadResources() {
         }
     }
     pendingSavedResourceInstanceId.value = null;
-
-    isLoading.value = false;
 }
 
 function onPage(event: { first: number; rows: number }) {
@@ -527,7 +525,16 @@ defineExpose({
                         </Column>
 
                         <template #empty>
-                            <div class="empty-message">
+                            <FetchErrorMessage
+                                v-if="fetchError"
+                                :summary="$gettext('Unable to fetch resources')"
+                                :error="fetchError"
+                                @retry="loadResources"
+                            />
+                            <div
+                                v-else
+                                class="empty-message"
+                            >
                                 {{
                                     searchQuery
                                         ? $gettext(
