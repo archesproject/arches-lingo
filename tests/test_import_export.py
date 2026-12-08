@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import tempfile
 import uuid
 import zipfile
 from collections import Counter
@@ -62,7 +63,7 @@ from arches_lingo.const import (
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.tasks import export_lingo_resources_task, reverse_lingo_load_task
-from arches_lingo.utils.concept_lifecycle import PUBLISHED_STATE_ID
+from arches_lingo.utils.concept_lifecycle import LOCKED_STATE_ID, PUBLISHED_STATE_ID
 from arches_lingo.utils.import_reversal import LoadReversalError
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSReader as LingoSKOSReader
@@ -314,7 +315,8 @@ class ImportTests(TransactionTestCase):
         5. Importing the same thesaurus serialized as Turtle and as N-Triples
         6. Rejecting uploads that are not a supported RDF serialization
         7. Re-importing a file: overwrite, undoing an overwrite, ignore, a failed
-           save, and refusing uneditable resources
+           save, refusing uneditable resources, and leaving a Locked scheme
+           Locked
         """
 
         # 1. Test Import from SKOS via management command path
@@ -588,6 +590,24 @@ class ImportTests(TransactionTestCase):
         self.assertFalse(response["success"])
         self.assertIn("cannot be overwritten", str(response["message"]))
         self.assertEqual(set(TileModel.objects.values_list("pk", flat=True)), tile_ids)
+
+        # 7g. Ignore with identifier setup leaves an existing Locked scheme
+        # Locked: none of its resources were created by the load
+        scheme.resource_instance_lifecycle_state_id = LOCKED_STATE_ID
+        scheme.save()
+        with tempfile.NamedTemporaryFile(suffix=".xml") as rewritten_file:
+            rewritten_file.write(file_data)
+            rewritten_file.flush()
+            management.call_command(
+                "packages",
+                operation="import_lingo_resources",
+                source=rewritten_file.name,
+                overwrite="ignore",
+                import_identifiers=True,
+                stdout=StringIO(),
+            )
+        scheme.refresh_from_db()
+        self.assertEqual(scheme.resource_instance_lifecycle_state_id, LOCKED_STATE_ID)
 
 
 class SKOSMatchImportTests(TestCase):
