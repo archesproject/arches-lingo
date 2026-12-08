@@ -1,14 +1,20 @@
 import uuid
 
+from django.db.models import Q
+
 from arches.app.models.models import EditLog, ResourceInstance, TileModel
 from arches.app.models.tile import Tile
 
 from arches_lingo.const import (
     CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID,
     CLASSIFICATION_STATUS_NODEGROUP,
+    CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
     TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
 )
-from arches_lingo.utils.resource_edit_log import record_deletions
+from arches_lingo.utils.resource_edit_log import (
+    record_deletions,
+    record_lifecycle_state_changes,
+)
 from arches_lingo.utils.search_index_sync import update_search_index
 
 DRAFT_STATE_ID = uuid.UUID("0e7f8c6d-1f7b-4c2a-9a0c-2b9e0d6c8f11")
@@ -145,6 +151,23 @@ def get_broader_ids(concept_id: str) -> set[str]:
     return broader_concept_ids
 
 
+def get_broader_ids_by_concept_id(concept_ids) -> dict[str, set[str]]:
+    broader_ids_by_concept_id = {}
+    for concept_id, resource_references in TileModel.objects.filter(
+        nodegroup_id=CLASSIFICATION_STATUS_NODEGROUP,
+        resourceinstance_id__in=concept_ids,
+    ).values_list(
+        "resourceinstance_id",
+        f"data__{CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID}",
+    ):
+        broader_ids_by_concept_id.setdefault(str(concept_id), set()).update(
+            resource_reference["resourceId"]
+            for resource_reference in resource_references or []
+            if resource_reference.get("resourceId")
+        )
+    return broader_ids_by_concept_id
+
+
 def get_scheme_id_if_top_concept(concept_id: str) -> str | None:
     top_concept_of_tile = TileModel.objects.filter(
         nodegroup_id=TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
@@ -174,6 +197,36 @@ def get_all_descendant_ids(concept_id: str) -> set[str]:
         frontier = new_descendant_ids
 
     return descendant_ids
+
+
+def get_descendant_ids_to_retire(concept_id: str) -> set[str]:
+    """Descendants left without a non-retired parent once concept_id retires.
+
+    In a polyhierarchy a descendant can also sit under a concept outside the
+    retiring subtree; that descendant, and everything it keeps active beneath
+    it, stays as it is.
+    """
+    descendant_ids = get_all_descendant_ids(concept_id)
+    broader_ids_by_concept_id = get_broader_ids_by_concept_id(descendant_ids)
+    retired_ids = {
+        str(retired_id)
+        for retired_id in ResourceInstance.objects.filter(
+            pk__in=set().union(*broader_ids_by_concept_id.values()),
+            resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
+        ).values_list("pk", flat=True)
+    }
+
+    retiring_ids = set(descendant_ids)
+    while True:
+        inactive_ids = retiring_ids | retired_ids | {concept_id}
+        kept_ids = {
+            descendant_id
+            for descendant_id in retiring_ids
+            if broader_ids_by_concept_id.get(descendant_id, set()) - inactive_ids
+        }
+        if not kept_ids:
+            return retiring_ids
+        retiring_ids -= kept_ids
 
 
 def reparent_children(
@@ -348,6 +401,7 @@ def retire_concept(
     strategy: str | None,
     reparent_target_id: str | None = None,
     edit_transaction_id=None,
+    user=None,
 ):
     """Retire a concept, rehoming its children according to `strategy`.
 
@@ -368,9 +422,11 @@ def retire_concept(
         )
 
     elif strategy == STRATEGY_DELETE_CHILDREN:
-        descendant_ids = get_all_descendant_ids(concept_id)
-        ResourceInstance.objects.filter(pk__in=descendant_ids).update(
-            resource_instance_lifecycle_state_id=RETIRED_STATE_ID
+        set_lifecycle_state(
+            get_descendant_ids_to_retire(concept_id),
+            RETIRED_STATE_ID,
+            user,
+            edit_transaction_id,
         )
 
     elif strategy == STRATEGY_REPARENT:
@@ -384,8 +440,7 @@ def retire_concept(
     elif strategy == STRATEGY_ORPHAN:
         orphan_children(concept_id, edit_transaction_id)
 
-    concept.resource_instance_lifecycle_state_id = RETIRED_STATE_ID
-    concept.save(update_fields=["resource_instance_lifecycle_state"])
+    change_concept_lifecycle_state(concept, RETIRED_STATE_ID, user, edit_transaction_id)
 
 
 def index_concepts_in_transaction(edit_transaction_id, additional_concept_ids=()):
@@ -425,13 +480,71 @@ def index_concepts_in_transaction(edit_transaction_id, additional_concept_ids=()
     )
 
 
-def unretire_concept(concept: ResourceInstance, cascade: bool):
-    if cascade:
-        descendant_ids = get_all_descendant_ids(str(concept.pk))
-        ResourceInstance.objects.filter(
-            pk__in=descendant_ids,
-            resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
-        ).update(resource_instance_lifecycle_state_id=EDITING_STATE_ID)
+def set_lifecycle_state(concept_ids, new_state_id, user, edit_transaction_id):
+    """Set the lifecycle state of many concepts with one update, recording
+    each change in the edit log so `index_concepts_in_transaction` finds it."""
+    record_lifecycle_state_changes(concept_ids, new_state_id, user, edit_transaction_id)
+    ResourceInstance.objects.filter(pk__in=concept_ids).exclude(
+        resource_instance_lifecycle_state_id=new_state_id
+    ).update(resource_instance_lifecycle_state_id=new_state_id)
 
-    concept.resource_instance_lifecycle_state_id = EDITING_STATE_ID
+
+def change_concept_lifecycle_state(
+    concept: ResourceInstance, new_state_id, user, edit_transaction_id
+):
+    record_lifecycle_state_changes(
+        [concept.pk], new_state_id, user, edit_transaction_id
+    )
+    concept.resource_instance_lifecycle_state_id = new_state_id
     concept.save(update_fields=["resource_instance_lifecycle_state"])
+
+
+def unretire_concept(
+    concept: ResourceInstance, cascade: bool, user=None, edit_transaction_id=None
+):
+    if cascade:
+        set_lifecycle_state(
+            ResourceInstance.objects.filter(
+                pk__in=get_all_descendant_ids(str(concept.pk)),
+                resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
+            ).values("pk"),
+            EDITING_STATE_ID,
+            user,
+            edit_transaction_id,
+        )
+    change_concept_lifecycle_state(concept, EDITING_STATE_ID, user, edit_transaction_id)
+
+
+def unretire_concepts_in_scheme(scheme_id, user, edit_transaction_id):
+    scheme_id = str(scheme_id)
+    concepts_in_scheme = (
+        TileModel.objects.filter(
+            Q(
+                nodegroup_id=CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
+                **{
+                    f"data__{CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID}__contains": [
+                        {"resourceId": scheme_id}
+                    ]
+                },
+            )
+            | Q(
+                nodegroup_id=TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
+                **{
+                    f"data__{TOP_CONCEPT_OF_NODE_AND_NODEGROUP}__contains": [
+                        {"resourceId": scheme_id}
+                    ]
+                },
+            )
+        )
+        .values("resourceinstance_id")
+        .distinct()
+    )
+    set_lifecycle_state(
+        ResourceInstance.objects.filter(
+            pk__in=concepts_in_scheme,
+            resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
+        ).values("pk"),
+        EDITING_STATE_ID,
+        user,
+        edit_transaction_id,
+    )

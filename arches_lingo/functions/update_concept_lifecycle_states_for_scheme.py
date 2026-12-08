@@ -30,6 +30,8 @@ from arches_lingo.models import ConceptIdentifierCounter, SchemeURITemplate
 from arches_lingo.utils.concept_identifier_allocator import (
     allocate_concept_identifier_number,
 )
+from arches_lingo.utils.resource_edit_log import record_lifecycle_state_changes
+from arches_lingo.utils.search_index_sync import update_search_index_on_commit
 
 
 IDENTIFIER_TYPE_LIST_ITEM_ID = uuid.UUID("d8ba08f9-b265-4288-9412-857c77fe2581")
@@ -113,10 +115,30 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     related_non_retired_concepts_queryset=related_non_retired_concepts_queryset,
                 )
 
-            if related_non_retired_concepts_queryset.exists():
-                related_non_retired_concepts_queryset.update(
-                    resource_instance_lifecycle_state_id=new_state.id
+            # Listed before the update, which takes retiring concepts out of
+            # the queryset.
+            affected_concept_ids = list(
+                related_non_retired_concepts_queryset.values_list(
+                    "resourceinstanceid", flat=True
                 )
+            )
+            record_lifecycle_state_changes(
+                related_non_retired_concepts_queryset.values("pk"),
+                new_state.id,
+                user=getattr(request, "user", None),
+                transaction_id=uuid.uuid4(),
+            )
+            related_non_retired_concepts_queryset.update(
+                resource_instance_lifecycle_state_id=new_state.id
+            )
+            # The identifier and URI tiles above are written without indexing,
+            # so the reindex covers them as well as the new states.
+            update_search_index_on_commit(
+                changed_resource_ids=[
+                    scheme_resource_instance_id,
+                    *affected_concept_ids,
+                ]
+            )
 
     def _get_related_non_retired_concepts_for_scheme(
         self,

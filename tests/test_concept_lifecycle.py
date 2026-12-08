@@ -304,24 +304,27 @@ class DeleteConceptTests(SimpleTestCase):
         self.concept.delete.assert_called_once()
 
 
+@patch("arches_lingo.utils.concept_lifecycle.record_lifecycle_state_changes")
 class RetireConceptTests(SimpleTestCase):
     def setUp(self):
         self.concept = MagicMock()
         self.concept.pk = uuid.uuid4()
 
-    @patch("arches_lingo.utils.concept_lifecycle.ResourceInstance")
-    def test_delete_children_retires_descendants(self, MockResourceInstance):
+    @patch("arches_lingo.utils.concept_lifecycle.set_lifecycle_state")
+    def test_delete_children_retires_descendants(
+        self, mock_set_lifecycle_state, mock_record
+    ):
         with patch(
-            "arches_lingo.utils.concept_lifecycle.get_all_descendant_ids",
+            "arches_lingo.utils.concept_lifecycle.get_descendant_ids_to_retire",
             return_value={"child-id"},
         ):
             retire_concept(self.concept, "delete_children")
-        MockResourceInstance.objects.filter.return_value.update.assert_called_once_with(
-            resource_instance_lifecycle_state_id=RETIRED_STATE_ID
+        mock_set_lifecycle_state.assert_called_once_with(
+            {"child-id"}, RETIRED_STATE_ID, None, None
         )
 
     @patch("arches_lingo.utils.concept_lifecycle.reparent_children")
-    def test_reparent_calls_reparent_children(self, mock_reparent):
+    def test_reparent_calls_reparent_children(self, mock_reparent, mock_record):
         with (
             patch(
                 "arches_lingo.utils.concept_lifecycle.get_broader_ids",
@@ -338,11 +341,11 @@ class RetireConceptTests(SimpleTestCase):
         )
 
     @patch("arches_lingo.utils.concept_lifecycle.orphan_children")
-    def test_orphan_calls_orphan_children(self, mock_orphan):
+    def test_orphan_calls_orphan_children(self, mock_orphan, mock_record):
         retire_concept(self.concept, "orphan")
         mock_orphan.assert_called_once_with(str(self.concept.pk), None)
 
-    def test_concept_is_marked_retired_after_strategy(self):
+    def test_concept_is_marked_retired_after_strategy(self, mock_record):
         with patch("arches_lingo.utils.concept_lifecycle.orphan_children"):
             retire_concept(self.concept, "orphan")
         self.assertEqual(
@@ -350,6 +353,9 @@ class RetireConceptTests(SimpleTestCase):
         )
         self.concept.save.assert_called_once_with(
             update_fields=["resource_instance_lifecycle_state"]
+        )
+        mock_record.assert_called_once_with(
+            [self.concept.pk], RETIRED_STATE_ID, None, None
         )
 
 
@@ -497,30 +503,36 @@ class ConceptRetireViewTests(ViewTests):
                 self.assertEqual(mock_retire.call_args.args[1], strategy)
 
 
+@patch("arches_lingo.utils.concept_lifecycle.record_lifecycle_state_changes")
+@patch("arches_lingo.utils.concept_lifecycle.set_lifecycle_state")
 class UnretireConceptTests(SimpleTestCase):
     def setUp(self):
         self.concept = MagicMock()
         self.concept.pk = uuid.uuid4()
 
     @patch("arches_lingo.utils.concept_lifecycle.ResourceInstance")
-    def test_cascade_updates_retired_descendants(self, MockResourceInstance):
+    def test_cascade_updates_retired_descendants(
+        self, MockResourceInstance, mock_set_lifecycle_state, mock_record
+    ):
         with patch(
             "arches_lingo.utils.concept_lifecycle.get_all_descendant_ids",
             return_value={"child-id"},
         ):
             unretire_concept(self.concept, cascade=True)
-        MockResourceInstance.objects.filter.return_value.update.assert_called_once_with(
-            resource_instance_lifecycle_state_id=EDITING_STATE_ID
+        MockResourceInstance.objects.filter.assert_called_once_with(
+            pk__in={"child-id"},
+            resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
         )
+        self.assertEqual(mock_set_lifecycle_state.call_args.args[1], EDITING_STATE_ID)
 
-    @patch("arches_lingo.utils.concept_lifecycle.ResourceInstance")
-    def test_no_cascade_skips_descendants(self, MockResourceInstance):
+    def test_no_cascade_skips_descendants(self, mock_set_lifecycle_state, mock_record):
         unretire_concept(self.concept, cascade=False)
-        MockResourceInstance.objects.filter.assert_not_called()
+        mock_set_lifecycle_state.assert_not_called()
 
-    def test_concept_is_marked_editing_after_unretire(self):
-        with patch("arches_lingo.utils.concept_lifecycle.ResourceInstance"):
-            unretire_concept(self.concept, cascade=False)
+    def test_concept_is_marked_editing_after_unretire(
+        self, mock_set_lifecycle_state, mock_record
+    ):
+        unretire_concept(self.concept, cascade=False)
         self.assertEqual(
             self.concept.resource_instance_lifecycle_state_id, EDITING_STATE_ID
         )
