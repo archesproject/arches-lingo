@@ -62,6 +62,7 @@ const emit = defineEmits<{
 }>();
 
 const DELETE_CONCEPT_SET_CONFIRM_GROUP = "delete-search-concept-set";
+const NEW_SET_OPTION_ID = -1;
 
 const targetSetLabelId = useId();
 const showCreateDialog = ref(false);
@@ -69,6 +70,10 @@ const showAddToSetDialog = ref(false);
 const newSetName = ref("");
 const newSetDescription = ref("");
 const targetSetId = ref<number | null>(null);
+const newSetNameForAdd = ref("");
+const newSetNameInputId = useId();
+const newSetDescriptionForAdd = ref("");
+const newSetDescriptionInputId = useId();
 const isLoading = ref(false);
 const { fetchError: conceptSetsFetchError, trackFetch: trackConceptSetsFetch } =
     useFetchState();
@@ -177,19 +182,48 @@ async function resolveSelectedConceptIds(
     return Array.from(selectedIds);
 }
 
+const isCreatingSetForAdd = computed(
+    () => targetSetId.value === NEW_SET_OPTION_ID,
+);
+
+const addToSetOptions = computed(() => [
+    { id: NEW_SET_OPTION_ID, name: $gettext("New set…") },
+    ...conceptSets.value,
+]);
+
+const canConfirmAddToSet = computed(() => {
+    if (targetSetId.value === null) return false;
+    if (isCreatingSetForAdd.value) {
+        return newSetNameForAdd.value.trim() !== "";
+    }
+    return true;
+});
+
 async function handleAddToSet(selectedIds: Set<string>) {
-    if (targetSetId.value === null) return;
+    const chosenSetId = targetSetId.value;
+    if (chosenSetId === null || !canConfirmAddToSet.value) return;
     if (!props.allResultsSelected && selectedIds.size === 0) return;
 
     isLoading.value = true;
     try {
         const conceptIdsToAdd = await resolveSelectedConceptIds(selectedIds);
+        const setId =
+            chosenSetId === NEW_SET_OPTION_ID
+                ? (
+                      await conceptSetStore.createSet(
+                          newSetNameForAdd.value.trim(),
+                          newSetDescriptionForAdd.value,
+                      )
+                  ).id
+                : chosenSetId;
         const result = await conceptSetStore.addConcepts(
-            targetSetId.value,
+            setId,
             conceptIdsToAdd,
         );
         showAddToSetDialog.value = false;
         targetSetId.value = null;
+        newSetNameForAdd.value = "";
+        newSetDescriptionForAdd.value = "";
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -458,12 +492,33 @@ watch(
                 <Select
                     v-model="targetSetId"
                     :aria-labelledby="targetSetLabelId"
-                    :options="conceptSets"
+                    :options="addToSetOptions"
                     option-label="name"
                     option-value="id"
                     :placeholder="$gettext('Choose a concept set')"
                     class="full-width"
                 />
+                <template v-if="isCreatingSetForAdd">
+                    <label :for="newSetNameInputId">
+                        {{ $gettext("Name") }}
+                    </label>
+                    <InputText
+                        :id="newSetNameInputId"
+                        v-model="newSetNameForAdd"
+                        :placeholder="$gettext('Set name')"
+                        class="full-width"
+                    />
+                    <label :for="newSetDescriptionInputId">
+                        {{ $gettext("Description") }}
+                    </label>
+                    <Textarea
+                        :id="newSetDescriptionInputId"
+                        v-model="newSetDescriptionForAdd"
+                        :placeholder="$gettext('Optional description')"
+                        :rows="3"
+                        class="full-width"
+                    />
+                </template>
             </div>
             <template #footer>
                 <Button
@@ -475,7 +530,7 @@ watch(
                     :label="$gettext('Add')"
                     icon="pi pi-plus"
                     :loading="isLoading"
-                    :disabled="targetSetId === null"
+                    :disabled="!canConfirmAddToSet"
                     @click="handleAddToSet(selectedConceptIds)"
                 />
             </template>
