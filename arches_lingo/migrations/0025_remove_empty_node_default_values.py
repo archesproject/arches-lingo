@@ -6,6 +6,7 @@ from django.db import migrations
 # graphs kept on their widgets. The package graphs no longer have them, so this
 # brings upgraded installs in line. A blank date default also fails graph
 # validation, which stops the Concept and Scheme graphs from being saved.
+# The reverse is a no-op: restoring blank defaults would serve no purpose.
 LINGO_GRAPH_IDS = [
     "936a15f7-8873-11ee-8c66-2364610b9df3",  # Person
     "f6e89030-b4b4-11ea-84f7-3af9d3b32b71",  # Place
@@ -66,9 +67,11 @@ def remove_empty_node_default_values(apps, schema_editor):
         )
 
     published_graphs_to_update = []
-    for published_graph in PublishedGraph.objects.filter(
-        publication__graph_id__in=LINGO_GRAPH_IDS
-    ).exclude(serialized_graph__isnull=True):
+    for published_graph in (
+        PublishedGraph.objects.filter(publication__graph_id__in=LINGO_GRAPH_IDS)
+        .exclude(serialized_graph__isnull=True)
+        .iterator(chunk_size=25)
+    ):
         changed = False
         for node in published_graph.serialized_graph.get("nodes", []):
             changed |= remove_empty_default_value(node.get("config"))
