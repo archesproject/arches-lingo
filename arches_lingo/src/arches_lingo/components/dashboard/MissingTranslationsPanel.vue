@@ -9,6 +9,7 @@ import Select from "openvue/select";
 import Skeleton from "openvue/skeleton";
 import { storeToRefs } from "pinia";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import { routeNames } from "@/arches_lingo/routes.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
@@ -19,8 +20,10 @@ import type { SearchResultItem } from "@/arches_lingo/types.ts";
 
 const props = defineProps<{
     languages: Language[];
+    languagesFetchError?: unknown;
     translationLanguage: Language | null;
     isLoading: boolean;
+    fetchError?: unknown;
     missingTranslations: MissingTranslationsResponse | null;
     missingPage: number;
 }>();
@@ -28,6 +31,8 @@ const props = defineProps<{
 const emit = defineEmits<{
     "update:translationLanguage": [value: Language | null];
     pageChange: [event: { first: number; rows: number }];
+    retry: [];
+    retryLanguages: [];
 }>();
 
 const { $gettext } = useGettext();
@@ -73,7 +78,10 @@ function getConceptScheme(concept: SearchResultItem): string {
                     {{ missingTranslations.total_results.toLocaleString() }}
                 </span>
             </div>
-            <div class="filter-group">
+            <div
+                v-if="!props.languagesFetchError"
+                class="filter-group"
+            >
                 <span
                     id="language-filter-label"
                     class="filter-label"
@@ -94,7 +102,13 @@ function getConceptScheme(concept: SearchResultItem): string {
             </div>
         </div>
 
-        <div v-if="!props.translationLanguage">
+        <FetchErrorMessage
+            v-if="props.languagesFetchError"
+            :summary="$gettext('Languages could not be fetched.')"
+            :error="props.languagesFetchError"
+            @retry="emit('retryLanguages')"
+        />
+        <div v-else-if="!props.translationLanguage">
             <p class="hint-text">
                 {{
                     $gettext(
@@ -111,6 +125,12 @@ function getConceptScheme(concept: SearchResultItem): string {
                 height="2.25rem"
             />
         </div>
+        <FetchErrorMessage
+            v-else-if="fetchError"
+            :summary="$gettext('Missing translations could not be fetched.')"
+            :error="fetchError"
+            @retry="emit('retry')"
+        />
         <template v-else>
             <DataTable
                 :value="missingTranslations?.data ?? []"
