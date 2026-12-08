@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import Panel from "openvue/panel";
@@ -26,6 +26,7 @@ import {
     NOTE_TYPE_LIST_ID,
     CONCEPT_TYPE_LIST_ID,
 } from "@/arches_lingo/constants.ts";
+import { useConceptSetStore } from "@/arches_lingo/stores/useConceptSetStore.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 
@@ -43,7 +44,6 @@ import type {
     AdvancedSearchOptions,
     AdvancedSearchQuery,
     AdvancedSearchResponse,
-    ConceptSetItem,
     ControlledListOption,
     SearchCondition,
     SearchGroup,
@@ -68,7 +68,8 @@ const searchOptions = ref<AdvancedSearchOptions>({
     concept_types: [],
 });
 
-const conceptSets = ref<ConceptSetItem[]>([]);
+const conceptSetStore = useConceptSetStore();
+const { conceptSets } = storeToRefs(conceptSetStore);
 
 const queryGroup = ref<SearchGroup>({
     id: generateConditionId(),
@@ -167,12 +168,36 @@ function buildQuery(): AdvancedSearchQuery {
     };
 }
 
+// "Remove from Set" acts on the active set, so the set stays active only while
+// the query is exactly that set's condition.
+function isQueryForConceptSet(
+    query: AdvancedSearchQuery,
+    conceptSetId: number,
+): boolean {
+    const [onlyCondition, ...otherConditions] = query.conditions;
+    return (
+        otherConditions.length === 0 &&
+        onlyCondition !== undefined &&
+        "facet" in onlyCondition &&
+        onlyCondition.facet === "concept_set" &&
+        !onlyCondition.negated &&
+        String(onlyCondition.value) === String(conceptSetId)
+    );
+}
+
 async function executeSearch(page: number = 1) {
     isSearching.value = true;
     currentPage.value = page;
 
+    const query = buildQuery();
+    if (
+        activeConceptSetId.value !== null &&
+        !isQueryForConceptSet(query, activeConceptSetId.value)
+    ) {
+        activeConceptSetId.value = null;
+    }
+
     try {
-        const query = buildQuery();
         searchResults.value = await executeAdvancedSearch(query, page, 25);
         // A copy: the query shares its conditions array with the form.
         executedQuery.value = JSON.parse(JSON.stringify(query));
@@ -241,11 +266,18 @@ function loadSavedSearch(query: AdvancedSearchQuery) {
     };
     searchResults.value = null;
     selectedConceptIds.value = new Set();
+    allResultsSelected.value = false;
+    activeConceptSetId.value = null;
 }
 
-function onSetsUpdated(sets: ConceptSetItem[]) {
-    conceptSets.value = sets;
-}
+watch(conceptSets, (sets) => {
+    const activeSetWasDeleted =
+        activeConceptSetId.value !== null &&
+        !sets.some((setItem) => setItem.id === activeConceptSetId.value);
+    if (activeSetWasDeleted) {
+        activeConceptSetId.value = null;
+    }
+});
 
 function loadConceptSet(conceptSetId: number) {
     allResultsSelected.value = false;
@@ -379,7 +411,6 @@ onMounted(loadSearchOptions);
                             :current-query-for-set="currentQueryForSet"
                             :total-results="searchResults?.total_results ?? 0"
                             @load-set="loadConceptSet"
-                            @sets-updated="onSetsUpdated"
                             @concepts-removed="onConceptsRemoved"
                         />
                     </Panel>
