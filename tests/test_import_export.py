@@ -12,7 +12,7 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core import management
-from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.core.files.uploadedfile import InMemoryUploadedFile, SimpleUploadedFile
 from django.core.management.base import CommandError
 from django.db import connection
 from django.http import HttpRequest
@@ -1173,6 +1173,40 @@ class ExportTests(TestCase):
         ).count()
         self.assertEqual(notifications_after, notifications_before + 1)
         self.assertEqual(LoadEvent.objects.latest("load_start_time").status, "failed")
+
+
+class ImportFileErrorTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        ImportTests.register_etl_module()
+        cls.moduleid = ETLModule.objects.get(slug="migrate-to-lingo").pk
+
+    def test_malformed_upload_returns_a_readable_bad_request(self):
+        load_event = LoadEvent.objects.create(
+            user_id=1, etl_module_id=self.moduleid, status="running"
+        )
+        self.client.login(username="admin", password="admin")
+        truncated_file = SimpleUploadedFile(
+            "truncated.xml", b'<?xml version="1.0"?><rdf:RDF><skos:Concept'
+        )
+
+        with self.assertLogs(
+            "arches_lingo.etl_modules.migrate_to_lingo", level="ERROR"
+        ):
+            response = self.client.post(
+                reverse("etl_manager"),
+                {
+                    "action": "write",
+                    "module": str(self.moduleid),
+                    "load_id": str(load_event.loadid),
+                    "file": truncated_file,
+                },
+            )
+
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("truncated.xml could not be read", response.json()["message"])
+        load_event.refresh_from_db()
+        self.assertEqual(load_event.status, "failed")
 
 
 class ExportViewTests(TestCase):
