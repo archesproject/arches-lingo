@@ -10,6 +10,7 @@ from arches.extensions.controlled_lists.management.commands.packages import (
 )
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.utils.skos import load_pinned_resource_ids
+from arches_lingo.utils.skos_reimport import normalize_overwrite_option
 
 
 class Command(PackagesCommand):
@@ -108,6 +109,11 @@ class Command(PackagesCommand):
         skip_indexing=False,
         bypass_staging=False,
     ):
+        try:
+            overwrite_option = normalize_overwrite_option(overwrite_options)
+        except ValueError as error:
+            raise CommandError(str(error))
+
         file_name = os.path.basename(source)
         with open(source, "rb") as source_file:
             file_data = source_file.read()
@@ -133,6 +139,7 @@ class Command(PackagesCommand):
             loadid=self.loadid,
             userid=models.User.objects.get(username="admin").pk,
             mode="cli",
+            overwrite_option=overwrite_option,
             import_identifiers=import_identifiers,
             namespace_template=namespace_template,
             pinned_resource_ids=pinned_resource_ids,
