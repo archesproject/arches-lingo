@@ -19,7 +19,7 @@ from arches.app.tasks import notify_completion
 
 @shared_task
 def export_lingo_resources_task(
-    loadid, userid, resourceid, filename=None, format="xml", language=None
+    loadid, userid, export_scope, filename=None, format="xml", language=None
 ):
     logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ def export_lingo_resources_task(
         # The worker has no request, so name and notify in the language the
         # user had selected when they started the export.
         with translation.override(language or settings.LANGUAGE_CODE):
-            exporter.run_export_task(resourceid, filename, format)
+            exporter.run_export_task(export_scope, filename, format)
         # _finalize_export (success) and handle_error (internal failure)
         # both call notify_completion directly
     except Exception as exception:

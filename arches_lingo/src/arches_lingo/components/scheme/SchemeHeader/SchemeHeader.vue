@@ -730,8 +730,7 @@ async function onReinstateConfirmed(cascade: boolean) {
     <ExportThesauri
         v-if="scheme && showExportDialog"
         :key="exportDialogKey"
-        :resource-id="scheme.resourceinstanceid"
-        :resource-name="label?.value"
+        :scope="{ scheme_id: scheme.resourceinstanceid }"
     />
     <Skeleton
         v-if="isLoading"

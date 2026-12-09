@@ -20,7 +20,7 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 from rdflib import Graph, URIRef
-from rdflib.namespace import DCTERMS
+from rdflib.namespace import DCTERMS, RDF, SKOS
 
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models.models import (
@@ -58,12 +58,17 @@ from arches_lingo.const import (
 )
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
+from arches_lingo.models import ConceptSet, ConceptSetMember
 from arches_lingo.tasks import export_lingo_resources_task
+from arches_lingo.utils.advanced_search import AdvancedSearchEvaluator
 from arches_lingo.utils.concept_lifecycle import PUBLISHED_STATE_ID
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSReader as LingoSKOSReader
 from arches_lingo.utils.skos import SKOSWriter, subject_uri_for
-from arches_lingo.utils.skos_serializer import build_triples_for_resource
+from arches_lingo.utils.skos_serializer import (
+    build_resource_uri_map,
+    build_triples_for_resource,
+)
 from arches_lingo.utils.skos_import_report import SkosImportReport
 from tests.tests import ViewTests
 
@@ -875,19 +880,31 @@ class ExportTests(TestCase):
 
     def _run_export(self, resourceid, format, export_option=None):
         """Helper that builds a request, runs the export, and returns the response."""
-        self.client.login(username="admin", password="admin")
+        parameters = {"resourceid": str(resourceid)}
+        if export_option:
+            parameters["export_option"] = export_option
+        return self._start_export(parameters, format)
+
+    def _start_export(self, scope_parameters, format):
         request = HttpRequest()
         request.method = "POST"
         request.user = User.objects.get(username="admin")
         request.POST["module"] = str(self.moduleid)
         request.POST["action"] = "start"
-        request.POST["resourceid"] = str(resourceid)
         request.POST["format"] = format
-        if export_option:
-            request.POST["export_option"] = export_option
+        for parameter_name, parameter_value in scope_parameters.items():
+            request.POST[parameter_name] = parameter_value
 
         exporter = LingoResourceExporter(request=request)
         return exporter.start(request=request)
+
+    def _create_concept_set(self, owner, concept_ids):
+        concept_set = ConceptSet.objects.create(user=owner, name="Pottery Set")
+        for concept_id in concept_ids:
+            ConceptSetMember.objects.create(
+                concept_set=concept_set, concept_id=concept_id
+            )
+        return concept_set
 
     def _assert_successful_export(self, response):
         """Assert that an export response is successful and a file was produced."""
@@ -1117,11 +1134,124 @@ class ExportTests(TestCase):
             export_lingo_resources_task(
                 str(load_event.loadid),
                 load_event.user_id,
-                str(self.test_scheme.pk),
+                {"resourceid": str(self.test_scheme.pk)},
                 format="ttl",
                 **task_kwargs,
             )
         self.assertEqual(languages_seen, ["es"])
+
+    def test_concept_set_exports_its_members_and_their_schemes_as_skos(self):
+        concept_set = self._create_concept_set(
+            User.objects.get(username="admin"), [self.test_concept.pk]
+        )
+
+        response = self._start_export({"concept_set_id": str(concept_set.pk)}, "ttl")
+
+        file_details = self._assert_successful_export(response)
+        self.assertTrue(file_details["name"].startswith("Pottery_Set_"))
+        with zipfile.ZipFile(self.file_path) as exported_zip:
+            exported_graph = Graph().parse(
+                data=exported_zip.read("Pottery_Set.ttl"), format="turtle"
+            )
+        uri_map = build_resource_uri_map([self.test_concept.pk, self.test_scheme.pk])
+        self.assertEqual(
+            list(exported_graph.subjects(RDF.type, SKOS.Concept)),
+            [subject_uri_for(self.test_concept.pk, uri_map)],
+        )
+        self.assertEqual(
+            list(exported_graph.subjects(RDF.type, SKOS.ConceptScheme)),
+            [subject_uri_for(self.test_scheme.pk, uri_map)],
+        )
+
+    @patch(
+        "arches_lingo.etl_modules.lingo_resource_exporter.JsonLdWriter.build_json",
+        return_value={"@context": "mock", "@graph": []},
+    )
+    def test_search_results_export_holds_only_the_matching_concepts(self, mock_build):
+        query = {"facet": "scheme", "value": str(self.test_scheme.pk)}
+        matching_concept_ids = {
+            str(concept_id) for concept_id in AdvancedSearchEvaluator().evaluate(query)
+        }
+
+        response = self._start_export({"query": json.dumps(query)}, "jsonld")
+
+        self._assert_successful_export(response)
+        exported_ids = {
+            call.kwargs["resourceinstanceids"][0] for call in mock_build.call_args_list
+        }
+        self.assertTrue(matching_concept_ids)
+        self.assertEqual(exported_ids, matching_concept_ids)
+
+    def test_export_scope_errors_fail_without_exporting(self):
+        someone_elses_set = self._create_concept_set(
+            User.objects.create_user(username="set_owner", password="x"),
+            [self.test_concept.pk],
+        )
+        admin_user = User.objects.get(username="admin")
+        empty_set = self._create_concept_set(admin_user, [])
+        own_set = self._create_concept_set(admin_user, [self.test_concept.pk])
+        invalid_exports = {
+            "someone else's set": (
+                {"concept_set_id": str(someone_elses_set.pk)},
+                "ttl",
+            ),
+            "empty set": ({"concept_set_id": str(empty_set.pk)}, "ttl"),
+            "empty query": (
+                {"query": json.dumps({"operator": "and", "conditions": []})},
+                "ttl",
+            ),
+            "unreadable query": ({"query": "not json"}, "ttl"),
+            "two scopes": (
+                {
+                    "resourceid": str(self.test_scheme.pk),
+                    "concept_set_id": str(empty_set.pk),
+                },
+                "ttl",
+            ),
+            "unsupported format": (
+                {"concept_set_id": str(own_set.pk)},
+                "unsupported_format",
+            ),
+        }
+        for description, (scope_parameters, format) in invalid_exports.items():
+            with (
+                self.subTest(description),
+                self.assertLogs(
+                    "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+                ),
+            ):
+                response = self._start_export(scope_parameters, format)
+                self.assertFalse(response["success"])
+
+    @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
+    @patch("arches_lingo.tasks.export_lingo_resources_task.apply_async")
+    @patch(
+        "arches_lingo.etl_modules.lingo_resource_exporter.task_management.check_if_celery_available",
+        return_value=True,
+    )
+    def test_large_concept_set_export_runs_in_the_background_while_the_set_exists(
+        self, mock_celery_available, mock_apply_async
+    ):
+        mock_apply_async.return_value.task_id = str(uuid.uuid4())
+        concept_set = self._create_concept_set(
+            User.objects.get(username="admin"), [self.test_concept.pk]
+        )
+        export_scope = {"concept_set_id": str(concept_set.pk)}
+
+        response = self._start_export(export_scope, "ttl")
+
+        self.assertEqual(response["status"], EXPORT_STATUS_QUEUED)
+        task_args = mock_apply_async.call_args.kwargs["args"]
+        self.assertEqual(task_args[2], export_scope)
+
+        concept_set.delete()
+        with self.assertLogs(
+            "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+        ):
+            export_lingo_resources_task(*task_args)
+        load_event = LoadEvent.objects.get(loadid=task_args[0])
+        self.assertEqual(load_event.status, "failed")
+        self.assertEqual(load_event.error_message, "That concept set was not found.")
 
     def test_concept_count_matches_the_exported_concepts(self):
         exporter = LingoResourceExporter()
