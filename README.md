@@ -31,15 +31,15 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
 
 1. If you don't already have an Arches project, you'll need to create one by following the instructions in the Arches [documentation](http://archesproject.org/documentation/).
 
-2. When your project is ready, add "arches.extensions.querysets", "arches.extensions.vue_components", "arches.extensions.controlled_lists" and "arches_lingo" to INSTALLED_APPS **below** the name of your project. (`pgtrigger`, which Lingo also needs, is already included in new Arches 8.2 projects.)
+2. When your project is ready, add "arches_lingo" to INSTALLED_APPS **below** the name of your project and **above** "arches.extensions.querysets", "arches.extensions.vue_components" and "arches.extensions.controlled_lists", which new Arches 8.2 projects already list. Lingo must come before the extensions because controlled lists has its own `packages` command, and Django uses the one from the app listed first, so `packages -o import_lingo_resources` only works with Lingo first. (`pgtrigger`, which Lingo also needs, is already included in new Arches 8.2 projects.)
     ```
     INSTALLED_APPS = (
         ...
         "my_project_name",
+        "arches_lingo",
         "arches.extensions.querysets",
         "arches.extensions.vue_components",
         "arches.extensions.controlled_lists",
-        "arches_lingo",
     )
     ```
 
@@ -94,6 +94,17 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
     urlpatterns = [
         path("", include("arches_lingo.urls")),
     ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    ```
+
+    When Lingo runs as its own project, a fallback route serves Lingo's not-found page, with HTTP 404, for any address nothing else matches. A host project that includes Lingo's urls doesn't get this route, because it would hide every route the host lists after Lingo's. Unknown addresses there get the project's usual 404 page; if you want Lingo's instead, add the same route at the very end of your own `urlpatterns`:
+    ```
+    from django.urls import re_path
+    from arches_lingo.utils.spa_fallback import SPA_FALLBACK_URL_NAME, build_spa_fallback_pattern
+    from arches_lingo.views.root import LingoNotFoundView
+
+    urlpatterns.append(
+        re_path(build_spa_fallback_pattern(), LingoNotFoundView.as_view(), name=SPA_FALLBACK_URL_NAME)
+    )
     ```
 
 6. Configure language support
@@ -156,16 +167,20 @@ Lingo's permissions come from three groups, which Lingo's migrations create:
 | Group | Can |
 |---|---|
 | Lingo Editor | Create and edit schemes and concepts, change lifecycle states, import, export, merge concepts and find matches |
-| Lingo Admin | Lock and unlock schemes, add match links to and merge into concepts in locked schemes, export, and delete any match run. Admins are usually also Lingo Editors. |
-| Lingo Exporter | Export schemes and concepts, without edit rights |
+| Lingo Admin | Lock and unlock schemes, add match links to and merge into concepts in locked schemes, import, export, see editors' names and email addresses in the edit log, and delete any match run. Admins are usually also Lingo Editors. |
+| Lingo Exporter | Export schemes, concepts, concept sets and search results, without edit rights |
 
-Signed-in users in none of these groups get a read-only view. Superusers have the rights of every group.
+Signed-in users in none of these groups get a read-only view, which includes Draft schemes and concepts. Superusers have the rights of every group.
+
+Importing and exporting from the Lingo interface need only these groups, not the core Arches groups. Migrating RDM thesauri with the Bulk Data Manager's "Migrate to Lingo" still needs the core Resource Editor and Resource Reviewer groups.
+
+Arches lets visitors register their own accounts while `ENABLE_USER_SIGNUP` is `True`, and the login page then links to Register. A self-registered account is a signed-in user, so it can read Draft content even while `LINGO_ALLOW_ANONYMOUS_ACCESS` is `False`. To keep unpublished vocabularies private, set `ENABLE_USER_SIGNUP = False` or point `USER_SIGNUP_GROUP` at a group with no Lingo rights and review new accounts.
 
 To let people browse Lingo without signing in, enable anonymous (read-only) access:
 ```
 LINGO_ALLOW_ANONYMOUS_ACCESS = True
 ```
-When disabled (the default), all users must log in to see any Lingo content. To also let anonymous users export, set `LINGO_ALLOW_ANONYMOUS_EXPORT = True`; it has no effect unless anonymous access is enabled.
+When disabled (the default), all users must log in to see any Lingo content. To also let anonymous users export, set `LINGO_ALLOW_ANONYMOUS_EXPORT = True`; it has no effect unless anonymous access is enabled. Every anonymous visitor is the same Arches "anonymous" user, so anonymous visitors see each other's export notifications and download links, and nothing limits how many exports they can start. Only enable it for data you are happy for anyone to download.
 
 ### Celery workers
 
@@ -177,10 +192,10 @@ Lingo uses a Celery worker for:
     LINGO_MATCH_TASK_QUEUE = "lingo_matching"
     ```
     and start a worker for that queue alongside your usual one, e.g. `celery -A <project> worker -Q lingo_matching`. Left unset, match searches use the default queue.
--   **Large imports and exports.** Smaller ones run inside the web request; larger ones run on a worker and are refused when none is running. Where the line falls is set by:
+-   **Large imports, exports and lifecycle changes.** Smaller ones run inside the web request; larger ones run on a worker and are refused when none is running. This covers exports of schemes, concepts, concept sets and search results, and publishing, retiring, reinstating, locking or unlocking a scheme. Where the line falls is set by:
     ```
     LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT = 1_000_000  # bytes of uploaded SKOS file; the default
-    LINGO_CELERY_CONCEPT_COUNT_THRESHOLD = 1000  # concepts migrated from the RDM or exported; the default
+    LINGO_CELERY_CONCEPT_COUNT_THRESHOLD = 1000  # concepts migrated from the RDM, exported, or in a scheme whose lifecycle state changes; the default
     ```
     An import runs at roughly 60 KB of SKOS (about 80 concepts) a second, so keep these within the time your web server allows a request to take.
 -   **Match link imports**, which run within the request and are limited to 500 links when no worker is running.
@@ -206,7 +221,7 @@ LINGO_RECONCILIATION_RATE_LIMIT = "120/m"  # requests per client address (s, m, 
 ### Reconciliation worksheets and match link import
 
 Editors can also match Lingo concepts to external authorities with OpenRefine. This needs no setting, and is separate from the reconciliation service above:
-- **Worksheet:** a scheme's Export dialog, a concept set and advanced search results each offer a reconciliation worksheet, a CSV with one row per non-retired concept (at most 10,000; `LINGO_RECONCILIATION_WORKSHEET_MAX_CONCEPTS`). A value that begins with `=`, `+`, `@`, a tab or a carriage return is written with a leading apostrophe so that a spreadsheet does not run it as a formula; remove the apostrophe in OpenRefine before reconciling that column.
+- **Worksheet:** the Export dialog of a scheme, a concept set or advanced search results offers a reconciliation worksheet to editors, a CSV with one row per non-retired concept (at most 10,000; `LINGO_RECONCILIATION_WORKSHEET_MAX_CONCEPTS`). A value that begins with `=`, `+`, `@`, a tab or a carriage return is written with a leading apostrophe so that a spreadsheet does not run it as a formula; remove the apostrophe in OpenRefine before reconciling that column.
 - **Import:** "Import Match Links" on a scheme or on the concept matching page takes the worksheet back once its `match_uri` column is filled in (and optionally `match_type`: `exactMatch`, `closeMatch` or `relatedMatch`). Any CSV with `concept_id` and `match_uri` columns works. The file is previewed first, and the import only adds links, to concepts the editor may edit.
 - **Workers:** with a Celery worker the import runs in the background and the editor is notified when it finishes. Without one it runs within the request and is limited to 500 links (`LINGO_MATCH_LINK_IMPORT_MAX_LINKS_WITHOUT_WORKER`).
 - **Records:** each upload is kept as a match link import, listed read-only in the Django admin with its file name, user, outcome counts and the edit log transaction that groups what it wrote. An upload that was previewed but never applied is discarded when the same user uploads again.
@@ -218,7 +233,7 @@ Editors can also match Lingo concepts to external authorities with OpenRefine. T
 | `LINGO_ALLOW_ANONYMOUS_ACCESS` | `False` | Let users browse Lingo read-only without signing in |
 | `LINGO_ALLOW_ANONYMOUS_EXPORT` | `False` | Let anonymous users export; needs `LINGO_ALLOW_ANONYMOUS_ACCESS` |
 | `LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT` | `1_000_000` | Size in bytes above which a SKOS import needs a Celery worker |
-| `LINGO_CELERY_CONCEPT_COUNT_THRESHOLD` | `1000` | Concept count above which an export or RDM migration needs a Celery worker |
+| `LINGO_CELERY_CONCEPT_COUNT_THRESHOLD` | `1000` | Concept count above which an export, an RDM migration or a scheme lifecycle change needs a Celery worker |
 | `LINGO_MATCH_TASK_QUEUE` | `None` | Celery queue for match searches; the default queue when unset |
 | `LINGO_MATCH_PARALLEL_WORKERS` | `8` | PostgreSQL parallel workers for similar-label matching |
 | `LINGO_MATCH_WORK_MEM` | `"64MB"` | PostgreSQL `work_mem` for similar-label matching |
@@ -316,12 +331,18 @@ Server messages work the same way, with `django.po` in place of `app.po`. Where 
 
 ## Loading Data
 
--   **SKOS files:** editors import RDF/XML (`.xml`, `.rdf`), Turtle (`.ttl`) or N-Triples (`.nt`) files with "Import Thesauri" on the Schemes page. Existing schemes and concepts are matched by their subject URI (`rdf:about`) and either overwritten or ignored. From the command line:
+-   **SKOS files:** Lingo Editors and Lingo Admins import RDF/XML (`.xml`, `.rdf`), Turtle (`.ttl`) or N-Triples (`.nt`) files with "Import Thesauri" on the Schemes page. A subject matches an existing scheme or concept through `owl:sameAs` (which Lingo's own export writes), the legacy id an earlier import recorded, or one of the resource's URIs. Matched resources are either overwritten or ignored:
+    - **Overwrite** replaces labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates; changed or removed values are replaced without them. It refuses the whole import if any matched resource is Published, Retired or Locked.
+    - **Ignore** skips matched resources and adds the rest.
+    - An import can be undone from the Bulk Data Manager, which restores the values an Overwrite replaced, except for loads run with `--bypass-staging`.
+    - To update resources imported through the interface before Lingo 1.2, which recorded no legacy id, export them from Lingo, edit the export and import it with Overwrite.
+
+    From the command line:
     ```
     python manage.py packages -o import_lingo_resources -s path/to/file.xml -ow overwrite
     ```
     Run `python manage.py packages --help` for the other import options.
--   **Getty AAT:** `python manage.py load_aat` downloads the Art & Architecture Thesaurus and loads it as a locked scheme. Run it with `--help` for options.
+-   **Getty AAT:** `python manage.py load_aat` downloads the Art & Architecture Thesaurus and loads it as a locked scheme [1]. Run it with `--help` for options.
 -   **Fixtures:** `dump_lingo_fixtures` and `load_lingo_fixtures` copy Lingo data, with the languages it uses, between installations.
 
 

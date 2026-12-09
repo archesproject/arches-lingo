@@ -17,7 +17,7 @@ import { INFO, SECONDARY } from "@/arches_lingo/constants.ts";
         <template #summary>
             {{
                 $gettext(
-                    "Labels name a concept or scheme. Add them in as many languages as you need, and give each concept a preferred label.",
+                    "Labels name a concept or scheme. Add them in as many languages as you need, and give each concept a preferred label. A new label starts in the interface language, as the preferred label unless there already is one in that language.",
                 )
             }}
         </template>

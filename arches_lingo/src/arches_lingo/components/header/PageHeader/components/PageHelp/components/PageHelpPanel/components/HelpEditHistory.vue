@@ -13,7 +13,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             <HelpListItem icon="pi-list">
                 {{
                     $gettext(
-                        "Select History in a scheme or concept header to see who changed what, and when.",
+                        "Select History in a scheme or concept header to see what changed, and when. Lingo Admins also see the name and email address of whoever made each change.",
                     )
                 }}
             </HelpListItem>

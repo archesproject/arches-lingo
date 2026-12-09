@@ -23,7 +23,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "Each condition searches one facet: Label, Note, Language, Concept Type, Hierarchical Relationship, Associated Relationship, Matched URI, Scheme, Top Concept, URI, Identifier, Lifecycle State, Concept Set, Source, Contributor or Related Image.",
+                        "Each condition searches one facet, grouped as Labels and notes, Classification and Grouping, Relationships, Provenance, and Scheme and lifecycle. Long lists of values can be filtered by typing.",
                     )
                 }}
             </HelpListItem>
@@ -53,7 +53,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "Select Show Saved Searches & Sets to open the side panel. Save Current keeps the query under Saved, and New Set creates a named concept set under Concept Sets.",
+                        "Select Show Saved Searches & Sets to open the side panel. Save Current keeps a query that has at least one condition under Saved, and New Set creates a named concept set under Concept Sets.",
                     )
                 }}
             </HelpListItem>
@@ -63,7 +63,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "Select results one by one or with Select All, then use Add to Set or Remove from Set. Each result shows its lifecycle state, and expanding a row shows its Identifier and Notes.",
+                        "Select results one by one or with Select All, then use Add to Set or Remove from Set. Choose New set… in the Add to Set dialog to create a set as you add to it. Each result shows its lifecycle state, and expanding a row shows its Identifier and Notes.",
                     )
                 }}
             </HelpListItem>
@@ -73,7 +73,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "Editors can select Download reconciliation worksheet to get the results as a worksheet for OpenRefine.",
+                        "Select Export to download the results in any export format. A concept set's member list has an Export button too.",
                     )
                 }}
             </HelpListItem>

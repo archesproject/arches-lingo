@@ -85,7 +85,7 @@ const IDENTIFIER_LINK_CODE_VALUES = {
         <HelpTip>
             {{
                 $gettext(
-                    "If you try to leave a page with unsaved edits, the Unsaved Changes dialog asks first. Choose Discard Changes to leave or Keep Editing to stay.",
+                    "If you try to leave a page with unsaved edits, the Unsaved Changes dialog asks first. Choose Discard Changes to leave or Keep Editing to stay. If part of a page can't be loaded, it shows a message with Retry.",
                 )
             }}
         </HelpTip>

@@ -28,7 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Add a not-found page for unknown concepts, schemes and paths [#821](https://github.com/archesproject/arches-lingo/pull/821)
 -   Add language records to dumped fixture archives, merged into the target's languages on load [#774](https://github.com/archesproject/arches-lingo/pull/774)
 -   Add database indexes for URI and scheme membership lookups [#804](https://github.com/archesproject/arches-lingo/pull/804)
--   Add current translation templates for the interface (`messages.pot`) and server messages (`django.pot`), with CI checks that keep them current, and document how a project adds a language and how to contribute a translation
+-   Add current translation templates for the interface (`messages.pot`) and server messages (`django.pot`), with CI checks that keep them current, and document how a project adds a language and how to contribute a translation [#838](https://github.com/archesproject/arches-lingo/pull/838) [#839](https://github.com/archesproject/arches-lingo/pull/839)
+-   Export concept sets and advanced search results in every format schemes export in [#856](https://github.com/archesproject/arches-lingo/pull/856)
+-   Let Lingo Editors and Lingo Admins import from the Lingo interface without the core Resource Editor and Resource Reviewer groups [#849](https://github.com/archesproject/arches-lingo/pull/849)
+-   Restore the values an Overwrite import replaced when the import is undone [#852](https://github.com/archesproject/arches-lingo/pull/852)
+-   Pre-fill new label and note entries with the interface language and label type [#845](https://github.com/archesproject/arches-lingo/pull/845)
+-   Show failed fetches inline with Retry [#846](https://github.com/archesproject/arches-lingo/pull/846)
+-   Create a concept set from the Add to Set dialog, filter long facet value lists and group facet types in Advanced Search [#848](https://github.com/archesproject/arches-lingo/pull/848)
 
 ### Changed
 
@@ -45,7 +51,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Index concepts in a single pass after retiring or deleting a concept, rather than once per rehomed child [#801](https://github.com/archesproject/arches-lingo/pull/801)
 -   Improve dashboard label statistics performance [#796](https://github.com/archesproject/arches-lingo/pull/796)
 -   Match `%` and `_` in a search term literally rather than as wildcards [#809](https://github.com/archesproject/arches-lingo/pull/809)
--   Rewrite the in-app help for this release
+-   Rewrite the in-app help for this release [#836](https://github.com/archesproject/arches-lingo/pull/836)
+-   Match re-imported SKOS subjects through `owl:sameAs` and URIs, keep unchanged values and their provenance on Overwrite, and refuse to overwrite Published or Locked resources [#854](https://github.com/archesproject/arches-lingo/pull/854)
+-   Keep imports from changing the lifecycle state of existing schemes and concepts [#852](https://github.com/archesproject/arches-lingo/pull/852)
+-   Switch tile triggers off outside the import transaction, so Overwrite imports don't block other tile saves [#837](https://github.com/archesproject/arches-lingo/pull/837)
+-   Require unique scheme identifiers [#847](https://github.com/archesproject/arches-lingo/pull/847)
+-   Default new concepts to the concept type and count untyped concepts on the dashboard; migration 0025 removes empty node default values from the package graphs [#841](https://github.com/archesproject/arches-lingo/pull/841)
+-   Translate the whole page in place when the interface language changes [#842](https://github.com/archesproject/arches-lingo/pull/842)
+-   Keep the search index and edit log in step with deletes, merges and lifecycle changes, and run lifecycle changes of large schemes on a Celery worker [#851](https://github.com/archesproject/arches-lingo/pull/851)
+-   Show editors' names and email addresses in the edit log only to Lingo Admins, apply anonymous-access rules to identifier and URI lookups, and speed up label search and descendant lookups [#853](https://github.com/archesproject/arches-lingo/pull/853)
+-   Serve unknown paths with Lingo's not-found page and HTTP 404, and show a retry page when an address can't be looked up [#850](https://github.com/archesproject/arches-lingo/pull/850)
+-   Update the Docker development scaffold [#826](https://github.com/archesproject/arches-lingo/pull/826)
 
 ### Fixed
 
@@ -58,6 +74,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Fix stale unsaved-changes state in editors [#786](https://github.com/archesproject/arches-lingo/pull/786)
 -   Fix the login button height in the header [#791](https://github.com/archesproject/arches-lingo/pull/791)
 -   Fix UI defects in editors' Escape and unsaved-changes handling, the tree filter, duplicate saves, failed saves and deletes, identifier URLs, the dashboard scheme filter and the concept counter [#821](https://github.com/archesproject/arches-lingo/pull/821)
+-   Fix SKOS export failing, or writing a Getty URI for `dcterms:identifier`, when the identifier type list has translated labels, and show readable import and export errors [#855](https://github.com/archesproject/arches-lingo/pull/855)
+-   Fix duplicate merges from a repeated submission, and Sources and Contributors without `RESOURCE_LIST_PAGE_SIZE` [#853](https://github.com/archesproject/arches-lingo/pull/853)
+-   Fix retiring a concept's children retiring children that still have another active parent [#851](https://github.com/archesproject/arches-lingo/pull/851)
+-   Fix saved searches, export downloads blocked as popups, merge history wording, match review paging and out-of-order search results [#850](https://github.com/archesproject/arches-lingo/pull/850)
+-   Fix the concept header's scheme name when a concept is opened directly [#840](https://github.com/archesproject/arches-lingo/pull/840)
+-   Fix the loaded concept set's name and selection in Advanced Search [#843](https://github.com/archesproject/arches-lingo/pull/843)
+-   Fix the dashboard's type names showing in another language [#844](https://github.com/archesproject/arches-lingo/pull/844)
 
 ## [1.1.2] - Not released
 

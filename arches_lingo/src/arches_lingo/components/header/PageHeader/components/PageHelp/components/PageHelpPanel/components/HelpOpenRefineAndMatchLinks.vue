@@ -40,7 +40,7 @@ const MATCH_LINK_COLUMN_CODE_VALUES = {
             >
                 {{
                     $gettext(
-                        "Editors can download a worksheet of concepts to reconcile from the Export dialog, from Advanced Search results, or from a concept set's member list.",
+                        "Editors can download a worksheet of concepts to reconcile by choosing Reconciliation worksheet (OpenRefine) in the Export dialog of a scheme, a concept set or Advanced Search results.",
                     )
                 }}
             </HelpListItem>

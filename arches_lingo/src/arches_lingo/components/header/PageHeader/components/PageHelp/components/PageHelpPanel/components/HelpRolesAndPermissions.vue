@@ -23,7 +23,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "Can create and edit schemes and concepts, import thesauri, merge concepts and find matches.",
+                        "Can create and edit schemes and concepts, import thesauri, export, merge concepts and find matches.",
                     )
                 }}
             </HelpListItem>
@@ -33,7 +33,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "Can lock and unlock schemes, and can still add match links to concepts in a locked scheme.",
+                        "Can lock and unlock schemes, import thesauri, add match links to concepts in a locked scheme, and see who made each change in the edit history.",
                     )
                 }}
             </HelpListItem>

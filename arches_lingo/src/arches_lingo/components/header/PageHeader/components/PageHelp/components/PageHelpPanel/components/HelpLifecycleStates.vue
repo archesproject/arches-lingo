@@ -111,7 +111,7 @@ import {
             >
                 {{
                     $gettext(
-                        "Publishing gives draft concepts their identifiers and builds their URIs from the scheme's identifier, URI template and concept counter.",
+                        "Publishing gives draft concepts their identifiers and builds their URIs from the scheme's identifier, URI template and concept counter. Changing the state of a large scheme runs in the background.",
                     )
                 }}
             </HelpListItem>
@@ -141,7 +141,7 @@ import {
             >
                 {{
                     $gettext(
-                        "While the scheme is in Draft or Editing, Delete removes a draft concept for good, and Retire opens the Deprecate Concept dialog for a concept in Editing. Both ask whether to attach its children to its parent or to delete or deprecate them all.",
+                        "While the scheme is in Draft or Editing, Delete removes a draft concept for good, and Retire opens the Deprecate Concept dialog for a concept in Editing. Both ask whether to attach its children to its parent or to delete or deprecate them all. Deprecating children leaves alone any child that still has another active parent.",
                     )
                 }}
             </HelpListItem>

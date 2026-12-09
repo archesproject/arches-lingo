@@ -7,6 +7,7 @@ import HelpTip from "@/arches_lingo/components/header/PageHeader/components/Page
 
 const SKOS_TERM_CODE_VALUES = {
     aboutAttribute: "rdf:about",
+    sameAsProperty: "owl:sameAs",
     collectionClass: "skos:Collection",
     typeProperty: "dcterms:type",
 };
@@ -35,7 +36,7 @@ const SKOS_TERM_CODE_VALUES = {
                 <HelpInterpolatedText
                     :message="
                         $gettext(
-                            'Ignore skips schemes and concepts that already exist and adds the new ones. Overwrite finds existing ones by their %{aboutAttribute} URI and replaces their labels, notes, matches and relationships, keeping the concept type, images and anything else SKOS does not carry.',
+                            'Lingo finds schemes and concepts that already exist through %{sameAsProperty}, which its own exports include, or through their %{aboutAttribute} URI. Ignore skips them and adds only the new ones. Overwrite replaces their labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates, and images and anything else SKOS does not carry are kept.',
                         )
                     "
                     :code-values="SKOS_TERM_CODE_VALUES"
@@ -47,7 +48,7 @@ const SKOS_TERM_CODE_VALUES = {
             >
                 {{
                     $gettext(
-                        "Overwrite refuses resources that are Published, Retired or Locked. Resources imported through the interface before Lingo 1.2 cannot be matched.",
+                        "Overwrite refuses the whole file if any scheme or concept it matches is Published, Retired or Locked, so move the scheme back to Editing first. To update content imported before Lingo 1.2, export it from Lingo, edit the export and import that.",
                     )
                 }}
             </HelpListItem>
@@ -58,7 +59,7 @@ const SKOS_TERM_CODE_VALUES = {
                 <HelpInterpolatedText
                     :message="
                         $gettext(
-                            'Imports run in the background and report through Notifications. The completion notice lists anything that could not be imported, such as %{collectionClass} resources, concepts that are not in any scheme, or unsupported properties.',
+                            'Imports run in the background and report through Notifications. The completion notice lists anything that could not be imported, such as %{collectionClass} resources, concepts that are not in any scheme, unknown concept types or unsupported properties. An import can be undone from the Bulk Data Manager, which also restores what an Overwrite replaced.',
                         )
                     "
                     :code-values="SKOS_TERM_CODE_VALUES"
@@ -70,7 +71,7 @@ const SKOS_TERM_CODE_VALUES = {
             >
                 {{
                     $gettext(
-                        "Select Export in the scheme header or concept toolbar, or the export button on a tree row. Exporting needs export permission, which anonymous visitors have only if the site allows it.",
+                        "Select Export in the scheme header or concept toolbar, on a tree row, on a concept set's member list, or above Advanced Search results. Exporting needs export permission, which anonymous visitors have only if the site allows it.",
                     )
                 }}
             </HelpListItem>
@@ -80,7 +81,7 @@ const SKOS_TERM_CODE_VALUES = {
             >
                 {{
                     $gettext(
-                        "Choose an Export Format (SKOS/XML, Turtle, N-Triples, RDF/XML, CSV or JSON-LD) and, if you like, a file name. Editors can also choose Reconciliation worksheet (OpenRefine).",
+                        "Choose an Export Format (SKOS/XML, Turtle, N-Triples, RDF/XML, CSV or JSON-LD) and, if you like, a file name. Editors exporting a scheme, a concept set or search results can also choose Reconciliation worksheet (OpenRefine).",
                     )
                 }}
             </HelpListItem>
@@ -90,7 +91,7 @@ const SKOS_TERM_CODE_VALUES = {
             >
                 {{
                     $gettext(
-                        "A large thesaurus is exported in the background, and a download link appears in the Notifications panel when it is ready.",
+                        "A large export runs in the background, and a download link appears in the Notifications panel when it is ready. A SKOS export of a concept set or search results also includes the schemes its concepts belong to.",
                     )
                 }}
             </HelpListItem>

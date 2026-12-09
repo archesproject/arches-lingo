@@ -26,7 +26,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "When more than one language is available, the language selector in the header changes the language Lingo is shown in.",
+                        "When more than one language is available, the language selector in the header changes the language Lingo is shown in. The page switches in place, and asks first if you have unsaved edits.",
                     )
                 }}
             </HelpListItem>
