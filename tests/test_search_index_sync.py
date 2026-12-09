@@ -1,6 +1,9 @@
+import json
+from http import HTTPStatus
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.test import override_settings
 from django.urls import reverse
 
 from arches.app.models.models import (
@@ -22,6 +25,7 @@ from arches_lingo.const import (
 from arches_lingo.functions.update_concept_lifecycle_states_for_scheme import (
     UpdateConceptLifecycleStatesForScheme,
 )
+from arches_lingo.tasks import reindex_scheme_after_lifecycle_change_task
 from arches_lingo.utils.concept_lifecycle import (
     DRAFT_STATE_ID,
     EDITING_STATE_ID,
@@ -120,9 +124,7 @@ class SearchIndexSyncTests(SchemeWithConceptsTestCase):
         )
         self.assertEqual(self.logged_resource_ids("delete"), {absorbed_id})
 
-    def test_publishing_a_scheme_reindexes_its_concepts_and_logs_each_change(self):
-        self.index(self.concepts)
-
+    def publish_scheme_concepts(self):
         with self.captureOnCommitCallbacks(execute=True):
             UpdateConceptLifecycleStatesForScheme().on_update_lifecycle_state(
                 self.scheme,
@@ -136,13 +138,21 @@ class SearchIndexSyncTests(SchemeWithConceptsTestCase):
                 context=None,
             )
 
-        for concept in self.concepts:
+    def assert_indexed_as_published(self, concepts):
+        for concept in concepts:
             self.assertEqual(
                 self.indexed_document(concept)["_source"][
                     "resource_instance_lifecycle_state_id"
                 ],
                 str(PUBLISHED_STATE_ID),
             )
+
+    def test_publishing_a_scheme_reindexes_its_concepts_and_logs_each_change(self):
+        self.index(self.concepts)
+
+        self.publish_scheme_concepts()
+
+        self.assert_indexed_as_published(self.concepts)
         self.assertEqual(
             self.logged_resource_ids(LIFECYCLE_STATE_CHANGE),
             self.concept_ids(self.concepts),
@@ -199,4 +209,59 @@ class SearchIndexSyncTests(SchemeWithConceptsTestCase):
         self.assertEqual(
             mock_update_search_index.call_args.kwargs["changed_resource_ids"],
             self.concept_ids(retired_concepts),
+        )
+
+    @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
+    @patch(
+        "arches_lingo.functions.update_concept_lifecycle_states_for_scheme"
+        ".task_management.check_if_celery_available",
+        return_value=True,
+    )
+    @patch.object(reindex_scheme_after_lifecycle_change_task, "apply_async")
+    def test_large_scheme_is_reindexed_by_a_worker_given_only_the_scheme(
+        self, mock_apply_async, mock_check_if_celery_available
+    ):
+        self.index(self.concepts)
+
+        self.publish_scheme_concepts()
+
+        task_arguments = mock_apply_async.call_args.kwargs["args"]
+        self.assertEqual(task_arguments, [str(self.scheme.pk), str(PUBLISHED_STATE_ID)])
+        reindex_scheme_after_lifecycle_change_task.apply(args=task_arguments)
+        self.assert_indexed_as_published(self.concepts)
+
+    @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
+    @patch(
+        "arches_lingo.utils.scheme_lifecycle_cascade"
+        ".task_management.check_if_celery_available",
+        return_value=False,
+    )
+    def test_large_scheme_lifecycle_change_without_a_worker_is_refused(
+        self, mock_check_if_celery_available
+    ):
+        core_response = self.client.post(
+            reverse(
+                "api_resource_instance_lifecycle_state",
+                kwargs={"resourceid": self.scheme.pk},
+            ),
+            json.dumps(str(PUBLISHED_STATE_ID)),
+            content_type="application/json",
+        )
+        lock_response = self.client.post(
+            reverse("api-scheme-lock", kwargs={"pk": self.scheme.pk})
+        )
+
+        self.assertEqual(core_response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("Celery", json.loads(core_response.content)["title"])
+        self.assertEqual(lock_response.status_code, HTTPStatus.SERVICE_UNAVAILABLE)
+        self.assertEqual(
+            set(
+                ResourceInstance.objects.filter(
+                    pk__in=[self.scheme.pk, *self.concept_ids(self.concepts)]
+                ).values_list("resource_instance_lifecycle_state_id", flat=True)
+            ),
+            {DRAFT_STATE_ID},
+        )
+        self.assertFalse(
+            EditLog.objects.filter(edittype=LIFECYCLE_STATE_CHANGE).exists()
         )

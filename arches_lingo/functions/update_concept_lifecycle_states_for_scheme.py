@@ -14,6 +14,7 @@ from arches.app.models.models import (
     TileModel,
 )
 from arches.app.models.tile import Tile
+from arches.app.utils import task_management
 
 from arches.extensions.controlled_lists.models import ListItem
 from arches_lingo.const import (
@@ -30,8 +31,12 @@ from arches_lingo.models import ConceptIdentifierCounter, SchemeURITemplate
 from arches_lingo.utils.concept_identifier_allocator import (
     allocate_concept_identifier_number,
 )
+from arches_lingo.tasks import reindex_scheme_after_lifecycle_change_task
 from arches_lingo.utils.resource_edit_log import record_lifecycle_state_changes
-from arches_lingo.utils.search_index_sync import update_search_index_on_commit
+from arches_lingo.utils.scheme_lifecycle_cascade import (
+    is_too_large_for_a_request,
+    reindex_scheme_after_lifecycle_change,
+)
 
 
 IDENTIFIER_TYPE_LIST_ITEM_ID = uuid.UUID("d8ba08f9-b265-4288-9412-857c77fe2581")
@@ -48,6 +53,18 @@ ACTIVE_RESOURCE_INSTANCE_LIFECYCLE_STATE_ID = uuid.UUID(
 RETIRED_RESOURCE_INSTANCE_LIFECYCLE_STATE_ID = uuid.UUID(
     "9d2e1c0b-7a6b-4b3d-8c1a-0f2d9e6b0a7c"
 )
+
+
+def reindex_after_commit(scheme_id, new_state_id, cascaded_concept_count):
+    if (
+        is_too_large_for_a_request(cascaded_concept_count)
+        and task_management.check_if_celery_available()
+    ):
+        reindex_scheme_after_lifecycle_change_task.apply_async(
+            args=[str(scheme_id), str(new_state_id)]
+        )
+    else:
+        reindex_scheme_after_lifecycle_change(scheme_id, new_state_id)
 
 
 details = {
@@ -115,29 +132,21 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     related_non_retired_concepts_queryset=related_non_retired_concepts_queryset,
                 )
 
-            # Listed before the update, which takes retiring concepts out of
-            # the queryset.
-            affected_concept_ids = list(
-                related_non_retired_concepts_queryset.values_list(
-                    "resourceinstanceid", flat=True
-                )
-            )
             record_lifecycle_state_changes(
                 related_non_retired_concepts_queryset.values("pk"),
                 new_state.id,
                 user=getattr(request, "user", None),
                 transaction_id=uuid.uuid4(),
             )
-            related_non_retired_concepts_queryset.update(
+            cascaded_concept_count = related_non_retired_concepts_queryset.update(
                 resource_instance_lifecycle_state_id=new_state.id
             )
             # The identifier and URI tiles above are written without indexing,
             # so the reindex covers them as well as the new states.
-            update_search_index_on_commit(
-                changed_resource_ids=[
-                    scheme_resource_instance_id,
-                    *affected_concept_ids,
-                ]
+            transaction.on_commit(
+                lambda: reindex_after_commit(
+                    scheme_resource_instance_id, new_state.id, cascaded_concept_count
+                )
             )
 
     def _get_related_non_retired_concepts_for_scheme(

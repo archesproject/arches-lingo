@@ -1085,7 +1085,12 @@ export const updateResourceInstanceLifecycleState = async (
 
     const parsedResponseBody = await response.json();
     if (!response.ok) {
-        throw new Error(parsedResponseBody.message || response.statusText);
+        // Core's lifecycle endpoint puts a refusal's text in the title.
+        throw new Error(
+            parsedResponseBody.message ||
+                parsedResponseBody.title ||
+                response.statusText,
+        );
     }
     return parsedResponseBody;
 };

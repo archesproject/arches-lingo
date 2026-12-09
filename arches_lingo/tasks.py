@@ -11,6 +11,9 @@ from arches_lingo.utils.concept_matching import MatchScope, run_detection
 from arches_lingo.utils.openrefine_round_trip.match_link_import import (
     apply_match_link_import,
 )
+from arches_lingo.utils.scheme_lifecycle_cascade import (
+    reindex_scheme_after_lifecycle_change,
+)
 
 # Defined next to the code that dispatches it; imported so workers register it.
 from arches_lingo.utils.search_index_sync import update_search_index_task  # noqa: F401
@@ -151,3 +154,8 @@ def apply_match_link_import_task(match_link_import_id):
         return
 
     apply_match_link_import(match_link_import)
+
+
+@shared_task
+def reindex_scheme_after_lifecycle_change_task(scheme_id, new_state_id):
+    reindex_scheme_after_lifecycle_change(scheme_id, new_state_id)
