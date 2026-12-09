@@ -874,7 +874,6 @@ msgstr ""
 #: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:134
 #: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:95
 #: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:113
-#: arches_lingo/src/arches_lingo/composables/usePageTitle.spec.ts:35
 #: arches_lingo/src/arches_lingo/routes.ts:121
 #: arches_lingo/src/arches_lingo/routes.ts:76
 msgid "Concept"

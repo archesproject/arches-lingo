@@ -3,7 +3,7 @@ module.exports = {
   input: {
     path: "./arches_lingo/src", // only files in this directory are considered for extraction
     include: ["**/*.vue", "**/*.ts"], // glob patterns to select files for extraction
-    exclude: [], // glob patterns to exclude files from extraction
+    exclude: ["**/*.spec.ts"], // glob patterns to exclude files from extraction
     jsExtractorOpts: [ // custom extractor keyword. default empty.
       {
         keyword: "__", // only extractor default keyword such as $gettext,use keyword to custom
