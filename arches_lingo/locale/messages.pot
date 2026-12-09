@@ -487,7 +487,7 @@ msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel.vue:508
 #: arches_lingo/src/arches_lingo/components/sidenav/components/NavNavigation.vue:39
-#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:289
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:290
 #: arches_lingo/src/arches_lingo/pages/LandingPage.vue:53
 #: arches_lingo/src/arches_lingo/routes.ts:56
 msgid "Advanced Search"
@@ -733,7 +733,7 @@ msgstr ""
 #: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:145
 #: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:341
 #: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:27
-#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:212
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:218
 #: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:166
 #: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:283
 #: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeIdentifierField.vue:123
@@ -950,7 +950,7 @@ msgid "Concept sets"
 msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SchemeHierarchy/SchemeHierarchy.vue:87
-#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:363
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:364
 msgid "Concept Sets"
 msgstr ""
 
@@ -1370,10 +1370,6 @@ msgstr ""
 msgid "Django Admin"
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:35
-msgid "Do nothing if the Scheme or Concept already exists"
-msgstr ""
-
 #: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:136
 msgid "Do you want to remove this digital resource from concept images? (This does not delete the digital resource)"
 msgstr ""
@@ -1519,6 +1515,10 @@ msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:99
 msgid "Exact match"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:168
+msgid "Existing Schemes and Concepts are matched by their URI (rdf:about) in the file."
 msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:482
@@ -1820,7 +1820,7 @@ msgstr ""
 msgid "Hidden"
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:290
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:291
 msgid "Hide Saved Searches & Sets"
 msgstr ""
 
@@ -1867,10 +1867,6 @@ msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionEditor.vue:126
 msgid "Identify this concept's parent(s)."
-msgstr ""
-
-#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:41
-msgid "If a Scheme or Concept already exists, replace it with the new one"
 msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:33
@@ -2687,7 +2683,7 @@ msgstr ""
 msgid "OR"
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:39
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:40
 msgid "Overwrite"
 msgstr ""
 
@@ -2895,6 +2891,10 @@ msgstr ""
 msgid "Repeated in this file"
 msgstr ""
 
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:42
+msgid "Replace the labels, notes, matches and relationships of Schemes and Concepts that already exist"
+msgstr ""
+
 #: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel.vue:810
 msgid "Report issues or contribute on "
 msgstr ""
@@ -2908,7 +2908,7 @@ msgstr ""
 msgid "Resize the Explore panel"
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:301
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:302
 msgid "Resize the Saved Searches & Sets panel"
 msgstr ""
 
@@ -2948,7 +2948,7 @@ msgstr ""
 msgid "Result %{position} of %{total}"
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:326
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:327
 msgid "Results"
 msgstr ""
 
@@ -3046,7 +3046,7 @@ msgstr ""
 msgid "Save URL template"
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:352
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:353
 msgid "Saved"
 msgstr ""
 
@@ -3338,7 +3338,7 @@ msgstr ""
 msgid "Show pairs"
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:291
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:292
 msgid "Show Saved Searches & Sets"
 msgstr ""
 
@@ -3373,6 +3373,10 @@ msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:115
 msgid "Similarity"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:35
+msgid "Skip Schemes and Concepts that already exist and add only new ones"
 msgstr ""
 
 #: arches_lingo/src/arches_lingo/ArchesLingo.vue:144
@@ -3860,7 +3864,7 @@ msgstr ""
 msgid "Update your display name, email address, and phone number."
 msgstr ""
 
-#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:219
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:225
 msgid "Upload File"
 msgstr ""
 
