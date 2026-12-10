@@ -112,6 +112,24 @@ const facetTypeGroups = computed<FacetTypeGroup[]>(() => [
     },
 ]);
 
+// openvue's Select doesn't tell screen readers which group an option is in,
+// so each facet type's accessible name includes its group.
+const facetTypeSelectPassThrough = computed(() => {
+    const groupLabelByFacetType = new Map(
+        facetTypeGroups.value.flatMap((group) =>
+            group.items.map((item) => [item.value, group.label]),
+        ),
+    );
+    return {
+        option: ({ context }: { context: { option: FacetTypeOption } }) => ({
+            "aria-label": $gettext("%{facetType} (%{group})", {
+                facetType: context.option.label,
+                group: groupLabelByFacetType.get(context.option.value) ?? "",
+            }),
+        }),
+    };
+});
+
 const imageAttributes = computed<{ label: string; value: ImageAttribute }[]>(
     () => [
         { label: $gettext("Has an image"), value: "has_image" },
@@ -663,6 +681,7 @@ function toggleCascade() {
             option-value="value"
             :placeholder="$gettext('Select facet')"
             :aria-label="getControlLabel($gettext('facet'))"
+            :pt="facetTypeSelectPassThrough"
             class="facet-type-dropdown"
             @update:model-value="updateFacet"
         >
