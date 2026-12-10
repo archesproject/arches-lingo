@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId, useTemplateRef, watch } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
@@ -41,11 +41,15 @@ const props = defineProps<{
 const emit = defineEmits<{
     (event: "page-change", page: number): void;
     (event: "toggle-select", id: string): void;
+    (event: "select-page"): void;
     (event: "select-all"): void;
     (event: "deselect-all"): void;
 }>();
 
 const expandedRows = ref<Set<string>>(new Set());
+const selectionActionsDisabled = computed(
+    () => props.loading || !props.results?.total_results,
+);
 const resultsList = useTemplateRef<HTMLUListElement>("resultsList");
 const resultActionsHintId = useId();
 const {
@@ -155,17 +159,24 @@ function onPageChange(event: { page: number }) {
                     :scope="{ query: worksheetQuery }"
                 />
                 <Button
+                    :label="$gettext('Select Page')"
+                    size="small"
+                    text
+                    :disabled="selectionActionsDisabled"
+                    @click="$emit('select-page')"
+                />
+                <Button
                     :label="$gettext('Select All')"
                     size="small"
                     text
-                    :disabled="loading"
+                    :disabled="selectionActionsDisabled"
                     @click="$emit('select-all')"
                 />
                 <Button
                     :label="$gettext('Deselect All')"
                     size="small"
                     text
-                    :disabled="loading"
+                    :disabled="selectionActionsDisabled"
                     @click="$emit('deselect-all')"
                 />
             </div>

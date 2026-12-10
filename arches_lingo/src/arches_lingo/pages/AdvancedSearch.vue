@@ -290,6 +290,20 @@ function toggleSelectConcept(id: string) {
     selectedConceptIds.value = newSet;
 }
 
+// In all-results mode, narrows the selection to this page.
+function selectPage() {
+    const pageConceptIds = currentPageConceptIds();
+    if (allResultsSelected.value) {
+        allResultsSelected.value = false;
+        selectedConceptIds.value = pageConceptIds;
+        return;
+    }
+    selectedConceptIds.value = new Set([
+        ...selectedConceptIds.value,
+        ...pageConceptIds,
+    ]);
+}
+
 function selectAll() {
     if (!searchResults.value?.total_results) return;
     allResultsSelected.value = true;
@@ -425,6 +439,7 @@ onMounted(loadSearchOptions);
                             :worksheet-query="worksheetQuery"
                             @page-change="changePage($event)"
                             @toggle-select="toggleSelectConcept"
+                            @select-page="selectPage"
                             @select-all="selectAll"
                             @deselect-all="deselectAll"
                         />
