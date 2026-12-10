@@ -239,28 +239,15 @@ describe("AdvancedSearch active concept set", () => {
         wrapper.unmount();
     });
 
-    it("clears the set when a page of the previous query lands during its load", async () => {
-        const SET_B_ID = 2;
-        useConceptSetStore().conceptSets = [
-            conceptSetItem(SET_A_ID, "Set A"),
-            conceptSetItem(SET_B_ID, "Set B"),
-        ];
+    it("offers no set to remove from while that set's search is loading", async () => {
         const wrapper = mountPage();
-        await loadSetA(wrapper);
-        let resolveSetB: (value: unknown) => void = () => {};
-        vi.mocked(executeAdvancedSearch)
-            .mockImplementationOnce(
-                () =>
-                    new Promise((resolve) => {
-                        resolveSetB = resolve;
-                    }) as ReturnType<typeof executeAdvancedSearch>,
-            )
-            .mockResolvedValueOnce(searchResultsOf(["member-of-a"]));
+        await runQuery(wrapper, groupOf([labelCondition("stone")]));
+        vi.mocked(executeAdvancedSearch).mockImplementationOnce(
+            () => new Promise(() => {}),
+        );
 
-        wrapper.findComponent(ConceptSets).vm.$emit("load-set", SET_B_ID);
-        wrapper.findComponent(SearchResults).vm.$emit("page-change", 2);
-        await flushPromises();
-        resolveSetB(searchResultsOf(["member-of-b"]));
+        wrapper.findComponent(ConceptSets).vm.$emit("load-set", SET_A_ID);
+        wrapper.findComponent(SearchResults).vm.$emit("select-all");
         await flushPromises();
 
         expect(activeSetIdOf(wrapper)).toBeNull();
