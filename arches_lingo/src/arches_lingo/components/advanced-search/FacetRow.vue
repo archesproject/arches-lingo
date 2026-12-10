@@ -130,6 +130,18 @@ const facetTypeSelectPassThrough = computed(() => {
     };
 });
 
+function getFilterPassThrough(controlName: string) {
+    return {
+        pcFilter: {
+            root: {
+                "aria-label": $gettext("Filter %{control} options", {
+                    control: controlName,
+                }),
+            },
+        },
+    };
+}
+
 const imageAttributes = computed<{ label: string; value: ImageAttribute }[]>(
     () => [
         { label: $gettext("Has an image"), value: "has_image" },
@@ -824,6 +836,7 @@ function toggleCascade() {
             :placeholder="anyTypePlaceholder"
             show-clear
             :aria-label="getControlLabel($gettext('label type'))"
+            :pt="getFilterPassThrough($gettext('label type'))"
             class="facet-sub-dropdown"
             @update:model-value="
                 (val: string | undefined) =>
@@ -843,6 +856,7 @@ function toggleCascade() {
             :placeholder="anyTypePlaceholder"
             show-clear
             :aria-label="getControlLabel($gettext('note type'))"
+            :pt="getFilterPassThrough($gettext('note type'))"
             class="facet-sub-dropdown"
             @update:model-value="
                 (val: string | undefined) => updateField('note_type', val ?? '')
@@ -861,6 +875,7 @@ function toggleCascade() {
             :placeholder="anyLanguagePlaceholder"
             show-clear
             :aria-label="getControlLabel($gettext('language'))"
+            :pt="getFilterPassThrough($gettext('language'))"
             class="facet-sub-dropdown"
             @update:model-value="(val: string) => updateField('language', val)"
         />
@@ -876,6 +891,7 @@ function toggleCascade() {
             option-value="code"
             :placeholder="selectLanguagePlaceholder"
             :aria-label="getControlLabel($gettext('language'))"
+            :pt="getFilterPassThrough($gettext('language'))"
             class="facet-value-input"
             @update:model-value="(val: string) => updateField('value', val)"
         />
@@ -891,6 +907,7 @@ function toggleCascade() {
             option-value="id"
             :placeholder="selectSchemePlaceholder"
             :aria-label="getControlLabel($gettext('scheme'))"
+            :pt="getFilterPassThrough($gettext('scheme'))"
             class="facet-value-input"
             @update:model-value="(val: string) => updateField('value', val)"
         />
@@ -907,6 +924,7 @@ function toggleCascade() {
             :placeholder="anyScheme"
             :show-clear="true"
             :aria-label="getControlLabel($gettext('scheme'))"
+            :pt="getFilterPassThrough($gettext('scheme'))"
             class="facet-value-input"
             @update:model-value="
                 (val: string | undefined) => updateField('value', val ?? '')
@@ -924,6 +942,7 @@ function toggleCascade() {
             option-value="id"
             :placeholder="selectStatePlaceholder"
             :aria-label="getControlLabel($gettext('lifecycle state'))"
+            :pt="getFilterPassThrough($gettext('lifecycle state'))"
             class="facet-value-input"
             @update:model-value="(val: string) => updateField('value', val)"
         />
