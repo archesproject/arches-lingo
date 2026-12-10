@@ -201,7 +201,7 @@ async function submitPasswordChange() {
 
                     <FetchErrorMessage
                         v-else-if="profileFetchError"
-                        :summary="$gettext('Unable to fetch profile')"
+                        :subject="$gettext('profile')"
                         :error="profileFetchError"
                         @retry="fetchProfile"
                     />

@@ -211,7 +211,7 @@ watch(
         />
         <FetchErrorMessage
             v-else-if="fetchError"
-            :summary="$gettext('Unable to fetch lifecycle state')"
+            :subject="$gettext('lifecycle state')"
             :error="fetchError"
             @retry="refreshLifecycleState"
         />

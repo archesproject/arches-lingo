@@ -140,7 +140,7 @@ const hasCompletedInitialLoad = ref(false);
 interface TreeFetchFailure {
     // Identifies the fetch, so a later success of the same fetch clears it.
     fetchKey: string;
-    summary: string;
+    subject: string;
     error: unknown;
     retry: () => Promise<void>;
 }
@@ -906,7 +906,7 @@ async function revealConceptInTree(
     } catch (error) {
         showTreeFetchFailure(
             revealFetchKey,
-            $gettext("Unable to show this concept in the hierarchy"),
+            $gettext("the hierarchy of this concept"),
             error,
             retryRevealingConcept,
         );
@@ -931,7 +931,7 @@ async function revealConceptInTree(
         } catch (error) {
             showTreeFetchFailure(
                 revealFetchKey,
-                $gettext("Unable to show this concept in the hierarchy"),
+                $gettext("the hierarchy of this concept"),
                 error,
                 retryRevealingConcept,
             );
@@ -1157,7 +1157,7 @@ async function fetchChildConcepts(node: TreeNode): Promise<boolean> {
         showTreeFetchFailure(
             childrenFetchKey,
             $gettext(
-                "Unable to fetch narrower concepts of %{label}",
+                "narrower concepts of %{label}",
                 { label: node.label ?? "" },
                 true,
             ),
@@ -1174,11 +1174,11 @@ async function fetchChildConcepts(node: TreeNode): Promise<boolean> {
 
 function showTreeFetchFailure(
     fetchKey: string,
-    summary: string,
+    subject: string,
     error: unknown,
     retry: () => Promise<void>,
 ) {
-    treeFetchFailure.value = { fetchKey, summary, error, retry };
+    treeFetchFailure.value = { fetchKey, subject, error, retry };
 }
 
 function clearTreeFetchFailure(fetchKey: string) {
@@ -1237,14 +1237,14 @@ async function retryTreeFetchFailure() {
             <FetchErrorMessage
                 v-if="lifecycleStatesFetchError"
                 class="tree-fetch-error"
-                :summary="$gettext('Unable to fetch lifecycle states')"
+                :subject="$gettext('lifecycle states')"
                 :error="lifecycleStatesFetchError"
                 @retry="fetchTreeLifecycleStates"
             />
             <FetchErrorMessage
                 v-if="treeFetchFailure"
                 class="tree-fetch-error"
-                :summary="treeFetchFailure.summary"
+                :subject="treeFetchFailure.subject"
                 :error="treeFetchFailure.error"
                 @retry="retryTreeFetchFailure"
             />
@@ -1259,7 +1259,7 @@ async function retryTreeFetchFailure() {
         <FetchErrorMessage
             v-if="conceptsFetchError"
             class="concepts-fetch-error"
-            :summary="$gettext('Unable to fetch concepts')"
+            :subject="$gettext('concepts')"
             :error="conceptsFetchError"
             @retry="retryFetchingConcepts"
         />

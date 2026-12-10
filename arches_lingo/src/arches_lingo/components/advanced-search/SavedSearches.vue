@@ -187,7 +187,7 @@ watch(
 
         <FetchErrorMessage
             v-if="savedSearchesFetchError"
-            :summary="$gettext('Failed to fetch saved searches.')"
+            :subject="$gettext('saved searches')"
             :error="savedSearchesFetchError"
             @retry="loadSavedSearches"
         />

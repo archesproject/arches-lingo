@@ -305,7 +305,7 @@ onMounted(loadSearchOptions);
                 >
                     <FetchErrorMessage
                         v-if="searchOptionsError"
-                        :summary="$gettext('Failed to fetch search options.')"
+                        :subject="$gettext('search options')"
                         :error="searchOptionsError"
                         @retry="loadSearchOptions"
                     />
@@ -328,7 +328,7 @@ onMounted(loadSearchOptions);
                     >
                         <FetchErrorMessage
                             v-if="searchError && !isSearching"
-                            :summary="$gettext('Search failed.')"
+                            :subject="$gettext('search results')"
                             :error="searchError"
                             @retry="executeSearch(currentPage)"
                         />

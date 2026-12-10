@@ -99,7 +99,7 @@ function dismissAllNotifications() {
                 class="notification-row"
             >
                 <FetchErrorMessage
-                    :summary="$gettext('Notifications could not be fetched.')"
+                    :subject="$gettext('notifications')"
                     :error="fetchError"
                     @retry="emit('retry')"
                 />

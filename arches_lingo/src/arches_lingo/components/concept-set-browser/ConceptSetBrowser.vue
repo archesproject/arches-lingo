@@ -241,7 +241,7 @@ watch(
         <template v-else>
             <FetchErrorMessage
                 v-if="setDetailFetchError"
-                :summary="$gettext('Failed to fetch concept set.')"
+                :subject="$gettext('concept set')"
                 :error="setDetailFetchError"
                 @retry="retryFetchingSetDetail"
             />
@@ -257,7 +257,7 @@ watch(
                     #fetch-error
                 >
                     <FetchErrorMessage
-                        :summary="$gettext('Failed to fetch concept sets.')"
+                        :subject="$gettext('concept sets')"
                         :error="conceptSetsFetchError"
                         @retry="loadConceptSets"
                     />

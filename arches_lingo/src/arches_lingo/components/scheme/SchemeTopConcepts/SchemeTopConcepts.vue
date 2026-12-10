@@ -97,7 +97,7 @@ async function fetchTopConcepts() {
     />
     <FetchErrorMessage
         v-else-if="fetchError"
-        :summary="$gettext('Unable to fetch top concepts')"
+        :subject="$gettext('top concepts')"
         :error="fetchError"
         @retry="retryFetchingTopConcepts"
     />

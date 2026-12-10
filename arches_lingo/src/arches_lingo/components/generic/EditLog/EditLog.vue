@@ -276,7 +276,7 @@ async function acceptRevert() {
         />
         <FetchErrorMessage
             v-else-if="fetchError"
-            :summary="$gettext('Unable to fetch edit history')"
+            :subject="$gettext('edit history')"
             :error="fetchError"
             @retry="loadEditLog"
         />

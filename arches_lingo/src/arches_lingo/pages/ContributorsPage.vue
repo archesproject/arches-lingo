@@ -154,7 +154,7 @@ function onSave(savedTileData: {
             />
             <FetchErrorMessage
                 v-else-if="tileFetchError && !isCreatingNew"
-                :summary="$gettext('The name could not be fetched.')"
+                :subject="$gettext('name')"
                 :error="tileFetchError"
                 @retry="retrySelectResource"
             />

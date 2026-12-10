@@ -104,7 +104,7 @@ function getConceptScheme(concept: SearchResultItem): string {
 
         <FetchErrorMessage
             v-if="props.languagesFetchError"
-            :summary="$gettext('Languages could not be fetched.')"
+            :subject="$gettext('languages')"
             :error="props.languagesFetchError"
             @retry="emit('retryLanguages')"
         />
@@ -127,7 +127,7 @@ function getConceptScheme(concept: SearchResultItem): string {
         </div>
         <FetchErrorMessage
             v-else-if="fetchError"
-            :summary="$gettext('Missing translations could not be fetched.')"
+            :subject="$gettext('missing translations')"
             :error="fetchError"
             @retry="emit('retry')"
         />

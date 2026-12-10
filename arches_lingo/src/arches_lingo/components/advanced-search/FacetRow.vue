@@ -738,7 +738,7 @@ function toggleCascade() {
         </Select>
         <FetchErrorMessage
             v-if="conceptFetchError"
-            :summary="$gettext('Could not fetch concepts.')"
+            :subject="$gettext('concepts')"
             :error="conceptFetchError"
             @retry="retryConceptPage"
         />
@@ -884,7 +884,7 @@ function toggleCascade() {
 
         <FetchErrorMessage
             v-if="sourceFetchError"
-            :summary="$gettext('Could not fetch sources.')"
+            :subject="$gettext('sources')"
             :error="sourceFetchError"
             @retry="retrySources"
         />
@@ -913,7 +913,7 @@ function toggleCascade() {
 
         <FetchErrorMessage
             v-if="contributorFetchError"
-            :summary="$gettext('Could not fetch contributors.')"
+            :subject="$gettext('contributors')"
             :error="contributorFetchError"
             @retry="retryContributors"
         />

@@ -527,7 +527,7 @@ defineExpose({
                         <template #empty>
                             <FetchErrorMessage
                                 v-if="fetchError"
-                                :summary="$gettext('Unable to fetch resources')"
+                                :subject="$gettext('resources')"
                                 :error="fetchError"
                                 @retry="loadResources"
                             />

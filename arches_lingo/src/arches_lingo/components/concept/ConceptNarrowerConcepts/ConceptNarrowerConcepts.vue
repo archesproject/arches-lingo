@@ -102,7 +102,7 @@ function retryFetchingNarrowerConcepts() {
     />
     <FetchErrorMessage
         v-else-if="fetchError"
-        :summary="$gettext('Unable to fetch narrower concepts')"
+        :subject="$gettext('narrower concepts')"
         :error="fetchError"
         @retry="retryFetchingNarrowerConcepts"
     />
