@@ -9,6 +9,7 @@ import Checkbox from "openvue/checkbox";
 import Paginator from "openvue/paginator";
 
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
+import DisabledReasonButton from "@/arches_lingo/components/generic/DisabledReasonButton.vue";
 import ReconciliationWorksheetExportButton from "@/arches_lingo/components/generic/ReconciliationWorksheetExportButton.vue";
 
 import { useAnnouncer } from "@/arches_lingo/composables/useAnnouncer.ts";
@@ -47,9 +48,7 @@ const emit = defineEmits<{
 }>();
 
 const expandedRows = ref<Set<string>>(new Set());
-const selectionActionsDisabled = computed(
-    () => props.loading || !props.results?.total_results,
-);
+const hasResults = computed(() => Boolean(props.results?.total_results));
 const resultsList = useTemplateRef<HTMLUListElement>("resultsList");
 const resultActionsHintId = useId();
 const {
@@ -158,25 +157,31 @@ function onPageChange(event: { page: number }) {
                     v-if="worksheetQuery && results.total_results > 0"
                     :scope="{ query: worksheetQuery }"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Select Page')"
                     size="small"
                     text
-                    :disabled="selectionActionsDisabled"
+                    :disabled="loading"
+                    :is-disabled="!hasResults"
+                    :disabled-reason="$gettext('The search found no results.')"
                     @click="$emit('select-page')"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Select All')"
                     size="small"
                     text
-                    :disabled="selectionActionsDisabled"
+                    :disabled="loading"
+                    :is-disabled="!hasResults"
+                    :disabled-reason="$gettext('The search found no results.')"
                     @click="$emit('select-all')"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Deselect All')"
                     size="small"
                     text
-                    :disabled="selectionActionsDisabled"
+                    :disabled="loading"
+                    :is-disabled="!hasResults"
+                    :disabled-reason="$gettext('The search found no results.')"
                     @click="$emit('deselect-all')"
                 />
             </div>
