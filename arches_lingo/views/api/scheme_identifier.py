@@ -20,7 +20,9 @@ from arches_lingo.const import (
 from arches_lingo.mixins.permissions import LingoEditorMixin
 from arches_lingo.permissions import is_lingo_admin
 from arches_lingo.utils.identifier_resolution import (
-    is_scheme_identifier_used_by_another_scheme,
+    SchemeIdentifierConflict,
+    SchemeIdentifierError,
+    validated_scheme_identifier,
 )
 from arches_lingo.utils.scheme_lock import is_scheme_locked
 
@@ -37,22 +39,22 @@ class SchemeIdentifierView(LingoEditorMixin, APIBase):
             )
 
         request_json = JSONDeserializer().deserialize(request.body)
-        identifier = request_json.get("identifier", "")
 
-        if not identifier:
-            return JSONErrorResponse("identifier is required", status=400)
-
-        if is_scheme_identifier_used_by_another_scheme(
-            identifier, scheme_resource_instance_id
-        ):
+        try:
+            identifier = validated_scheme_identifier(
+                request_json.get("identifier"), scheme_resource_instance_id
+            )
+        except SchemeIdentifierConflict as error:
             return JSONErrorResponse(
                 title=_("Identifier is already in use."),
-                message=_(
-                    "Another scheme already uses the identifier %(identifier)s. "
-                    "Choose a different identifier."
-                )
-                % {"identifier": identifier},
+                message=str(error),
                 status=HTTPStatus.CONFLICT,
+            )
+        except SchemeIdentifierError as error:
+            return JSONErrorResponse(
+                title=_("Invalid identifier."),
+                message=str(error),
+                status=HTTPStatus.BAD_REQUEST,
             )
 
         resource_identifier, _identifier_was_created = (

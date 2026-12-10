@@ -30,6 +30,7 @@ from arches_lingo.models import ConceptIdentifierCounter, SchemeURITemplate
 from arches_lingo.utils.concept_identifier_allocator import (
     allocate_concept_identifier_number,
 )
+from arches_lingo.utils.identifier_resolution import validated_scheme_identifier
 
 
 IDENTIFIER_TYPE_LIST_ITEM_ID = uuid.UUID("d8ba08f9-b265-4288-9412-857c77fe2581")
@@ -203,6 +204,9 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     SCHEME_IDENTIFIER_CONTENT_NODE
                 )
             if scheme_identifier_value:
+                scheme_identifier_value = validated_scheme_identifier(
+                    scheme_identifier_value, scheme_resource_instance_id
+                )
                 ResourceIdentifier.objects.create(
                     resourceid_id=scheme_resource_instance_id,
                     identifier=scheme_identifier_value,

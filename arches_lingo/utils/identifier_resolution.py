@@ -1,3 +1,7 @@
+import re
+
+from django.utils.translation import gettext as _
+
 from arches.app.models.models import ResourceIdentifier, TileModel
 
 from arches_lingo.const import (
@@ -7,6 +11,16 @@ from arches_lingo.const import (
     IDENTIFIER_SOURCE,
 )
 
+SCHEME_IDENTIFIER_PATTERN = re.compile(r"^[-a-zA-Z0-9_]+$")  # matches Django's <slug:>
+
+
+class SchemeIdentifierError(ValueError):
+    pass
+
+
+class SchemeIdentifierConflict(SchemeIdentifierError):
+    pass
+
 
 def resolve_scheme_identifier(scheme_identifier):
     return (
@@ -15,25 +29,40 @@ def resolve_scheme_identifier(scheme_identifier):
             source=IDENTIFIER_SOURCE,
             resourceid__graph_id=SCHEMES_GRAPH_ID,
         )
+        .order_by("resourceid_id")
         .values_list("resourceid", flat=True)
         .first()
     )
 
 
-def is_scheme_identifier_used_by_another_scheme(
-    scheme_identifier, scheme_resource_instance_id
-):
-    """Scheme identifiers are resolved among all schemes, so one that another
-    scheme already has would make the scheme's URL ambiguous."""
-    return (
+def validated_scheme_identifier(raw_identifier, scheme_resource_instance_id):
+    """Returns the trimmed identifier, or raises SchemeIdentifierError. Scheme
+    identifiers are resolved among all schemes, so one that another scheme
+    already has, ignoring case, would make the scheme's URL ambiguous."""
+    scheme_identifier = (raw_identifier or "").strip()
+    if not scheme_identifier:
+        raise SchemeIdentifierError(_("An identifier is required."))
+    if not SCHEME_IDENTIFIER_PATTERN.fullmatch(scheme_identifier):
+        raise SchemeIdentifierError(
+            _("Use only letters, numbers, hyphens and underscores.")
+        )
+    if (
         ResourceIdentifier.objects.filter(
-            identifier=scheme_identifier,
+            identifier__iexact=scheme_identifier,
             source=IDENTIFIER_SOURCE,
             resourceid__graph_id=SCHEMES_GRAPH_ID,
         )
         .exclude(resourceid_id=scheme_resource_instance_id)
         .exists()
-    )
+    ):
+        raise SchemeIdentifierConflict(
+            _(
+                "Another scheme already uses the identifier %(identifier)s. "
+                "Please choose a different identifier."
+            )
+            % {"identifier": scheme_identifier}
+        )
+    return scheme_identifier
 
 
 def resolve_concept_identifier(scheme_identifier, concept_identifier):
