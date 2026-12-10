@@ -185,32 +185,50 @@ function isQueryForConceptSet(
     );
 }
 
-async function runSearch(query: AdvancedSearchQuery, page: number) {
-    isSearching.value = true;
-    currentPage.value = page;
-
-    try {
-        searchResults.value = await executeAdvancedSearch(query, page, 25);
-        // A copy: the query shares its conditions array with the form.
-        executedQuery.value = JSON.parse(JSON.stringify(query));
-        searchError.value = undefined;
-    } catch (error) {
-        searchError.value = error;
-        searchResults.value = null;
-        executedQuery.value = null;
-    } finally {
-        isSearching.value = false;
-    }
-}
-
-async function executeSearch() {
-    const query = buildQuery();
+function clearActiveSetUnlessQueryIsForIt(query: AdvancedSearchQuery) {
     if (
         activeConceptSetId.value !== null &&
         !isQueryForConceptSet(query, activeConceptSetId.value)
     ) {
         activeConceptSetId.value = null;
     }
+}
+
+let latestSearchRequestId = 0;
+
+// Only the latest search may set the results, and the active set is checked
+// again when they land: a page request sent while a set loads still carries
+// the previous query.
+async function runSearch(query: AdvancedSearchQuery, page: number) {
+    const searchRequestId = ++latestSearchRequestId;
+    isSearching.value = true;
+    currentPage.value = page;
+    // A copy: the query shares its conditions array with the form.
+    const queryCopy: AdvancedSearchQuery = JSON.parse(JSON.stringify(query));
+
+    try {
+        const results = await executeAdvancedSearch(queryCopy, page, 25);
+        if (searchRequestId !== latestSearchRequestId) return;
+        clearActiveSetUnlessQueryIsForIt(queryCopy);
+        searchResults.value = results;
+        executedQuery.value = queryCopy;
+        searchError.value = undefined;
+    } catch (error) {
+        if (searchRequestId !== latestSearchRequestId) return;
+        searchError.value = error;
+        searchResults.value = null;
+        // Kept so Retry can re-run the failed query on the same page.
+        executedQuery.value = queryCopy;
+    } finally {
+        if (searchRequestId === latestSearchRequestId) {
+            isSearching.value = false;
+        }
+    }
+}
+
+async function executeSearch() {
+    const query = buildQuery();
+    clearActiveSetUnlessQueryIsForIt(query);
     selectedConceptIds.value = new Set();
     allResultsSelected.value = false;
     await runSearch(query, 1);
@@ -386,7 +404,7 @@ onMounted(loadSearchOptions);
                             v-if="searchError && !isSearching"
                             :subject="$gettext('search results')"
                             :error="searchError"
-                            @retry="executeSearch(currentPage)"
+                            @retry="changePage(currentPage)"
                         />
                         <SearchResults
                             v-else
