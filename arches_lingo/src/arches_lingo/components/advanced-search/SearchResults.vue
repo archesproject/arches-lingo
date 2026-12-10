@@ -142,10 +142,12 @@ function onPageChange(event: { page: number }) {
                 }}
             </span>
             <span
-                v-if="allResultsSelected"
+                role="status"
                 class="all-results-status"
             >
-                {{ $gettext("All results selected") }}
+                <template v-if="allResultsSelected">
+                    {{ $gettext("All results selected") }}
+                </template>
             </span>
             <div class="results-actions">
                 <ReconciliationWorksheetExportButton
