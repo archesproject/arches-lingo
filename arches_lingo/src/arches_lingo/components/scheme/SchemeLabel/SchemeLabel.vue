@@ -43,6 +43,13 @@ const { isLoading, tileData, fetchError, shouldCreateNewTile, retryFetch } =
         {
             prepareBlankTile: async (blankTile) => {
                 await store.initialLoad;
+                if (store.error.value) {
+                    return withLabelDefaults(
+                        blankTile,
+                        props.graphSlug,
+                        undefined,
+                    );
+                }
                 const existingLabels = toExistingLabels(
                     store.resource.value?.aliased_data?.[
                         props.nodegroupAlias
