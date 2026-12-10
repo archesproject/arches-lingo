@@ -107,6 +107,18 @@ const currentQueryForSet = computed(() =>
     allResultsSelected.value ? executedQuery.value : null,
 );
 
+// Derived from the query that ran, so it can't drift from the results while a
+// set's search is still loading.
+const removableConceptSetId = computed(() => {
+    if (activeConceptSetId.value === null || executedQuery.value === null) {
+        return null;
+    }
+    if (!isQueryForConceptSet(executedQuery.value, activeConceptSetId.value)) {
+        return null;
+    }
+    return activeConceptSetId.value;
+});
+
 function flattenListItems(items: Labellable[]): ControlledListOption[] {
     const result: ControlledListOption[] = [];
     for (const item of items) {
@@ -196,9 +208,8 @@ function clearActiveSetUnlessQueryIsForIt(query: AdvancedSearchQuery) {
 
 let latestSearchRequestId = 0;
 
-// Only the latest search may set the results, and the active set is checked
-// again when they land: a page request sent while a set loads still carries
-// the previous query.
+// Only the latest search may set the results: an earlier one finishing last
+// would replace the newer one's.
 async function runSearch(query: AdvancedSearchQuery, page: number) {
     const searchRequestId = ++latestSearchRequestId;
     isSearching.value = true;
@@ -209,7 +220,6 @@ async function runSearch(query: AdvancedSearchQuery, page: number) {
     try {
         const results = await executeAdvancedSearch(queryCopy, page, 25);
         if (searchRequestId !== latestSearchRequestId) return;
-        clearActiveSetUnlessQueryIsForIt(queryCopy);
         searchResults.value = results;
         executedQuery.value = queryCopy;
         searchError.value = undefined;
@@ -449,7 +459,7 @@ onMounted(loadSearchOptions);
                         <ConceptSets
                             ref="conceptSetsRef"
                             :selected-concept-ids="selectedConceptIds"
-                            :active-concept-set-id="activeConceptSetId"
+                            :active-concept-set-id="removableConceptSetId"
                             :all-results-selected="allResultsSelected"
                             :current-query-for-set="currentQueryForSet"
                             :total-results="searchResults?.total_results ?? 0"

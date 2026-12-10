@@ -158,12 +158,14 @@ function onPageChange(event: { page: number }) {
                     :label="$gettext('Select All')"
                     size="small"
                     text
+                    :disabled="loading"
                     @click="$emit('select-all')"
                 />
                 <Button
                     :label="$gettext('Deselect All')"
                     size="small"
                     text
+                    :disabled="loading"
                     @click="$emit('deselect-all')"
                 />
             </div>
