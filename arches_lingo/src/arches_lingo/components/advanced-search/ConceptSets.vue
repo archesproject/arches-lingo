@@ -12,6 +12,7 @@ import Select from "openvue/select";
 
 import ConceptSetDetailsFields from "@/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue";
 import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
+import DisabledReasonButton from "@/arches_lingo/components/generic/DisabledReasonButton.vue";
 
 import { executeAdvancedSearch } from "@/arches_lingo/api.ts";
 import {
@@ -196,6 +197,13 @@ const canConfirmAddToSet = computed(() => {
     return true;
 });
 
+const addToSetDisabledReason = computed(() => {
+    if (isCreatingSetForAdd.value) {
+        return $gettext("Enter a name for the new set first.");
+    }
+    return $gettext("Choose a concept set first.");
+});
+
 function resetAddToSetDialog() {
     targetSetId.value = null;
     newSetNameForAdd.value = "";
@@ -324,22 +332,26 @@ watch(
         class="concept-sets"
     >
         <div class="section-actions">
-            <Button
+            <DisabledReasonButton
                 :label="$gettext('Add to Set')"
                 icon="pi pi-plus-circle"
                 size="small"
-                :disabled="
+                :is-disabled="
                     !props.allResultsSelected && selectedConceptIds.size === 0
                 "
+                :disabled-reason="$gettext('Select results to add first.')"
                 @click="showAddToSetDialog = true"
             />
-            <Button
+            <DisabledReasonButton
                 v-if="activeConceptSetId !== null"
                 :label="removeFromActiveSetLabel"
                 icon="pi pi-minus-circle"
                 size="small"
                 severity="danger"
-                :disabled="!allResultsSelected && selectedConceptIds.size === 0"
+                :is-disabled="
+                    !allResultsSelected && selectedConceptIds.size === 0
+                "
+                :disabled-reason="$gettext('Select results to remove first.')"
                 :loading="isLoading"
                 @click="
                     handleRemoveFromSet(activeConceptSetId!, selectedConceptIds)
@@ -447,11 +459,12 @@ watch(
                     text
                     @click="showCreateDialog = false"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Create')"
                     icon="pi pi-check"
                     :loading="isLoading"
-                    :disabled="!newSetName.trim()"
+                    :is-disabled="!newSetName.trim()"
+                    :disabled-reason="$gettext('Enter a name first.')"
                     @click="createNewSet"
                 />
             </template>
@@ -498,11 +511,12 @@ watch(
                     text
                     @click="showAddToSetDialog = false"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Add')"
                     icon="pi pi-plus"
                     :loading="isLoading"
-                    :disabled="!canConfirmAddToSet"
+                    :is-disabled="!canConfirmAddToSet"
+                    :disabled-reason="addToSetDisabledReason"
                     @click="handleAddToSet(selectedConceptIds)"
                 />
             </template>

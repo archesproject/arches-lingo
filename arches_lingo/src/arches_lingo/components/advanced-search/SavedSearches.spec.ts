@@ -52,7 +52,9 @@ describe("SavedSearches save button", () => {
     it("is disabled when the query has no criteria", () => {
         const wrapper = mountWithQuery({ operator: "and", conditions: [] });
 
-        expect(saveCurrentButton(wrapper)?.disabled).toBe(true);
+        expect(saveCurrentButton(wrapper)?.getAttribute("aria-disabled")).toBe(
+            "true",
+        );
         wrapper.unmount();
     });
 
@@ -62,7 +64,9 @@ describe("SavedSearches save button", () => {
             conditions: [{ id: "label", facet: "label", value: "Xylophone" }],
         });
 
-        expect(saveCurrentButton(wrapper)?.disabled).toBe(false);
+        expect(saveCurrentButton(wrapper)?.getAttribute("aria-disabled")).toBe(
+            "false",
+        );
         wrapper.unmount();
     });
 });

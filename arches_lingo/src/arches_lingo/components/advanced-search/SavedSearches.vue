@@ -11,6 +11,7 @@ import Dialog from "openvue/dialog";
 import InputText from "openvue/inputtext";
 
 import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
+import DisabledReasonButton from "@/arches_lingo/components/generic/DisabledReasonButton.vue";
 
 import {
     fetchSavedSearches,
@@ -177,12 +178,13 @@ watch(
         class="saved-searches"
     >
         <div class="section-actions">
-            <Button
+            <DisabledReasonButton
                 :label="$gettext('Save Current')"
                 icon="pi pi-save"
                 size="small"
                 class="save-current-button"
-                :disabled="!queryHasCriteria(currentQuery)"
+                :is-disabled="!queryHasCriteria(currentQuery)"
+                :disabled-reason="$gettext('Add a search condition first.')"
                 @click="showSaveDialog = true"
             />
         </div>
@@ -264,11 +266,12 @@ watch(
                     text
                     @click="showSaveDialog = false"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Save')"
                     icon="pi pi-check"
                     :loading="isLoading"
-                    :disabled="!newSearchName.trim()"
+                    :is-disabled="!newSearchName.trim()"
+                    :disabled-reason="$gettext('Enter a name first.')"
                     @click="saveCurrentSearch"
                 />
             </template>
