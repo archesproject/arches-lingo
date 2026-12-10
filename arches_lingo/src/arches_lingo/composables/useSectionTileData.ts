@@ -16,16 +16,21 @@ export interface SectionTileDataProps {
     tileId?: string;
 }
 
-interface SectionTileDataShape<TileData> {
-    initialTileData: TileData;
-    fromNodegroupValue: (nodegroupValue: unknown) => TileData;
-    fromBlankTile: (blankTile: unknown) => TileData;
+export interface SectionTileOptions<Tile> {
+    prepareBlankTile?: (blankTile: Tile) => Promise<Tile>;
 }
 
-function useSectionTileData<TileData>(
+interface SectionTileDataShape<TileData, Tile>
+    extends SectionTileOptions<Tile> {
+    initialTileData: TileData;
+    fromNodegroupValue: (nodegroupValue: unknown) => TileData;
+    fromBlankTile: (blankTile: Tile) => TileData;
+}
+
+function useSectionTileData<TileData, Tile>(
     props: SectionTileDataProps,
     onEditorLoaded: () => void,
-    shape: SectionTileDataShape<TileData>,
+    shape: SectionTileDataShape<TileData, Tile>,
 ) {
     const isLoading = ref(true);
     const tileData = ref(shape.initialTileData) as Ref<TileData>;
@@ -65,10 +70,13 @@ function useSectionTileData<TileData>(
         isLoading.value = true;
         fetchError.value = undefined;
         try {
-            const blankTile = await fetchTileData(
+            let blankTile = (await fetchTileData(
                 props.graphSlug,
                 props.nodegroupAlias,
-            );
+            )) as Tile;
+            if (shape.prepareBlankTile) {
+                blankTile = await shape.prepareBlankTile(blankTile);
+            }
             tileData.value = shape.fromBlankTile(blankTile);
         } catch (error) {
             fetchError.value = error as Error;
@@ -99,23 +107,27 @@ function useSectionTileData<TileData>(
 export function useSectionTileList<Tile>(
     props: SectionTileDataProps,
     onEditorLoaded: () => void,
+    options: SectionTileOptions<Tile> = {},
 ) {
-    return useSectionTileData<Tile[]>(props, onEditorLoaded, {
+    return useSectionTileData<Tile[], Tile>(props, onEditorLoaded, {
+        ...options,
         initialTileData: [],
         fromNodegroupValue: (nodegroupValue) =>
             (nodegroupValue ?? []) as Tile[],
-        fromBlankTile: (blankTile) => [blankTile as Tile],
+        fromBlankTile: (blankTile) => [blankTile],
     });
 }
 
 export function useSectionTile<Tile>(
     props: SectionTileDataProps,
     onEditorLoaded: () => void,
+    options: SectionTileOptions<Tile> = {},
 ) {
-    return useSectionTileData<Tile | undefined>(props, onEditorLoaded, {
+    return useSectionTileData<Tile | undefined, Tile>(props, onEditorLoaded, {
+        ...options,
         initialTileData: undefined,
         fromNodegroupValue: (nodegroupValue) =>
             nodegroupValue as Tile | undefined,
-        fromBlankTile: (blankTile) => blankTile as Tile,
+        fromBlankTile: (blankTile) => blankTile,
     });
 }
