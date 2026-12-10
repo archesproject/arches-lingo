@@ -241,6 +241,9 @@ describe("AdvancedSearch active concept set", () => {
 
     it("offers no set to remove from while that set's search is loading", async () => {
         const wrapper = mountPage();
+        vi.mocked(executeAdvancedSearch).mockResolvedValueOnce(
+            searchResultsOf(["stone-concept"]),
+        );
         await runQuery(wrapper, groupOf([labelCondition("stone")]));
         vi.mocked(executeAdvancedSearch).mockImplementationOnce(
             () => new Promise(() => {}),
@@ -275,6 +278,9 @@ describe("AdvancedSearch executed query and selection", () => {
 
     it("adds all results from the query that ran, not unsent edits", async () => {
         const wrapper = mountPage();
+        vi.mocked(executeAdvancedSearch).mockResolvedValueOnce(
+            searchResultsOf(["concept-1"]),
+        );
         await runQuery(wrapper, groupOf([labelCondition("Xylophone")]));
         await editQueryWithoutSearching(
             wrapper,

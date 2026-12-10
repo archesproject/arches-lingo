@@ -291,7 +291,7 @@ function toggleSelectConcept(id: string) {
 }
 
 function selectAll() {
-    if (!searchResults.value) return;
+    if (!searchResults.value?.total_results) return;
     allResultsSelected.value = true;
     const newSet = new Set(selectedConceptIds.value);
     for (const item of searchResults.value.data) {
