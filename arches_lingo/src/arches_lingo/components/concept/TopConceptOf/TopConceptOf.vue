@@ -36,7 +36,7 @@ const schemeLabel = ref<Label>();
 
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 const store = useResourceStore();
-let initialized = false;
+let loadedSchemeId: string | undefined;
 
 onMounted(() => {
     if (!props.resourceInstanceId) {
@@ -52,8 +52,7 @@ watch(
             isLoading.value = false;
             return;
         }
-        if (!resource || !props.resourceInstanceId || initialized) return;
-        initialized = true;
+        if (!resource || !props.resourceInstanceId) return;
         // Another section's Retry may have reloaded the shared resource.
         fetchError.value = undefined;
 
@@ -65,7 +64,7 @@ watch(
                 const resolvedSchemeId =
                     topConceptOfTile?.aliased_data?.top_concept_of?.details?.[0]
                         ?.resource_id;
-                if (resolvedSchemeId) {
+                if (resolvedSchemeId && resolvedSchemeId !== loadedSchemeId) {
                     schemeId.value = resolvedSchemeId;
                     const fetchedScheme =
                         await fetchSchemeResource(resolvedSchemeId);
@@ -75,6 +74,7 @@ watch(
                         selectedLanguage.value.code,
                         systemLanguage.value.code,
                     );
+                    loadedSchemeId = resolvedSchemeId;
                 }
             }
         } catch (error) {
@@ -89,7 +89,6 @@ watch(
 // Covers both a failed resource fetch and a failed scheme fetch: refetching the
 // resource re-runs the watch above, which fetches the scheme again.
 const retryFetch = useFetchRetry({ fetchError, isLoading }, () => {
-    initialized = false;
     store.refreshResource();
 });
 
