@@ -53,6 +53,7 @@ from arches_lingo.utils.aat.skos_conversion import (
     download_archive,
     read_archive_extraction_date,
 )
+from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 AAT_URI_PREFIX = "http://vocab.getty.edu/aat/"
 
@@ -243,9 +244,11 @@ def load_aat(
 
     log(f"[4/{step_count}] Importing {concept_count:,} concepts ...")
     # Removing the previous load and writing the new one share a transaction so
-    # a failed import leaves the vocabulary as it was rather than deleted.
+    # a failed import leaves the vocabulary as it was rather than deleted. The
+    # triggers are turned off before it, so the lock that takes on `tiles` is
+    # released at once rather than held until the whole import commits.
     previous_resource_ids = set()
-    with transaction.atomic():
+    with tile_triggers_disabled(), transaction.atomic():
         if existing_scheme_id:
             if not skip_indexing:
                 previous_resource_ids = list_scheme_partition_resource_ids(

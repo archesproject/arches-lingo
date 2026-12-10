@@ -6,6 +6,7 @@ tiles, and the `resource_x_resource` entries derived from them -- are this
 module's responsibility rather than core's.
 """
 
+import threading
 import uuid
 from pathlib import Path
 from unittest.mock import patch
@@ -33,7 +34,11 @@ from arches_lingo.utils.aat.direct_tile_load import (
     tiledata_for_copy,
 )
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, LOCKED_STATE_ID
-from arches_lingo.utils.tile_triggers import tile_triggers_disabled
+from arches_lingo.utils.tile_triggers import (
+    TILE_TRIGGER_LOCK_KEY,
+    TileTriggersBusyError,
+    tile_triggers_disabled,
+)
 
 from tests.tests import ViewTests
 
@@ -386,6 +391,14 @@ class TileTriggersDisabledTests(DirectWriteTestCase):
 
         self.assertEqual(self.get_tile_trigger_states(), {"O"})
 
+    def test_a_nested_block_leaves_the_triggers_to_the_outer_one(self):
+        with tile_triggers_disabled():
+            with tile_triggers_disabled():
+                pass
+            self.assertEqual(self.get_tile_trigger_states(), {"D"})
+
+        self.assertEqual(self.get_tile_trigger_states(), {"O"})
+
 
 class TileTriggersLockTests(TransactionTestCase):
     # Without this, the flush after this test recreates content types with new
@@ -407,6 +420,29 @@ class TileTriggersLockTests(TransactionTestCase):
                     """
                 )
                 self.assertEqual(cursor.fetchone()[0], 0)
+
+    def test_a_second_load_is_refused_while_another_holds_the_triggers(self):
+        lock_held = threading.Event()
+        release_lock = threading.Event()
+
+        def hold_lock_in_another_session():
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_lock(%s)", [TILE_TRIGGER_LOCK_KEY])
+                lock_held.set()
+                release_lock.wait()
+                cursor.execute("SELECT pg_advisory_unlock(%s)", [TILE_TRIGGER_LOCK_KEY])
+            connection.close()
+
+        other_load = threading.Thread(target=hold_lock_in_another_session)
+        other_load.start()
+        lock_held.wait()
+        try:
+            with self.assertRaises(TileTriggersBusyError):
+                with tile_triggers_disabled():
+                    pass
+        finally:
+            release_lock.set()
+            other_load.join()
 
 
 class MergeIntoTiledataTests(DirectWriteTestCase):
