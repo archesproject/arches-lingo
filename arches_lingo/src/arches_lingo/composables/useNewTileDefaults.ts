@@ -49,7 +49,7 @@ export interface LabelDefaultsInput {
     systemLanguageCode: string;
     languages: Language[];
     relationOptions: RelationOption[];
-    existingLabels: ExistingLabel[];
+    existingLabels: ExistingLabel[] | undefined;
 }
 
 function nodeValueOf(aliasedData: AliasedData, alias: string): unknown {
@@ -96,11 +96,16 @@ export function toExistingLabels(
 
 /**
  * prefLabel when the resource has none in this language, otherwise altLabel.
+ * Undefined when the existing labels are unknown (the resource failed to
+ * load), since an empty list would wrongly look like "no prefLabel yet".
  */
 export function chooseLabelTypeUri(
-    existingLabels: ExistingLabel[],
+    existingLabels: ExistingLabel[] | undefined,
     languageCode: string,
-): string {
+): string | undefined {
+    if (!existingLabels) {
+        return undefined;
+    }
     const hasPrefLabelInLanguage = existingLabels.some(
         (label) =>
             label.languageCode === languageCode &&
@@ -171,7 +176,8 @@ export function applyLabelDefaults<Tile extends AliasedTile>(
     };
 
     const typeUri = chooseLabelTypeUri(input.existingLabels, language.code);
-    const typeOption = findOptionByUri(input.relationOptions, typeUri);
+    const typeOption =
+        typeUri && findOptionByUri(input.relationOptions, typeUri);
     const typeValue = typeOption && buildLabelTypeNodeValue(typeOption);
     if (typeValue) {
         nodeData[LABEL_RELATION_NODE_ALIAS] =
@@ -223,7 +229,7 @@ export function useNewTileDefaults() {
     async function withLabelDefaults<Tile extends AliasedTile>(
         blankTile: Tile,
         graphSlug: string,
-        existingLabels: ExistingLabel[],
+        existingLabels: ExistingLabel[] | undefined,
     ): Promise<Tile> {
         try {
             const [languages, relationOptions] = await Promise.all([
