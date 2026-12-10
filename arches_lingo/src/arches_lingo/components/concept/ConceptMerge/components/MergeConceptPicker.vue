@@ -164,7 +164,7 @@ function discardPendingSearch() {
 
         <FetchErrorMessage
             v-if="fetchError"
-            :summary="$gettext('Could not search for concepts.')"
+            :subject="$gettext('concepts')"
             :error="fetchError"
             @retry="fetchCandidates"
         />

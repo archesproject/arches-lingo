@@ -191,9 +191,7 @@ watch(
             <div class="dashboard-filters">
                 <FetchErrorMessage
                     v-if="schemesError"
-                    :summary="
-                        $gettext('The scheme filter could not be fetched.')
-                    "
+                    :subject="$gettext('scheme filter')"
                     :error="schemesError"
                     @retry="loadSchemes"
                 />
@@ -248,7 +246,7 @@ watch(
 
         <FetchErrorMessage
             v-if="statsError && !isStatsLoading"
-            :summary="$gettext('Dashboard statistics could not be fetched.')"
+            :subject="$gettext('dashboard statistics')"
             :error="statsError"
             @retry="loadStats"
         />

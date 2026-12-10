@@ -149,7 +149,7 @@ provide("closeEditor", closeEditorAfterSave);
 provide("updateAfterComponentDeletion", updateAfterComponentDeletion);
 provide("refreshReportSection", refreshReportSection);
 provide("resourceInstanceLifecycleState", resourceInstanceLifecycleState);
-// The concept and scheme headers show this error inline, with Retry.
+// The concept header shows this error inline, with Retry.
 provide(
     "resourceInstanceLifecycleStateFetchError",
     resourceInstanceLifecycleStateFetchError,

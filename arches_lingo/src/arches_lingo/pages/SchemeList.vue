@@ -94,14 +94,14 @@ function fetchSchemes() {
         <FetchErrorMessage
             v-if="fetchError && !isLoading"
             class="fetch-error"
-            :summary="$gettext('Schemes could not be fetched.')"
+            :subject="$gettext('schemes')"
             :error="fetchError"
             @retry="fetchSchemes"
         />
         <FetchErrorMessage
             v-else-if="statementsFetchError && !isLoading"
             class="fetch-error"
-            :summary="$gettext('Scheme descriptions could not be fetched.')"
+            :subject="$gettext('scheme descriptions')"
             :error="statementsFetchError"
             @retry="fetchStatements"
         />

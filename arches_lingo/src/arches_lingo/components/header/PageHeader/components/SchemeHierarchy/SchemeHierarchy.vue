@@ -92,11 +92,7 @@ onMounted(fetchMenuLifecycleStates);
                 v-if="lifecycleStatesFetchError"
                 v-show="activeTabValue === HIERARCHIES_TAB"
                 class="lifecycle-states-fetch-error"
-                :summary="
-                    $gettext(
-                        'Unable to fetch lifecycle states for tree actions',
-                    )
-                "
+                :subject="$gettext('lifecycle states')"
                 :error="lifecycleStatesFetchError"
                 @retry="fetchMenuLifecycleStates"
             />

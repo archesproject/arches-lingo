@@ -76,9 +76,9 @@ const conceptIdentifierValue = ref<string>();
 const conceptTypeTile = ref();
 const isWidgetLoading = ref(false);
 const ancestorLabelsById = ref<Map<string, Label[]>>(new Map());
-// The concept resource (shared store), its identifier and its lifecycle state
-// (ComponentManager) fetch separately, so each keeps its error and Retry
-// re-runs only what failed.
+// The concept resource (shared store) and its identifier fetch separately, so
+// each keeps its error and Retry re-runs only what failed. A failed lifecycle
+// state (ComponentManager) keeps the rest of the header on screen.
 const resourceFetchError = ref<unknown>();
 const identifierFetchError = ref<unknown>();
 const lifecycleStateFetchError = inject<Ref<unknown> | undefined>(
@@ -90,10 +90,7 @@ const retryLifecycleStateFetch = inject<(() => Promise<void>) | undefined>(
     undefined,
 );
 const headerFetchError = computed(
-    () =>
-        resourceFetchError.value ??
-        identifierFetchError.value ??
-        lifecycleStateFetchError?.value,
+    () => resourceFetchError.value ?? identifierFetchError.value,
 );
 
 async function copyUriToClipboard(uri: string): Promise<void> {
@@ -134,9 +131,6 @@ function fetchIdentifier() {
 function retryFetch() {
     if (identifierFetchError.value) {
         fetchIdentifier();
-    }
-    if (lifecycleStateFetchError?.value) {
-        retryLifecycleStateFetch?.();
     }
     if (resourceFetchError.value) {
         resourceFetchError.value = undefined;
@@ -360,8 +354,9 @@ function extractConceptHeaderData(resource: ResourceInstanceResult) {
         </div>
         <FetchErrorMessage
             v-else-if="headerFetchError"
-            :summary="$gettext('Unable to fetch concept')"
+            :subject="$gettext('concept')"
             :error="headerFetchError"
+            is-page-level
             @retry="retryFetch"
         />
         <div
@@ -451,7 +446,13 @@ function extractConceptHeaderData(resource: ResourceInstanceResult) {
                                     resourceInstanceLifecycleState?.name
                                 "
                             />
-                            <span v-if="!resourceInstanceLifecycleState">
+                            <FetchErrorMessage
+                                v-if="lifecycleStateFetchError"
+                                :subject="$gettext('lifecycle state')"
+                                :error="lifecycleStateFetchError"
+                                @retry="retryLifecycleStateFetch"
+                            />
+                            <span v-else-if="!resourceInstanceLifecycleState">
                                 --
                             </span>
                         </span>

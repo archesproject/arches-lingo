@@ -68,7 +68,6 @@ import {
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 
-import type { Ref } from "vue";
 import type {
     DataComponentMode,
     LanguageLabelCount,
@@ -158,25 +157,18 @@ const showMoreLabel = computed(() =>
 );
 
 const isLoading = ref(true);
-// The scheme resource (shared store), the header's own metadata and the
-// lifecycle state (ComponentManager) fetch separately, so each keeps its error
-// and Retry re-runs only what failed.
+// The scheme resource (shared store) and the header's own metadata fetch
+// separately, so each keeps its error and Retry re-runs only what failed. A
+// failed lifecycle state keeps the rest of the header on screen.
 const resourceFetchError = ref<unknown>();
 const { fetchError: metadataFetchError, trackFetch: trackMetadataFetch } =
     useFetchState();
-const lifecycleStateFetchError = inject<Ref<unknown> | undefined>(
-    "resourceInstanceLifecycleStateFetchError",
-    undefined,
-);
-const retryLifecycleStateFetch = inject<(() => Promise<void>) | undefined>(
-    "retryResourceInstanceLifecycleStateFetch",
-    undefined,
-);
+const {
+    fetchError: lifecycleStateFetchError,
+    trackFetch: trackLifecycleStateFetch,
+} = useFetchState();
 const headerFetchError = computed(
-    () =>
-        resourceFetchError.value ??
-        metadataFetchError.value ??
-        lifecycleStateFetchError?.value,
+    () => resourceFetchError.value ?? metadataFetchError.value,
 );
 const showExportDialog = ref(false);
 const showMatchLinkImportDialog = ref(false);
@@ -345,6 +337,7 @@ onMounted(async () => {
     }
 
     // Resource data is fetched via the store watch above
+    fetchLifecycleState();
     await fetchSchemeMetadata();
 });
 
@@ -373,7 +366,6 @@ async function fetchSchemeMetadata() {
             fetchedConceptIdentifierCounter,
             fetchedSchemeURITemplate,
             fetchedSchemeAttribution,
-            fetchedLifecycleState,
         ] = await Promise.all([
             fetchResourceIdentifiers(resourceInstanceId),
             fetchConceptIdentifierCounter(resourceInstanceId).catch(
@@ -381,7 +373,6 @@ async function fetchSchemeMetadata() {
             ),
             fetchSchemeURITemplate(resourceInstanceId).catch(() => undefined),
             fetchSchemeAttribution(resourceInstanceId).catch(() => undefined),
-            fetchResourceInstanceLifecycleState(resourceInstanceId),
         ]);
 
         identifierValue.value = fetchedResourceIdentifiers?.[0]?.identifier;
@@ -390,18 +381,23 @@ async function fetchSchemeMetadata() {
         conceptIdentifierCounter.value = fetchedConceptIdentifierCounter;
         schemeURITemplate.value = fetchedSchemeURITemplate;
         schemeAttribution.value = fetchedSchemeAttribution;
+    });
+}
 
+async function fetchLifecycleState() {
+    const resourceInstanceId = props.resourceInstanceId;
+    if (!resourceInstanceId) return;
+    await trackLifecycleStateFetch(async () => {
         currentLifecycleState.value =
-            fetchedLifecycleState as ResourceInstanceLifecycleState;
+            (await fetchResourceInstanceLifecycleState(
+                resourceInstanceId,
+            )) as ResourceInstanceLifecycleState;
     });
 }
 
 function retryFetch() {
     if (metadataFetchError.value) {
         fetchSchemeMetadata();
-    }
-    if (lifecycleStateFetchError?.value) {
-        retryLifecycleStateFetch?.();
     }
     // Its own message sits inside the header, hidden while the header errors.
     if (labelCountsFetchError.value) {
@@ -781,8 +777,9 @@ async function onReinstateConfirmed(cascade: boolean) {
     />
     <FetchErrorMessage
         v-else-if="headerFetchError"
-        :summary="$gettext('Unable to fetch scheme')"
+        :subject="$gettext('scheme')"
         :error="headerFetchError"
+        is-page-level
         @retry="retryFetch"
     />
 
@@ -868,7 +865,9 @@ async function onReinstateConfirmed(cascade: boolean) {
                     />
 
                     <LifecycleButtons
-                        v-if="isEditor && !isLocked"
+                        v-if="
+                            isEditor && !isLocked && !lifecycleStateFetchError
+                        "
                         ref="lifecycleButtonsRef"
                         :resource-instance-id="props.resourceInstanceId"
                         @change="onLifecycleStateChange"
@@ -1021,9 +1020,7 @@ async function onReinstateConfirmed(cascade: boolean) {
                             />
                             <FetchErrorMessage
                                 v-else-if="labelCountsFetchError"
-                                :summary="
-                                    $gettext('Unable to fetch label languages')
-                                "
+                                :subject="$gettext('label languages')"
                                 :error="labelCountsFetchError"
                                 @retry="fetchLabelCounts"
                             />
@@ -1052,7 +1049,15 @@ async function onReinstateConfirmed(cascade: boolean) {
                                         currentLifecycleState?.name
                                     "
                                 />
-                                <span v-if="!currentLifecycleState">--</span>
+                                <FetchErrorMessage
+                                    v-if="lifecycleStateFetchError"
+                                    :subject="$gettext('lifecycle state')"
+                                    :error="lifecycleStateFetchError"
+                                    @retry="fetchLifecycleState"
+                                />
+                                <span v-else-if="!currentLifecycleState"
+                                    >--</span
+                                >
                             </span>
                         </div>
                         <div class="header-item">

@@ -372,7 +372,7 @@ function onMergeFlowAfterHide(): void {
 
                 <FetchErrorMessage
                     v-if="schemesFetchError"
-                    :summary="$gettext('Could not fetch schemes.')"
+                    :subject="$gettext('schemes')"
                     :error="schemesFetchError"
                     @retry="fetchSchemes"
                 />
@@ -408,7 +408,7 @@ function onMergeFlowAfterHide(): void {
                 <div class="results-header">
                     <FetchErrorMessage
                         v-if="runsFetchError"
-                        :summary="$gettext('Could not fetch previous runs.')"
+                        :subject="$gettext('previous runs')"
                         :error="runsFetchError"
                         @retry="retryFetchingRuns"
                     />
@@ -450,7 +450,7 @@ function onMergeFlowAfterHide(): void {
 
                 <FetchErrorMessage
                     v-if="candidateFetchError"
-                    :summary="$gettext('Could not fetch the candidate pairs.')"
+                    :subject="$gettext('candidate pairs')"
                     :error="candidateFetchError"
                     @retry="loadCandidates()"
                 />

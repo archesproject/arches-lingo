@@ -436,7 +436,7 @@ watch(orderMode, (newOrderMode, previousOrderMode) => {
         >
             <FetchErrorMessage
                 v-if="searchError && failedPageNumber === 1"
-                :summary="$gettext('Failed to fetch data.')"
+                :subject="$gettext('search results')"
                 :error="searchError"
                 @retry="retryFailedSearch"
             />
@@ -487,7 +487,7 @@ watch(orderMode, (newOrderMode, previousOrderMode) => {
 
             <FetchErrorMessage
                 v-if="searchError && failedPageNumber !== 1"
-                :summary="$gettext('Failed to fetch data.')"
+                :subject="$gettext('search results')"
                 :error="searchError"
                 @retry="retryFailedSearch"
             />

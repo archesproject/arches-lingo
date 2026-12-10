@@ -313,7 +313,7 @@ watch(
 
         <FetchErrorMessage
             v-if="conceptSetsFetchError"
-            :summary="$gettext('Failed to fetch concept sets.')"
+            :subject="$gettext('concept sets')"
             :error="conceptSetsFetchError"
             @retry="loadConceptSets"
         />
