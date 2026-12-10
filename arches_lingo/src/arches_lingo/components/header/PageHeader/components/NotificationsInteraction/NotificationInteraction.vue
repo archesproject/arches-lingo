@@ -65,7 +65,7 @@ async function loadNotifications(
     } catch (error) {
         // Polling retries on its own; the panel offers Retry meanwhile.
         fetchError.value = error;
-        return;
+        return false;
     } finally {
         isLoading.value = false;
     }
@@ -98,6 +98,7 @@ async function loadNotifications(
             new Date(first.created).getTime(),
     );
     pageDetails.value = parsed.paginator;
+    return true;
 }
 
 function loadAdditionalNotifications(event: VirtualScrollerLazyEvent) {
@@ -109,11 +110,16 @@ function loadAdditionalNotifications(event: VirtualScrollerLazyEvent) {
         if (pollInterval.value) {
             clearInterval(pollInterval.value);
         }
+        const requestedPageNumber = (currentPageNumber.value += 1);
         loadNotifications(
             resultsPerPage.value,
-            (currentPageNumber.value += 1),
+            requestedPageNumber,
             showUnreadOnly.value,
-        );
+        ).then((wasLoaded) => {
+            if (!wasLoaded && currentPageNumber.value === requestedPageNumber) {
+                currentPageNumber.value = requestedPageNumber - 1;
+            }
+        });
         startPolling();
     }
 }
