@@ -27,6 +27,7 @@ import type {
     Scheme,
     SchemeInstance,
     ThesaurusExportResponse,
+    ThesaurusExportScope,
     TileData,
     User,
     ConceptMergeHistoryEntry,
@@ -848,12 +849,20 @@ export const fetchDereferencedResource = async (
 };
 
 export const exportThesaurus = async (
-    resourceid: string,
+    scope: ThesaurusExportScope,
     format: string,
     fileName?: string,
 ): Promise<ThesaurusExportResponse> => {
     const formData = new FormData();
-    formData.append("resourceid", resourceid);
+    if ("scheme_id" in scope) {
+        formData.append("resourceid", scope.scheme_id);
+    } else if ("concept_id" in scope) {
+        formData.append("resourceid", scope.concept_id);
+    } else if ("concept_set_id" in scope) {
+        formData.append("concept_set_id", String(scope.concept_set_id));
+    } else {
+        formData.append("query", JSON.stringify(scope.query));
+    }
     formData.append("format", format);
     if (fileName) {
         formData.append("filename", fileName);

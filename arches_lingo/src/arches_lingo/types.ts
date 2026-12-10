@@ -478,6 +478,12 @@ export interface ExportedFile {
     url: string;
 }
 
+export type ThesaurusExportScope =
+    | { scheme_id: string }
+    | { concept_id: string }
+    | { concept_set_id: number }
+    | { query: AdvancedSearchQuery };
+
 export type ThesaurusExportResponse =
     | { status: "queued" }
     | { status: "complete"; file: ExportedFile };

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import Button from "openvue/button";
 
@@ -7,12 +7,19 @@ import ExportThesauri from "@/arches_lingo/components/scheme/SchemeHeader/compon
 import { NEW } from "@/arches_lingo/constants.ts";
 
 import type { TreeNode } from "openvue/treenode";
+import type { ThesaurusExportScope } from "@/arches_lingo/types.ts";
 
 const { node, exportLabel } = defineProps<{
     node: TreeNode;
     exportLabel: string;
     actionTabIndex: number;
 }>();
+
+const exportScope = computed<ThesaurusExportScope>(() =>
+    "top_concepts" in node.data
+        ? { scheme_id: node.data.id }
+        : { concept_id: node.data.id },
+);
 
 const showExportDialog = ref(false);
 const exportDialogKey = ref(0);
@@ -58,7 +65,6 @@ function openExportDialog() {
     <ExportThesauri
         v-if="showExportDialog"
         :key="exportDialogKey"
-        :resource-id="node.data.id"
-        :resource-name="node.label"
+        :scope="exportScope"
     />
 </template>

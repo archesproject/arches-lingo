@@ -34,6 +34,12 @@ from arches_lingo.utils.celery_thresholds import (
     get_celery_concept_count_threshold,
 )
 from arches_lingo.utils.concept_builder import ConceptBuilder
+from arches_lingo.utils.concept_matching import get_scheme_ids_for_concepts
+from arches_lingo.utils.concept_scope import (
+    ConceptScopeError,
+    get_search_query_concept_ids,
+    get_user_concept_set,
+)
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSWriter
 from arches_lingo.utils.skos_serializer import (
@@ -43,6 +49,10 @@ from arches_lingo.utils.skos_serializer import (
 )
 
 logger = logging.getLogger(__name__)
+
+EXPORT_SCOPE_KEYS = ("resourceid", "concept_set_id", "query")
+SKOS_FORMATS = {"xml": "pretty-xml", "nt": "nt", "ttl": "turtle"}
+CORE_ARCHES_FORMATS = ("rdf", "csv", "jsonld")
 
 details = {
     "etlmoduleid": "4302e334-33ed-4e85-99f2-fdac7c7c32fa",
@@ -76,18 +86,13 @@ class LingoResourceExporter:
             # Mints a loadid if one was not minted by frontend
             self.loadid = str(uuid.uuid4())
 
-        self.resourceid = (
-            request.POST.get("resourceid")
-            if request
-            else kwargs.get("resourceid", None)
-        )
-        filename = request.POST.get("filename") if request else None
-        format = request.POST.get("format", "xml") if request else "xml"
+        filename = request.POST.get("filename")
+        format = request.POST.get("format", "xml")
+        export_scope, scope_error = self._parse_export_scope(request.POST)
 
-        load_details = {
-            "operation": "Export Lingo Resources",
-            "scheme_resourceid": self.resourceid,
-        }
+        load_details = {"operation": "Export Lingo Resources", **(export_scope or {})}
+        if "resourceid" in load_details:
+            load_details["scheme_resourceid"] = load_details.pop("resourceid")
         load_event = LoadEvent.objects.create(
             loadid=self.loadid,
             user=self.user,
@@ -99,7 +104,13 @@ class LingoResourceExporter:
         )
         self.load_event = load_event
 
-        concept_count = self._count_concepts_for_export(self.resourceid)
+        if scope_error:
+            return self._handle_error(scope_error)
+
+        try:
+            concept_count = self._count_concepts_in_scope(export_scope)
+        except ConceptScopeError as error:
+            return self._handle_error(str(error))
         if concept_count is None:
             error = _(
                 "The selected resource could not be found and cannot be exported."
@@ -114,7 +125,7 @@ class LingoResourceExporter:
             from arches_lingo import tasks as lingo_tasks
 
             task = lingo_tasks.export_lingo_resources_task.apply_async(
-                args=[self.loadid, self.user.id, self.resourceid, filename, format],
+                args=[self.loadid, self.user.id, export_scope, filename, format],
                 kwargs={"language": get_language()},
             )
             with connection.cursor() as cursor:
@@ -129,7 +140,7 @@ class LingoResourceExporter:
             }
 
         try:
-            response = self.run_export_task(self.resourceid, filename, format)
+            response = self.run_export_task(export_scope, filename, format)
             return response
         except Exception:
             logger.exception("Unexpected error during export (loadid=%s)", self.loadid)
@@ -137,26 +148,103 @@ class LingoResourceExporter:
             self._handle_error(error)
             raise
 
-    def run_export_task(self, resourceid, filename=None, format="xml"):
-        if format in ["xml", "nt", "ttl"]:
+    @staticmethod
+    def _parse_export_scope(parameters):
+        """Return ``(export_scope, error)``. The scope names exactly one of a
+        scheme or concept (resourceid), a concept set, or a search query."""
+        export_scope = {
+            scope_key: parameters[scope_key]
+            for scope_key in EXPORT_SCOPE_KEYS
+            if parameters.get(scope_key) not in (None, "")
+        }
+        if len(export_scope) != 1:
+            return None, _(
+                "Choose one scheme, concept, concept set or search to export."
+            )
+        if "query" in export_scope:
+            try:
+                export_scope["query"] = json.loads(export_scope["query"])
+            except (TypeError, ValueError):
+                return None, _("The search query must be an object.")
+        return export_scope, None
+
+    def _count_concepts_in_scope(self, export_scope):
+        if "resourceid" in export_scope:
+            return self._count_concepts_for_export(export_scope["resourceid"])
+        return len(self._get_concept_ids_in_scope(export_scope))
+
+    def _get_concept_ids_in_scope(self, export_scope):
+        """Return the ids of the concepts in a concept set or search, and set
+        the export's name from the set or search."""
+        if "concept_set_id" in export_scope:
+            concept_set = get_user_concept_set(
+                export_scope["concept_set_id"], self.user
+            )
+            self.export_name = concept_set.name
+            candidate_ids = concept_set.members.values("concept_id")
+        else:
+            self.export_name = _("Search results")
+            candidate_ids = get_search_query_concept_ids(
+                export_scope["query"], self.user
+            )
+        return [
+            str(concept_id)
+            for concept_id in ResourceInstance.objects.filter(
+                pk__in=candidate_ids, graph_id=const.CONCEPTS_GRAPH_ID
+            )
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        ]
+
+    def run_export_task(self, export_scope, filename=None, format="xml"):
+        if "resourceid" in export_scope:
+            return self._run_resource_export(
+                export_scope["resourceid"], filename, format
+            )
+
+        try:
+            concept_ids = self._get_concept_ids_in_scope(export_scope)
+        except ConceptScopeError as error:
+            return self._handle_error(str(error))
+        if not concept_ids:
+            return self._handle_error(_("There are no concepts to export."))
+
+        if format in SKOS_FORMATS:
+            schemes, concepts = self.gather_concepts_for_export(concept_ids)
+            output_files = self._serialize_as_skos(schemes, concepts, format)
+        elif format in CORE_ARCHES_FORMATS:
+            output_files = self._export_in_core_format([], concept_ids, format)
+        else:
+            return self._handle_error(
+                _("The requested export format is not supported.")
+            )
+        return self._save_and_finalize(output_files, filename)
+
+    def _run_resource_export(self, resourceid, filename, format):
+        if format in SKOS_FORMATS:
             output_files = self._export_as_skos(resourceid, format)
-        elif format in ["rdf", "csv", "jsonld"]:
+        elif format in CORE_ARCHES_FORMATS:
             scheme_ids, concept_ids = self._get_resource_ids_for_export(resourceid)
             if not scheme_ids and not concept_ids:
                 return {
                     "success": False,
                     "data": {"message": self.load_event.error_message},
                 }
-            if format == "rdf":
-                output_files = self._export_as_arches_rdf(scheme_ids, concept_ids)
-            elif format == "csv":
-                output_files = self._export_as_tilecsv(scheme_ids, concept_ids)
-            elif format == "jsonld":
-                output_files = self._export_as_jsonld(scheme_ids, concept_ids)
+            output_files = self._export_in_core_format(scheme_ids, concept_ids, format)
         else:
             error = _("The requested export format is not supported.")
             return self._handle_error(error)
 
+        return self._save_and_finalize(output_files, filename)
+
+    def _export_in_core_format(self, scheme_ids, concept_ids, format):
+        if format == "rdf":
+            return self._export_as_arches_rdf(scheme_ids, concept_ids)
+        if format == "csv":
+            return self._export_as_tilecsv(scheme_ids, concept_ids)
+        return self._export_as_jsonld(scheme_ids, concept_ids)
+
+    def _save_and_finalize(self, output_files, filename):
         if not output_files:
             error = _("The thesaurus could not be exported in the requested format.")
             return self._handle_error(error)
@@ -165,30 +253,24 @@ class LingoResourceExporter:
         return self._finalize_export(file)
 
     def _make_filename(self, extension):
-        """Generate a standardized filename from the scheme name and extension."""
+        """Generate a standardized filename from the export name and extension."""
         return (
-            f"{slugify(self.scheme_name, separator='_', lowercase=False)}.{extension}"
+            f"{slugify(self.export_name, separator='_', lowercase=False)}.{extension}"
         )
 
     def _export_as_skos(self, resourceid, format="xml"):
-        format_mapping = {
-            "xml": "pretty-xml",
-            "nt": "nt",
-            "ttl": "turtle",
-        }
-        rdflib_format = format_mapping.get(format)
-
         schemes, concepts = self.gather_hierarchy_for_export(resourceid)
-        self.schemes = schemes
-        self.concepts = concepts
+        return self._serialize_as_skos(schemes, concepts, format)
 
+    def _serialize_as_skos(self, schemes, concepts, format):
+        rdflib_format = SKOS_FORMATS[format]
         scheme_triples = {
             scheme.resourceinstanceid: build_triples_for_resource(scheme)
-            for scheme in self.schemes
+            for scheme in schemes
         }
         concept_triples = {
             concept.resourceinstanceid: build_triples_for_resource(concept)
-            for concept in self.concepts
+            for concept in concepts
         }
 
         if len(scheme_triples) == 0 and len(concept_triples) == 0:
@@ -284,7 +366,7 @@ class LingoResourceExporter:
             graph_slug="scheme", resource_ids=[resourceid]
         )
         if len(schemes) > 0:
-            self.scheme_name = get_display_label(resourceid)
+            self.export_name = get_display_label(resourceid)
             concepts = ResourceTileTree.get_tiles(graph_slug="concept").filter(
                 part_of_scheme__id=resourceid
             )
@@ -309,7 +391,7 @@ class LingoResourceExporter:
                 self._handle_error(error)
                 return [], []
             scheme_id = part_of_scheme.aliased_data.part_of_scheme.pk
-            self.scheme_name = get_display_label(resourceid)
+            self.export_name = get_display_label(resourceid)
 
             concept_builder = ConceptBuilder()
             all_ids = {str(resourceid)}
@@ -412,7 +494,7 @@ class LingoResourceExporter:
         if filename:
             zip_name = filename if filename.endswith(".zip") else f"{filename}.zip"
         else:
-            base = slugify(self.scheme_name, separator="_", lowercase=False)
+            base = slugify(self.export_name, separator="_", lowercase=False)
             timestamp = slugify(str(datetime.now()))
             zip_name = f"{base}_{timestamp}.zip"
         zip_stream = BytesIO()
@@ -437,8 +519,8 @@ class LingoResourceExporter:
             load_details = {
                 **existing_details,
                 "file": file_details,
-                # TODO: support multiple schemes export to individual files
-                "scheme_name": self.scheme_name,
+                # The Bulk Data Manager shows this as the exported thesaurus.
+                "scheme_name": self.export_name,
             }
             self.load_event.complete = True
             self.load_event.successful = True
@@ -450,7 +532,7 @@ class LingoResourceExporter:
             self.load_event.save()
 
             # Always notify user of completion
-            msg = _("{name} export completed").format(name=self.scheme_name)
+            msg = _("{name} export completed").format(name=self.export_name)
             # TODO: add notification type for Lingo exports
             notify_completion(msg, self.user, context={"files": [file_details]})
 
@@ -482,7 +564,7 @@ class LingoResourceExporter:
             concepts = ResourceTileTree.get_tiles(graph_slug="concept").filter(
                 part_of_scheme__id=resourceid
             )
-            self.scheme_name = get_display_label(resourceid)
+            self.export_name = get_display_label(resourceid)
         # Partial Hierarchy Export
         else:
             root_concept = ResourceTileTree.get_tiles(
@@ -502,7 +584,7 @@ class LingoResourceExporter:
             else:
                 scheme_id = part_of_scheme.aliased_data.part_of_scheme.pk
 
-            self.scheme_name = get_display_label(resourceid)
+            self.export_name = get_display_label(resourceid)
 
             # use ConceptBuilder to identify correct hierarchy to export
             concept_builder = ConceptBuilder()
@@ -556,16 +638,33 @@ class LingoResourceExporter:
 
         return schemes, concepts
 
+    def gather_concepts_for_export(self, concept_ids):
+        """Return the concepts, and the schemes they belong to, so a concept
+        set or search exports as valid SKOS. Only the concepts in the export
+        are written as each scheme's top concepts."""
+        concepts = list(
+            ResourceTileTree.get_tiles(graph_slug="concept", resource_ids=concept_ids)
+        )
+        scheme_ids = sorted(set(get_scheme_ids_for_concepts(concept_ids).values()))
+        schemes = (
+            list(
+                ResourceTileTree.get_tiles(graph_slug="scheme", resource_ids=scheme_ids)
+            )
+            if scheme_ids
+            else []
+        )
+        return schemes, concepts
+
     def _handle_error(self, error):
         self.load_event.status = "failed"
         self.load_event.error_message = str(error)
         self.load_event.save()
         logger.error(error)
         if hasattr(self, "user"):
-            scheme_name = getattr(self, "scheme_name", "")
+            export_name = getattr(self, "export_name", "")
             message = (
-                _("{name} export failed").format(name=scheme_name)
-                if scheme_name
+                _("{name} export failed").format(name=export_name)
+                if export_name
                 else _("Export failed")
             )
             if error:

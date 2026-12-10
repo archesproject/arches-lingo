@@ -9,7 +9,7 @@ import Checkbox from "openvue/checkbox";
 import Paginator from "openvue/paginator";
 
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
-import ReconciliationWorksheetExportButton from "@/arches_lingo/components/generic/ReconciliationWorksheetExportButton.vue";
+import ExportDialogButton from "@/arches_lingo/components/generic/ExportDialogButton.vue";
 
 import { useAnnouncer } from "@/arches_lingo/composables/useAnnouncer.ts";
 import { useRovingListFocus } from "@/arches_lingo/composables/useRovingListFocus.ts";
@@ -33,8 +33,8 @@ const props = defineProps<{
     results: AdvancedSearchResponse | null;
     loading: boolean;
     selectedIds: Set<string>;
-    // Null hides the worksheet download, e.g. for users who are not editors.
-    worksheetQuery: AdvancedSearchQuery | null;
+    // Null hides the export, e.g. for users who cannot export.
+    exportQuery: AdvancedSearchQuery | null;
 }>();
 
 const emit = defineEmits<{
@@ -137,9 +137,9 @@ function onPageChange(event: { page: number }) {
                 }}
             </span>
             <div class="results-actions">
-                <ReconciliationWorksheetExportButton
-                    v-if="worksheetQuery && results.total_results > 0"
-                    :scope="{ query: worksheetQuery }"
+                <ExportDialogButton
+                    v-if="exportQuery && results.total_results > 0"
+                    :scope="{ query: exportQuery }"
                 />
                 <Button
                     :label="$gettext('Select All')"

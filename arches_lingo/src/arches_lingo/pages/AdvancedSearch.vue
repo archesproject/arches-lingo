@@ -52,7 +52,7 @@ import type {
 
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 const userStore = useUserStore();
-const { isAnonymous, isEditor } = storeToRefs(userStore);
+const { isAnonymous, canExport } = storeToRefs(userStore);
 
 const { $gettext } = useGettext();
 const toast = useToast();
@@ -88,9 +88,9 @@ const searchResults = ref<AdvancedSearchResponse | null>(null);
 // The query behind searchResults, which edits to the form do not change until
 // the search runs again.
 const executedQuery = ref<AdvancedSearchQuery | null>(null);
-// A query with no conditions matches every concept, too broad for a worksheet.
-const worksheetQuery = computed(() =>
-    isEditor.value && executedQuery.value?.conditions.length
+// A query with no conditions matches every concept, too broad to export.
+const exportQuery = computed(() =>
+    canExport.value && executedQuery.value?.conditions.length
         ? executedQuery.value
         : null,
 );
@@ -331,7 +331,7 @@ onMounted(loadSearchOptions);
                             :results="searchResults"
                             :loading="isSearching"
                             :selected-ids="selectedConceptIds"
-                            :worksheet-query="worksheetQuery"
+                            :export-query="exportQuery"
                             @page-change="executeSearch($event)"
                             @toggle-select="toggleSelectConcept"
                             @select-all="selectAll"
