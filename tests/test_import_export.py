@@ -12,7 +12,7 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core import management
-from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.core.files.uploadedfile import InMemoryUploadedFile, SimpleUploadedFile
 from django.core.management.base import CommandError
 from django.db import connection
 from django.http import HttpRequest
@@ -35,6 +35,10 @@ from arches.app.models.models import (
     Value,
 )
 from arches.app.utils.skos import SKOSReader
+from arches.extensions.controlled_lists.datatypes.datatypes import (
+    Reference,
+    ReferenceLabel,
+)
 from arches.extensions.controlled_lists.models import ListItem
 from arches.extensions.querysets.models import ResourceTileTree
 
@@ -51,6 +55,7 @@ from arches_lingo.const import (
     EXPORT_STATUS_COMPLETE,
     EXPORT_STATUS_QUEUED,
     GUIDE_TERM_URI,
+    IDENTIFIER_TYPES_LIST_ID,
     LABEL_LIST_ID,
     LINGO_EDITOR_GROUP_NAME,
     LINGO_EXPORTER_GROUP_NAME,
@@ -1004,6 +1009,24 @@ class ExportTests(TestCase):
         response = self._run_export(self.test_scheme.pk, "unsupported_format")
         self.assertFalse(response["success"])
 
+    @patch.object(
+        LingoResourceExporter, "run_export_task", side_effect=ValueError("boom")
+    )
+    def test_unexpected_export_failure_returns_a_readable_error(self, mock_run_export):
+        with self.assertLogs(
+            "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+        ):
+            response = self._run_export(self.test_scheme.pk, "xml")
+
+        self.assertEqual(
+            response,
+            {
+                "success": False,
+                "message": "An unexpected error occurred during export.",
+            },
+        )
+        self.assertEqual(LoadEvent.objects.latest("load_start_time").status, "failed")
+
     def test_export_failure_sends_notification(self):
         admin_user = User.objects.get(username="admin")
         notifications_before = UserXNotification.objects.filter(
@@ -1155,6 +1178,88 @@ class ExportTests(TestCase):
         ).count()
         self.assertEqual(notifications_after, notifications_before + 1)
         self.assertEqual(LoadEvent.objects.latest("load_start_time").status, "failed")
+
+
+class ImportFileErrorTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        ImportTests.register_etl_module()
+        cls.moduleid = ETLModule.objects.get(slug="migrate-to-lingo").pk
+
+    def test_malformed_upload_returns_a_readable_bad_request(self):
+        load_event = LoadEvent.objects.create(
+            user_id=1, etl_module_id=self.moduleid, status="running"
+        )
+        self.client.login(username="admin", password="admin")
+        truncated_file = SimpleUploadedFile(
+            "truncated.xml", b'<?xml version="1.0"?><rdf:RDF><skos:Concept'
+        )
+
+        with self.assertLogs(
+            "arches_lingo.etl_modules.migrate_to_lingo", level="ERROR"
+        ):
+            response = self.client.post(
+                reverse("etl_manager"),
+                {
+                    "action": "write",
+                    "module": str(self.moduleid),
+                    "load_id": str(load_event.loadid),
+                    "file": truncated_file,
+                },
+            )
+
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("truncated.xml could not be read", response.json()["message"])
+        load_event.refresh_from_db()
+        self.assertEqual(load_event.status, "failed")
+
+
+class SKOSPredicateTests(TestCase):
+    def write_statement(self, predicate_reference, statement_object):
+        return SKOSWriter().write_skos_from_triples(
+            {},
+            {
+                uuid.uuid4(): [
+                    {"predicate": [predicate_reference], "object": statement_object}
+                ]
+            },
+        )
+
+    def make_type_reference(self, uri, list_id, labels_by_language):
+        return Reference(
+            uri=uri,
+            list_id=list_id,
+            labels=[
+                ReferenceLabel(
+                    id=uuid.uuid4(),
+                    value=label,
+                    language_id=language_code,
+                    valuetype_id="prefLabel",
+                    list_item_id=uuid.uuid4(),
+                )
+                for language_code, label in labels_by_language.items()
+            ],
+        )
+
+    def test_identifier_with_a_translated_type_exports_as_dcterms_identifier(self):
+        identifier_type = self.make_type_reference(
+            "https://vocab.getty.edu/aat/300404012",
+            uuid.UUID(IDENTIFIER_TYPES_LIST_ID),
+            {"ar": "معرّف", "en": "identifier"},
+        )
+
+        rdf_graph = self.write_statement(identifier_type, "zzreview")
+
+        exported_graph = Graph().parse(
+            data=rdf_graph.serialize(format="pretty-xml"), format="xml"
+        )
+        self.assertEqual(
+            [
+                str(identifier)
+                for identifier in exported_graph.objects(None, DCTERMS.identifier)
+            ],
+            ["zzreview"],
+        )
 
 
 class ExportViewTests(TestCase):

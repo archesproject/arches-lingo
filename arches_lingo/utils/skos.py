@@ -33,6 +33,13 @@ OPEN_SKOS_NAMESPACE = Namespace(str(SKOS))
 # identifiers, so a predicate resolves to the relation type to record.
 GVP_TYPED_RELATION_PREFIX = "http://vocab.getty.edu/ontology#aat"
 VALID_LOCAL_NAME_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*")
+PREDICATE_NAMESPACES = (str(SKOS), str(ARCHES), str(DCTERMS))
+IDENTIFIER_TYPE_LIST_IDS = frozenset(
+    {const.IDENTIFIER_TYPES_LIST_ID, const.SCHEME_IDENTIFIER_TYPES_LIST_ID}
+)
+# Lingo's reference data names each SKOS predicate it has no SKOS URI for (such
+# as "description") by its English prefLabel, whatever languages are loaded.
+PREDICATE_LOCAL_NAME_LANGUAGE = "en"
 DEFAULT_CONCEPT_TYPE_LABEL = "concept"
 
 
@@ -52,6 +59,15 @@ def normalize_concept_type_uri(uri):
 IMPLICITLY_IMPORTED_PREDICATES = frozenset(
     {RDF.type, SKOS.inScheme, SKOS.topConceptOf, OWL.sameAs}
 )
+
+
+def can_serialize_as_predicate(uri):
+    """RDF/XML can only write a predicate it can split into a prefix and an XML name."""
+    try:
+        Graph().namespace_manager.compute_qname_strict(uri)
+    except ValueError:
+        return False
+    return True
 
 
 def subject_uri_for(resource_id, resource_uri_map=None):
@@ -700,31 +716,48 @@ class SKOSWriter:
             return [OPEN_SKOS_NAMESPACE[predicate_references]]
         elif isinstance(predicate_references, list):
             predicates = []
-            for predicate in predicate_references:
-                predicate = self.reformat_predicate_based_on_namespace(predicate)
-                predicates.append(predicate)
+            for predicate_reference in predicate_references:
+                predicate = self.reformat_predicate_based_on_namespace(
+                    predicate_reference
+                )
+                if predicate is not None:
+                    predicates.append(predicate)
             return predicates
         # A value with no type, such as an untyped identifier, has no predicate to
         # write, so it is left out rather than failing the whole resource.
         return []
 
     def reformat_predicate_based_on_namespace(self, predicate):
+        """Return the RDF predicate for a type list item, or None to skip it.
+
+        The predicate is decided by the item's URI and list, never by whichever
+        label happens to come first, so translated reference data exports the
+        same way as English-only data.
+        """
         uri = predicate.uri
-        if str(SKOS) in uri or str(ARCHES) in uri or str(DCTERMS) in uri:
+        if uri.startswith(PREDICATE_NAMESPACES):
             return URIRef(uri)
         # Typed relations keep their own predicate, the form import reads back
         # (see GVP_TYPED_RELATION_PREFIX).
         if uri.startswith(GVP_TYPED_RELATION_PREFIX):
             return URIRef(uri)
-        predicate_label = [
-            label.value
-            for label in predicate.labels
-            if label.valuetype_id == "prefLabel"
-        ][0]
-        if predicate_label == "identifier":
+        if str(predicate.list_id) in IDENTIFIER_TYPE_LIST_IDS:
             return DCTERMS.identifier
-        # A label such as "based on - any" is not a usable SKOS local name, and
-        # rdflib cannot serialize the resulting URI, so keep the item's own URI.
-        if not VALID_LOCAL_NAME_PATTERN.fullmatch(predicate_label):
+        local_name = self.predicate_local_name(predicate)
+        if local_name is not None:
+            return OPEN_SKOS_NAMESPACE[local_name]
+        if can_serialize_as_predicate(uri):
             return URIRef(uri)
-        return OPEN_SKOS_NAMESPACE[predicate_label]
+        logger.warning("Skipping a statement whose type has no RDF predicate: %s", uri)
+        return None
+
+    @staticmethod
+    def predicate_local_name(predicate):
+        for label in predicate.labels:
+            if (
+                label.valuetype_id == "prefLabel"
+                and label.language_id == PREDICATE_LOCAL_NAME_LANGUAGE
+                and VALID_LOCAL_NAME_PATTERN.fullmatch(label.value)
+            ):
+                return label.value
+        return None

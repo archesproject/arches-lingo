@@ -18,7 +18,10 @@ from django.utils.translation import gettext as _
 
 from arches.app.etl_modules.save import save_to_tiles
 from arches.app.etl_modules.decorators import load_data_async
-from arches.app.etl_modules.base_import_module import BaseImportModule
+from arches.app.etl_modules.base_import_module import (
+    BaseImportModule,
+    FileValidationError,
+)
 from arches.app.models import models
 from arches.app.models.models import LoadStaging, NodeGroup, LoadEvent
 from arches.app.models.concept import Concept
@@ -1201,15 +1204,21 @@ class LingoResourceImporter(BaseImportModule):
             rdf_format = RDFLIB_FORMAT_BY_FILE_EXTENSION.get(extension)
 
             if rdf_format is None:
-                supported_extensions = ", ".join(RDFLIB_FORMAT_BY_FILE_EXTENSION)
-                message = f"File extension {extension} not supported. Supported formats: {supported_extensions}"
-                return self.return_with_error(message)
+                message = _(
+                    "File extension {extension} is not supported. Supported formats: {supported_extensions}"
+                ).format(
+                    extension=extension,
+                    supported_extensions=", ".join(RDFLIB_FORMAT_BY_FILE_EXTENSION),
+                )
+                return self.return_with_error(FileValidationError(message=message))
 
             # guessed_file_type is None for the text-based RDF serializations we
             # accept, so a positive guess means the upload is binary content.
             if guessed_file_type is not None:
-                message = f"File content appears to be {guessed_file_type.extension}, not a text-based RDF serialization"
-                return self.return_with_error(message)
+                message = _(
+                    "File content appears to be {file_type}, not a text-based RDF serialization"
+                ).format(file_type=guessed_file_type.extension)
+                return self.return_with_error(FileValidationError(message=message))
 
             self.rdf_format = rdf_format
 
@@ -1229,7 +1238,7 @@ class LingoResourceImporter(BaseImportModule):
                     from arches_lingo.utils.skos import SKOSReader
 
                     skos_reader = SKOSReader()
-                    rdf = skos_reader.read_file(self.file, format=self.rdf_format)
+                    rdf = self._read_uploaded_file(skos_reader)
                     self.schemes, self.concepts = (
                         skos_reader.extract_concepts_from_skos_for_lingo_import(
                             rdf,
@@ -1263,10 +1272,22 @@ class LingoResourceImporter(BaseImportModule):
 
         else:
             return self.return_with_error(
-                _(
-                    "No file uploaded or Scheme selected. Please provide a SKOS file or select a Scheme to migrate."
+                FileValidationError(
+                    message=_(
+                        "No file uploaded or Scheme selected. Please provide a SKOS file or select a Scheme to migrate."
+                    )
                 )
             )
+
+    def _read_uploaded_file(self, skos_reader):
+        try:
+            return skos_reader.read_file(self.file, format=self.rdf_format)
+        except Exception as parse_error:
+            raise FileValidationError(
+                message=_(
+                    "{file_name} could not be read. Check that it is a complete RDF file in the format its extension names."
+                ).format(file_name=os.path.basename(self.file.name))
+            ) from parse_error
 
     def run_load_task(self):
         with connection.cursor() as cursor:
@@ -1517,23 +1538,36 @@ class LingoResourceImporter(BaseImportModule):
             )
 
     def return_with_error(self, error, threshold_setting=None):
-        logger.error(error)
+        """Record a failed load and return a response whose message is readable text.
+
+        A FileValidationError is passed back as the response data, which the ETL
+        manager reads to answer with its 400 status rather than a 500.
+        """
+        if isinstance(error, task_management.CeleryNotAvailableError):
+            error_message = celery_unavailable_message(threshold_setting)
+        elif isinstance(error, FileValidationError):
+            error_message = error.message
+        else:
+            error_message = str(error)
+        logger.error(error_message)
         if not self.load_event:
             self.load_event = models.LoadEvent.objects.get(loadid=self.loadid)
         self.load_event.status = "failed"
-        self.load_event.error_message = str(error)
+        self.load_event.error_message = error_message
         self.load_event.save()
         thesaurus_name = getattr(self, "thesaurus_name", None)
         if thesaurus_name is None and type(self.load_event.load_details) is list:
             thesaurus_name = self.load_event.load_details[1].get("thesaurus_name")
         if isinstance(error, task_management.CeleryNotAvailableError):
-            message = celery_unavailable_message(threshold_setting)
-            error = message
+            notification_message = error_message
         else:
-            message = (
+            notification_message = (
                 _("{} import failed").format(thesaurus_name)
                 if thesaurus_name
                 else _("Import failed")
             )
-        notify_completion(message, models.User.objects.get(id=self.userid))
-        return {"success": False, "message": error}
+        notify_completion(notification_message, models.User.objects.get(id=self.userid))
+        response = {"success": False, "message": error_message}
+        if isinstance(error, FileValidationError):
+            response["data"] = error
+        return response
