@@ -1,8 +1,10 @@
 import json
+import threading
 from http import HTTPStatus
 from io import StringIO
 
 from django.core.management import call_command
+from django.db import OperationalError, connection, transaction
 
 from django.urls import reverse
 
@@ -21,7 +23,9 @@ from arches_lingo.functions.update_concept_lifecycle_states_for_scheme import (
 )
 from arches_lingo.utils.identifier_resolution import (
     SchemeIdentifierConflict,
+    lock_scheme_identifier,
     resolve_scheme_identifier,
+    validated_scheme_identifier,
 )
 
 from tests.tests import SchemeWithConceptsTestCase
@@ -218,6 +222,29 @@ class SchemeIdentifierUniquenessTests(SchemeWithConceptsTestCase):
         self.assertFalse(
             ResourceIdentifier.objects.filter(resourceid=self.scheme).exists()
         )
+
+    def test_a_save_waits_while_another_saves_the_same_identifier_in_any_case(self):
+        lock_held = threading.Event()
+        release_lock = threading.Event()
+
+        def save_in_another_session():
+            with transaction.atomic():
+                lock_scheme_identifier("BRAND-NEW")
+                lock_held.set()
+                release_lock.wait()
+            connection.close()
+
+        other_save = threading.Thread(target=save_in_another_session)
+        other_save.start()
+        lock_held.wait()
+        try:
+            with self.assertRaises(OperationalError), transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute("SET LOCAL lock_timeout = '100ms'")
+                validated_scheme_identifier("brand-new", self.scheme.pk)
+        finally:
+            release_lock.set()
+            other_save.join()
 
 
 class DuplicateSchemeIdentifierTests(SchemeWithConceptsTestCase):

@@ -1,5 +1,6 @@
 import re
 
+from django.db import connection
 from django.utils.translation import gettext as _
 
 from arches.app.models.models import ResourceIdentifier, TileModel
@@ -12,6 +13,11 @@ from arches_lingo.const import (
 )
 
 SCHEME_IDENTIFIER_PATTERN = re.compile(r"^[-a-zA-Z0-9_]+$")  # matches Django's <slug:>
+
+# Hashed into the first key of a two-key advisory lock. Two-key locks never
+# share a key with single-key ones (such as the tile trigger lock); this first
+# key keeps the identifier locks apart from other two-key locks.
+SCHEME_IDENTIFIER_LOCK_NAMESPACE = "arches_lingo.scheme_identifier"
 
 
 class SchemeIdentifierError(ValueError):
@@ -38,7 +44,11 @@ def resolve_scheme_identifier(scheme_identifier):
 def validated_scheme_identifier(raw_identifier, scheme_resource_instance_id):
     """Returns the trimmed identifier, or raises SchemeIdentifierError. Scheme
     identifiers are resolved among all schemes, so one that another scheme
-    already has, ignoring case, would make the scheme's URL ambiguous."""
+    already has, ignoring case, would make the scheme's URL ambiguous.
+
+    ResourceIdentifier has no unique constraint, so call this inside the
+    transaction that saves the identifier: it locks the identifier until that
+    transaction ends, and a concurrent save of the same identifier waits."""
     scheme_identifier = (raw_identifier or "").strip()
     if not scheme_identifier:
         raise SchemeIdentifierError(_("An identifier is required."))
@@ -46,6 +56,7 @@ def validated_scheme_identifier(raw_identifier, scheme_resource_instance_id):
         raise SchemeIdentifierError(
             _("Use only letters, numbers, hyphens and underscores.")
         )
+    lock_scheme_identifier(scheme_identifier)
     if (
         ResourceIdentifier.objects.filter(
             identifier__iexact=scheme_identifier,
@@ -63,6 +74,14 @@ def validated_scheme_identifier(raw_identifier, scheme_resource_instance_id):
             % {"identifier": scheme_identifier}
         )
     return scheme_identifier
+
+
+def lock_scheme_identifier(scheme_identifier):
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_advisory_xact_lock(hashtext(%s), hashtext(lower(%s)))",
+            [SCHEME_IDENTIFIER_LOCK_NAMESPACE, scheme_identifier],
+        )
 
 
 def resolve_concept_identifier(scheme_identifier, concept_identifier):

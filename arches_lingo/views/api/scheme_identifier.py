@@ -1,5 +1,6 @@
 from http import HTTPStatus
 
+from django.db import transaction
 from django.utils.translation import gettext as _
 
 from arches.app.models.models import ResourceIdentifier
@@ -28,6 +29,7 @@ from arches_lingo.utils.scheme_lock import is_scheme_locked
 
 
 class SchemeIdentifierView(LingoEditorMixin, APIBase):
+    @transaction.atomic
     def post(self, request, scheme_resource_instance_id):
         if is_scheme_locked(scheme_resource_instance_id) and not is_lingo_admin(
             request.user
