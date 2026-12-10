@@ -8,10 +8,9 @@ import { useConfirm } from "openvue/useconfirm";
 import Button from "openvue/button";
 import ConfirmDialog from "openvue/confirmdialog";
 import Dialog from "openvue/dialog";
-import InputText from "openvue/inputtext";
 import Select from "openvue/select";
-import Textarea from "openvue/textarea";
 
+import ConceptSetDetailsFields from "@/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue";
 import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import { executeAdvancedSearch } from "@/arches_lingo/api.ts";
@@ -71,9 +70,7 @@ const newSetName = ref("");
 const newSetDescription = ref("");
 const targetSetId = ref<number | null>(null);
 const newSetNameForAdd = ref("");
-const newSetNameInputId = useId();
 const newSetDescriptionForAdd = ref("");
-const newSetDescriptionInputId = useId();
 const isLoading = ref(false);
 const { fetchError: conceptSetsFetchError, trackFetch: trackConceptSetsFetch } =
     useFetchState();
@@ -439,27 +436,11 @@ watch(
             modal
             :style="{ width: 'min(25rem, 100%)' }"
         >
-            <div class="dialog-content">
-                <label for="set-name">{{ $gettext("Name") }}</label>
-                <InputText
-                    id="set-name"
-                    v-model="newSetName"
-                    :placeholder="$gettext('Set name')"
-                    autofocus
-                    class="full-width"
-                />
-
-                <label for="set-description">{{
-                    $gettext("Description")
-                }}</label>
-                <Textarea
-                    id="set-description"
-                    v-model="newSetDescription"
-                    :placeholder="$gettext('Optional description')"
-                    :rows="3"
-                    class="full-width"
-                />
-            </div>
+            <ConceptSetDetailsFields
+                v-model:name="newSetName"
+                v-model:description="newSetDescription"
+                autofocus
+            />
             <template #footer>
                 <Button
                     :label="$gettext('Cancel')"
@@ -505,27 +486,11 @@ watch(
                     :placeholder="$gettext('Choose a concept set')"
                     class="full-width"
                 />
-                <template v-if="isCreatingSetForAdd">
-                    <label :for="newSetNameInputId">
-                        {{ $gettext("Name") }}
-                    </label>
-                    <InputText
-                        :id="newSetNameInputId"
-                        v-model="newSetNameForAdd"
-                        :placeholder="$gettext('Set name')"
-                        class="full-width"
-                    />
-                    <label :for="newSetDescriptionInputId">
-                        {{ $gettext("Description") }}
-                    </label>
-                    <Textarea
-                        :id="newSetDescriptionInputId"
-                        v-model="newSetDescriptionForAdd"
-                        :placeholder="$gettext('Optional description')"
-                        :rows="3"
-                        class="full-width"
-                    />
-                </template>
+                <ConceptSetDetailsFields
+                    v-if="isCreatingSetForAdd"
+                    v-model:name="newSetNameForAdd"
+                    v-model:description="newSetDescriptionForAdd"
+                />
             </div>
             <template #footer>
                 <Button

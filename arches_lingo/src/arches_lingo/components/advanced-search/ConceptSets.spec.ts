@@ -1,11 +1,10 @@
 import { createPinia, setActivePinia } from "pinia";
 import OpenVue from "openvue/config";
-import InputText from "openvue/inputtext";
 import Select from "openvue/select";
-import Textarea from "openvue/textarea";
 import { flushPromises, mount, shallowMount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import ConceptSetDetailsFields from "@/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue";
 import ConceptSets from "@/arches_lingo/components/advanced-search/ConceptSets.vue";
 
 import {
@@ -242,11 +241,10 @@ describe("ConceptSets adding to a new set", () => {
             .find((select) => select.props("optionLabel") === "name")
             ?.vm.$emit("update:modelValue", NEW_SET_OPTION_ID);
         await flushPromises();
-        wrapper.findComponent(InputText).vm.$emit("update:modelValue", name);
+        const detailsFields = wrapper.findComponent(ConceptSetDetailsFields);
+        detailsFields.vm.$emit("update:name", name);
         if (description !== undefined) {
-            wrapper
-                .findComponent(Textarea)
-                .vm.$emit("update:modelValue", description);
+            detailsFields.vm.$emit("update:description", description);
         }
         await flushPromises();
 
