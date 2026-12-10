@@ -46,10 +46,6 @@ const emit = defineEmits<{
 }>();
 
 const expandedRows = ref<Set<string>>(new Set());
-
-function isResultSelected(id: string) {
-    return props.allResultsSelected || props.selectedIds.has(id);
-}
 const resultsList = useTemplateRef<HTMLUListElement>("resultsList");
 const resultActionsHintId = useId();
 const {
@@ -96,6 +92,10 @@ function getResultAccessibleName(item: AdvancedSearchResponse["data"][number]) {
     return [getResultLabel(item), item.resource_instance_lifecycle_state_name]
         .filter(Boolean)
         .join(", ");
+}
+
+function isResultSelected(id: string) {
+    return props.allResultsSelected || props.selectedIds.has(id);
 }
 
 function getResultRows() {

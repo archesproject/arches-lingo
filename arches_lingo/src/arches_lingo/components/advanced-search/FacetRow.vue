@@ -64,7 +64,7 @@ const facetTypeGroups = computed<FacetTypeGroup[]>(() => [
         ],
     },
     {
-        label: $gettext("Classification and Grouping"),
+        label: $gettext("Classification and grouping"),
         items: [
             { label: $gettext("Concept Type"), value: "concept_type" },
             { label: $gettext("Concept Set"), value: "concept_set" },
@@ -798,7 +798,7 @@ function toggleCascade() {
             v-if="showLabelTypeDropdown"
             :model-value="condition.label_type"
             :options="options.label_types"
-            :filter="true"
+            filter
             :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="value"
@@ -817,7 +817,7 @@ function toggleCascade() {
             v-if="showNoteTypeDropdown"
             :model-value="condition.note_type"
             :options="options.note_types"
-            :filter="true"
+            filter
             :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="value"
@@ -835,7 +835,7 @@ function toggleCascade() {
             v-if="showLanguageDropdown"
             :model-value="condition.language"
             :options="options.languages"
-            :filter="true"
+            filter
             :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="code"
@@ -851,7 +851,7 @@ function toggleCascade() {
             v-if="showLanguageSelect"
             :model-value="condition.value as string"
             :options="options.languages"
-            :filter="true"
+            filter
             :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="code"
@@ -866,7 +866,7 @@ function toggleCascade() {
             v-if="showSchemeSelect"
             :model-value="condition.value as string"
             :options="schemeDisplayOptions"
-            :filter="true"
+            filter
             :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="id"
@@ -881,7 +881,7 @@ function toggleCascade() {
             v-if="showTopConceptSchemeSelect"
             :model-value="condition.value as string"
             :options="schemeDisplayOptions"
-            :filter="true"
+            filter
             :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="id"
@@ -899,7 +899,7 @@ function toggleCascade() {
             v-if="showLifecycleSelect"
             :model-value="condition.value as string"
             :options="options.lifecycle_states"
-            :filter="true"
+            filter
             :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="id"
@@ -1051,6 +1051,7 @@ function toggleCascade() {
     display: block;
     padding-inline-start: 1rem;
 }
+
 .facet-row {
     display: flex;
     align-items: center;
