@@ -133,6 +133,12 @@ def load_resources_and_tiles(resource_rows, tile_rows, log=print):
     `(resourceinstanceid, graphid, legacyid, lifecycle_state_id)`.
     `tile_rows` is an iterable of
     `(tileid, resourceinstanceid, nodegroupid, sortorder, tiledata_dict)`.
+
+    Callers loading at volume should hold `tile_triggers_disabled` around this.
+    The excess-tiles trigger looks up each new row's resource in `tiles` with a
+    plan fixed from the table statistics when the COPY starts, so loading into
+    a near-empty table settles on a sequential scan that each of the AAT's
+    ~1.1M rows repeats over every tile written before it.
     """
     with connection.cursor() as cursor:
         # Resources are written through a temp table so a rerun that overlaps
