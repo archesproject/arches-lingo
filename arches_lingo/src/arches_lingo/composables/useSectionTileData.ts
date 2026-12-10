@@ -49,12 +49,16 @@ function useSectionTileData<TileData, Tile>(
     watch(
         [() => resourceStore.resource.value, () => resourceStore.error.value],
         ([resource, storeError]) => {
+            // A new tile comes from fetchBlankTile, not the shared resource.
+            if (shouldCreateNewTile) {
+                return;
+            }
             if (storeError) {
                 fetchError.value = storeError;
                 finishLoading();
                 return;
             }
-            if (resource && props.resourceInstanceId && !shouldCreateNewTile) {
+            if (resource && props.resourceInstanceId) {
                 // Another section's Retry may have reloaded the shared resource.
                 fetchError.value = undefined;
                 tileData.value = shape.fromNodegroupValue(

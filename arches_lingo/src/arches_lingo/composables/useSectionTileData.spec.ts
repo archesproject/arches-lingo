@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import { defineComponent, ref } from "vue";
+import { defineComponent, nextTick, ref } from "vue";
 
 vi.mock("@/arches_vue_components/generics/GenericCard/api.ts", () => ({
     fetchTileData: vi.fn(),
@@ -83,6 +83,28 @@ describe("useSectionTileData", () => {
         expect(section.tileData.value).toEqual([
             { tileid: null, note: "default" },
         ]);
+        expect(onEditorLoaded).toHaveBeenCalledOnce();
+    });
+
+    it("ignores a shared resource error while a new tile loads", async () => {
+        let resolveBlankTile!: (blankTile: TestTile) => void;
+        vi.mocked(fetchTileData).mockReturnValue(
+            new Promise((resolve) => {
+                resolveBlankTile = resolve;
+            }) as ReturnType<typeof fetchTileData>,
+        );
+        const { section, storeError, onEditorLoaded } = mountSection(EDIT);
+
+        storeError.value = new Error("Network down");
+        await nextTick();
+        expect(section.isLoading.value).toBe(true);
+        expect(onEditorLoaded).not.toHaveBeenCalled();
+
+        resolveBlankTile({ tileid: null });
+        await vi.waitFor(() => expect(section.isLoading.value).toBe(false));
+
+        expect(section.fetchError.value).toBeUndefined();
+        expect(section.tileData.value).toEqual([{ tileid: null }]);
         expect(onEditorLoaded).toHaveBeenCalledOnce();
     });
 
