@@ -207,15 +207,17 @@ async function handleAddToSet(selectedIds: Set<string>) {
     isLoading.value = true;
     try {
         const conceptIdsToAdd = await resolveSelectedConceptIds(selectedIds);
-        const setId =
-            chosenSetId === NEW_SET_OPTION_ID
-                ? (
-                      await conceptSetStore.createSet(
-                          newSetNameForAdd.value.trim(),
-                          newSetDescriptionForAdd.value,
-                      )
-                  ).id
-                : chosenSetId;
+        let setId = chosenSetId;
+        if (chosenSetId === NEW_SET_OPTION_ID) {
+            const createdSet = await conceptSetStore.createSet(
+                newSetNameForAdd.value.trim(),
+                newSetDescriptionForAdd.value,
+            );
+            setId = createdSet.id;
+            // If the add below fails, a retry adds to this set instead of
+            // creating another one with the same name.
+            targetSetId.value = createdSet.id;
+        }
         const result = await conceptSetStore.addConcepts(
             setId,
             conceptIdsToAdd,
