@@ -92,13 +92,10 @@ export const routes = [
         path: "/schemes/:schemeIdentifier",
         name: "scheme-by-identifier",
         component: () => import("@/arches_lingo/pages/SchemePage.vue"),
-        beforeEnter: async (to: RouteLocationNormalized) => {
-            const result = await resolveSchemeIdentifier(
-                to.params.schemeIdentifier as string,
-            );
-            if (!result) return getNotFoundLocation(to);
-            to.meta.resolvedResourceId = result.resourceinstanceid;
-        },
+        beforeEnter: (to: RouteLocationNormalized) =>
+            resolveIdentifierRoute(to, () =>
+                resolveSchemeIdentifier(to.params.schemeIdentifier as string),
+            ),
         meta: {
             title: ($gettext: TranslateFunction) => $gettext("Scheme"),
             shouldShowNavigation: true,
@@ -109,14 +106,13 @@ export const routes = [
         path: "/schemes/:schemeIdentifier/concepts/:conceptIdentifier",
         name: "concept-by-identifier",
         component: () => import("@/arches_lingo/pages/ConceptPage.vue"),
-        beforeEnter: async (to: RouteLocationNormalized) => {
-            const result = await resolveConceptIdentifier(
-                to.params.schemeIdentifier as string,
-                to.params.conceptIdentifier as string,
-            );
-            if (!result) return getNotFoundLocation(to);
-            to.meta.resolvedResourceId = result.resourceinstanceid;
-        },
+        beforeEnter: (to: RouteLocationNormalized) =>
+            resolveIdentifierRoute(to, () =>
+                resolveConceptIdentifier(
+                    to.params.schemeIdentifier as string,
+                    to.params.conceptIdentifier as string,
+                ),
+            ),
         meta: {
             title: ($gettext: TranslateFunction) => $gettext("Concept"),
             shouldShowNavigation: true,
@@ -183,6 +179,19 @@ export const routes = [
             requiresAuthentication: false,
         },
     },
+    {
+        // Shares the not-found path so that only named navigation reaches it:
+        // a reload of the same URL tries the identifier lookup again.
+        path: "/:pathMatch(.*)*",
+        name: "identifier-lookup-failed",
+        component: () => import("@/arches_lingo/pages/NotFoundPage.vue"),
+        meta: {
+            title: ($gettext: TranslateFunction) =>
+                $gettext("Unable to open page"),
+            shouldShowNavigation: true,
+            requiresAuthentication: false,
+        },
+    },
 ];
 
 export const routeNames = {
@@ -204,11 +213,32 @@ export const routeNames = {
     contributor: "contributor",
     profile: "profile",
     notFound: "not-found",
+    identifierLookupFailed: "identifier-lookup-failed",
 };
 
 export function getNotFoundLocation(to: RouteLocationNormalized) {
+    return getLocationKeepingUrl(routeNames.notFound, to);
+}
+
+async function resolveIdentifierRoute(
+    to: RouteLocationNormalized,
+    resolveIdentifier: () => Promise<{ resourceinstanceid: string } | null>,
+) {
+    let resolvedIdentifier;
+    try {
+        resolvedIdentifier = await resolveIdentifier();
+    } catch {
+        return getLocationKeepingUrl(routeNames.identifierLookupFailed, to);
+    }
+    if (!resolvedIdentifier) {
+        return getNotFoundLocation(to);
+    }
+    to.meta.resolvedResourceId = resolvedIdentifier.resourceinstanceid;
+}
+
+function getLocationKeepingUrl(routeName: string, to: RouteLocationNormalized) {
     return {
-        name: routeNames.notFound,
+        name: routeName,
         params: { pathMatch: to.path.substring(1).split("/") },
         query: to.query,
         hash: to.hash,

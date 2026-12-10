@@ -102,6 +102,7 @@ const { $gettext } = useGettext();
 const confirm = useConfirm();
 const toast = useToast();
 const sectionHeadingRef = ref<HTMLElement | null>(null);
+let latestImagesRequest = 0;
 
 // The report refreshes its resource in place after a merge rather than
 // remounting this section, so the images are refetched whenever the tile does.
@@ -113,16 +114,24 @@ watch(
                 ?.map((reference) => reference.resourceId)
                 .filter(Boolean) ?? [];
 
+        const imagesRequest = ++latestImagesRequest;
         configurationError.value = undefined;
         resources.value = [];
         try {
             if (digitalObjectIds.length) {
-                resources.value = await fetchLingoResourcesBatch(
+                const digitalObjects = await fetchLingoResourcesBatch(
                     "digital_object_system",
                     digitalObjectIds,
                 );
+                if (imagesRequest !== latestImagesRequest) {
+                    return;
+                }
+                resources.value = digitalObjects;
             }
         } catch (error) {
+            if (imagesRequest !== latestImagesRequest) {
+                return;
+            }
             configurationError.value = error;
         }
         isLoading.value = false;

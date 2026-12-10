@@ -62,6 +62,7 @@ const resultsMaxHeight = ref("60vh");
 const isLoading = ref(false);
 const isLoadingAdditionalResults = ref(false);
 let pendingAdditionalResultsFetch: Promise<void> | null = null;
+let latestSearchRequest = 0;
 const loadMoreButtonIcon = computed(() => {
     if (isLoadingAdditionalResults.value) {
         return "pi pi-spin pi-spinner";
@@ -169,7 +170,11 @@ function updateResultsMaxHeight() {
 }
 
 async function fetchData(searchTerm: string, pageNumber: number) {
+    const searchRequest = ++latestSearchRequest;
     const searchOrderMode = orderMode.value;
+    if (pageNumber === 1) {
+        pendingAdditionalResultsFetch = null;
+    }
     isLoading.value = true;
     isLoadingAdditionalResults.value = pageNumber > 1;
     searchError.value = undefined;
@@ -183,7 +188,11 @@ async function fetchData(searchTerm: string, pageNumber: number) {
             searchOrderMode,
         );
 
-        if (searchTerm !== query.value || searchOrderMode !== orderMode.value) {
+        if (
+            searchRequest !== latestSearchRequest ||
+            searchTerm !== query.value ||
+            searchOrderMode !== orderMode.value
+        ) {
             return;
         }
 
@@ -213,8 +222,10 @@ async function fetchData(searchTerm: string, pageNumber: number) {
         searchError.value = error;
         failedPageNumber.value = pageNumber;
     } finally {
-        isLoading.value = false;
-        isLoadingAdditionalResults.value = false;
+        if (searchRequest === latestSearchRequest) {
+            isLoading.value = false;
+            isLoadingAdditionalResults.value = false;
+        }
     }
 }
 
@@ -256,13 +267,16 @@ function loadMoreResults() {
         return Promise.resolve();
     }
 
-    pendingAdditionalResultsFetch = fetchData(
+    const additionalResultsFetch = fetchData(
         query.value,
         searchResultsPage.value + 1,
     ).finally(() => {
-        pendingAdditionalResultsFetch = null;
+        if (pendingAdditionalResultsFetch === additionalResultsFetch) {
+            pendingAdditionalResultsFetch = null;
+        }
     });
-    return pendingAdditionalResultsFetch;
+    pendingAdditionalResultsFetch = additionalResultsFetch;
+    return additionalResultsFetch;
 }
 
 function loadMoreIfScrolledToEnd() {

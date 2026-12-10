@@ -31,6 +31,14 @@ describe("useConfirmDiscard", () => {
         isUnsavedChangesConfirmOpen.value = false;
     });
 
+    it("focuses Keep Editing rather than Discard Changes", () => {
+        const { confirmDiscard } = useConfirmDiscard();
+
+        confirmDiscard({ onDiscard: vi.fn() });
+
+        expect(requiredConfirmations[0].defaultFocus).toBe("reject");
+    });
+
     it("keeps editing when the confirm is dismissed", () => {
         const onDiscard = vi.fn();
         const onKeepEditing = vi.fn();

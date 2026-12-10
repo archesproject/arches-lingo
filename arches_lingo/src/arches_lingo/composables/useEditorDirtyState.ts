@@ -42,6 +42,7 @@ export function unsavedChangesConfirmOptions(
             severity: SECONDARY,
             outlined: true,
         },
+        defaultFocus: "reject",
         accept: onAccept,
     };
 }

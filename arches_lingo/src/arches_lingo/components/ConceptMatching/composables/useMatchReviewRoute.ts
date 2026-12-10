@@ -3,11 +3,12 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { routeNames } from "@/arches_lingo/routes.ts";
+import { PRESERVED_QUERY_PARAMS } from "@/arches_lingo/constants.ts";
 import { CANDIDATE_STATUS_PENDING } from "@/arches_lingo/components/ConceptMatching/constants.ts";
 import { candidateStatusFromRoute } from "@/arches_lingo/components/ConceptMatching/utils.ts";
 
 import type { ComputedRef } from "vue";
-import type { RouteLocationRaw } from "vue-router";
+import type { LocationQueryRaw, RouteLocationRaw } from "vue-router";
 import type { ConceptMatchCandidateStatus } from "@/arches_lingo/types.ts";
 
 interface MatchReviewView {
@@ -68,7 +69,13 @@ export function useMatchReviewRoute(): {
         status = candidateStatus.value,
         search = searchText.value,
     }: MatchReviewView): RouteLocationRaw {
-        const query: Record<string, string> = {};
+        // Paging stays on this path, so the app-wide guard that carries the
+        // Explore panel's query between pages doesn't run.
+        const query: LocationQueryRaw = Object.fromEntries(
+            PRESERVED_QUERY_PARAMS.filter(
+                (param) => route.query[param] !== undefined,
+            ).map((param) => [param, route.query[param]]),
+        );
         if (viewPageNumber > 1) {
             query.page = String(viewPageNumber);
         }

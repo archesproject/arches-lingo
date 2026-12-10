@@ -23,10 +23,18 @@ const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 const resourceStore = useResourceStore();
 
 const merges = ref<ConceptMergeHistoryEntry[]>([]);
+let latestMergeHistoryRequest = 0;
 
-// A merge performed from this page adds an entry, so the history has to follow
-// the resource rather than only loading once.
-watch(() => resourceStore.resource.value, loadMergeHistory);
+// A merge performed from this page changes the resource, so the history
+// follows it. The first load of the resource is covered by the mount fetch.
+watch(
+    () => resourceStore.resource.value,
+    (_resource, previousResource) => {
+        if (previousResource) {
+            loadMergeHistory();
+        }
+    },
+);
 
 onMounted(loadMergeHistory);
 
@@ -38,32 +46,25 @@ function entryText(entry: ConceptMergeHistoryEntry) {
             systemLanguage.value.code,
         ).value || $gettext("a deleted concept");
 
-    if (!entry.counterpart_concept_exists) {
-        return interpolate(
-            $gettext("Merged from %{name} (deleted)"),
-            { name: counterpartName },
-            true,
-        );
+    return interpolate(getEntryMessage(entry), { name: counterpartName }, true);
+}
+
+function getEntryMessage(entry: ConceptMergeHistoryEntry) {
+    const isCounterpartDeleted = !entry.counterpart_concept_exists;
+
+    if (entry.direction === "merged_into") {
+        return isCounterpartDeleted
+            ? $gettext("Merged into %{name} (deleted)")
+            : $gettext("Merged into %{name}");
     }
-    if (entry.direction === "absorbed" && entry.is_cross_scheme) {
-        return interpolate(
-            $gettext("Values copied from %{name}"),
-            { name: counterpartName },
-            true,
-        );
+    if (entry.is_cross_scheme) {
+        return isCounterpartDeleted
+            ? $gettext("Values copied from %{name} (deleted)")
+            : $gettext("Values copied from %{name}");
     }
-    if (entry.direction === "absorbed") {
-        return interpolate(
-            $gettext("Merged from %{name}"),
-            { name: counterpartName },
-            true,
-        );
-    }
-    return interpolate(
-        $gettext("Merged into %{name}"),
-        { name: counterpartName },
-        true,
-    );
+    return isCounterpartDeleted
+        ? $gettext("Merged from %{name} (deleted)")
+        : $gettext("Merged from %{name}");
 }
 
 function counterpartRoute(entry: ConceptMergeHistoryEntry) {
@@ -75,10 +76,15 @@ function counterpartRoute(entry: ConceptMergeHistoryEntry) {
 
 // A failed lookup should never block the header from rendering.
 async function loadMergeHistory() {
+    const mergeHistoryRequest = ++latestMergeHistoryRequest;
+    let mergeHistory: ConceptMergeHistoryEntry[];
     try {
-        merges.value = await fetchConceptMergeHistory(resourceInstanceId);
+        mergeHistory = await fetchConceptMergeHistory(resourceInstanceId);
     } catch {
-        merges.value = [];
+        mergeHistory = [];
+    }
+    if (mergeHistoryRequest === latestMergeHistoryRequest) {
+        merges.value = mergeHistory;
     }
 }
 </script>
