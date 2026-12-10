@@ -199,6 +199,12 @@ const canConfirmAddToSet = computed(() => {
     return true;
 });
 
+function resetAddToSetDialog() {
+    targetSetId.value = null;
+    newSetNameForAdd.value = "";
+    newSetDescriptionForAdd.value = "";
+}
+
 async function handleAddToSet(selectedIds: Set<string>) {
     const chosenSetId = targetSetId.value;
     if (chosenSetId === null || !canConfirmAddToSet.value) return;
@@ -223,9 +229,7 @@ async function handleAddToSet(selectedIds: Set<string>) {
             conceptIdsToAdd,
         );
         showAddToSetDialog.value = false;
-        targetSetId.value = null;
-        newSetNameForAdd.value = "";
-        newSetDescriptionForAdd.value = "";
+        resetAddToSetDialog();
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -486,6 +490,7 @@ watch(
             "
             modal
             :style="{ width: 'min(25rem, 100%)' }"
+            @hide="resetAddToSetDialog"
         >
             <div class="dialog-content">
                 <label :id="targetSetLabelId">
