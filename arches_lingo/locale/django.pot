@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 13:26-0600\n"
+"POT-Creation-Date: 2026-12-11 16:11-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -102,35 +102,35 @@ msgstr ""
 msgid "Export failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:957
+#: etl_modules/migrate_to_lingo.py:975
 #, python-brace-format
 msgid ""
 "Concept {conceptid} cannot have multiple schemes: {current_scheme} and "
 "{existing_scheme}"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1246
+#: etl_modules/migrate_to_lingo.py:1267
 msgid ""
 "No file uploaded or Scheme selected. Please provide a SKOS file or select a "
 "Scheme to migrate."
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1415
+#: etl_modules/migrate_to_lingo.py:1473
 #, python-brace-format
 msgid "{} import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1417
+#: etl_modules/migrate_to_lingo.py:1475
 msgid "Import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1421 etl_modules/migrate_to_lingo.py:1464
+#: etl_modules/migrate_to_lingo.py:1482 etl_modules/migrate_to_lingo.py:1534
 #: tasks.py:86
 #, python-brace-format
 msgid "{} import failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1423 etl_modules/migrate_to_lingo.py:1466
+#: etl_modules/migrate_to_lingo.py:1484 etl_modules/migrate_to_lingo.py:1536
 #: tasks.py:88
 msgid "Import failed"
 msgstr ""
@@ -733,15 +733,15 @@ msgid ""
 "concepts in different schemes."
 msgstr ""
 
-#: utils/dashboard.py:60
+#: utils/dashboard.py:51
 msgid "scheme must be a valid UUID"
 msgstr ""
 
-#: utils/dashboard.py:72
+#: utils/dashboard.py:63
 msgid "days must be an integer"
 msgstr ""
 
-#: utils/dashboard.py:214
+#: utils/dashboard.py:205
 msgid "Untyped"
 msgstr ""
 
@@ -1096,9 +1096,84 @@ msgstr ""
 msgid "Scheme not found."
 msgstr ""
 
+#: utils/skos_import_report.py:43
+#, python-brace-format
+msgid "Not imported: {items}."
+msgstr ""
+
+#: utils/skos_import_report.py:52
+#, python-brace-format
+msgid "{count} skos:Collection"
+msgid_plural "{count} skos:Collection resources"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:60
+#, python-brace-format
+msgid "{count} skos:member statement"
+msgid_plural "{count} skos:member statements"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:68
+#, python-brace-format
+msgid "{count} concept that is not in any scheme in the file"
+msgid_plural "{count} concepts that are not in any scheme in the file"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:76
+#, python-brace-format
+msgid "{count} match with no target URI"
+msgid_plural "{count} matches with no target URI"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:86
+#, python-brace-format
+msgid "{count} {predicate} statement"
+msgid_plural "{count} {predicate} statements"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:97
+#, python-brace-format
+msgid "{count} statement with another unsupported property"
+msgid_plural "{count} statements with other unsupported properties"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_reimport.py:83
+#, python-brace-format
+msgid ""
+"Unknown overwrite option \"{option}\". Use \"{overwrite}\" or \"{ignore}\"."
+msgstr ""
+
+#: utils/skos_reimport.py:171
+#, python-brace-format
+msgid ""
+"{count} existing Schemes or Concepts cannot be overwritten because their "
+"lifecycle state does not allow editing: {resources}"
+msgstr ""
+
+#: utils/skos_reimport.py:281
+msgid "Failed to complete load"
+msgstr ""
+
+#: utils/skos_reimport.py:282
+#, python-brace-format
+msgid "Unable to replace the existing tiles: {error}"
+msgstr ""
+
 #: utils/skos_serializer.py:362
 #, python-format
 msgid "No SKOS triples could be built for resource %s"
+msgstr ""
+
+#: utils/tile_triggers.py:23
+msgid ""
+"Another import is writing tiles. Only one can run at a time. Try again when "
+"it finishes."
 msgstr ""
 
 #: views/api/advanced_search.py:32 views/api/concept_merge.py:47
