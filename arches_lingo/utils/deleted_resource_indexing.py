@@ -12,20 +12,22 @@ logger = logging.getLogger(__name__)
 
 
 def remove_deleted_resources_from_search_index(
-    deleted_resource_ids, referencing_resource_ids
+    deleted_resource_ids, resource_ids_to_reindex
 ):
-    """Remove resources deleted with SQL from every search index, and reindex
-    the resources that referenced them."""
-    remove_resources_from_index(deleted_resource_ids, log=logger.info)
-    deleted_resources = [
-        ResourceInstance(pk=resource_id) for resource_id in deleted_resource_ids
-    ]
-    for custom_index in settings.ELASTICSEARCH_CUSTOM_INDEXES:
-        import_class_from_string(custom_index["module"])(
-            custom_index["name"]
-        ).delete_resources(resources=deleted_resources)
-    if referencing_resource_ids:
+    """Remove resources deleted without Resource.delete() from every search
+    index, and reindex the resources that changed alongside them, such as
+    those that referenced the deleted ones."""
+    if deleted_resource_ids:
+        remove_resources_from_index(deleted_resource_ids, log=logger.info)
+        deleted_resources = [
+            ResourceInstance(pk=resource_id) for resource_id in deleted_resource_ids
+        ]
+        for custom_index in settings.ELASTICSEARCH_CUSTOM_INDEXES:
+            import_class_from_string(custom_index["module"])(
+                custom_index["name"]
+            ).delete_resources(resources=deleted_resources)
+    if resource_ids_to_reindex:
         index_resources_using_singleprocessing(
-            resources=Resource.objects.filter(pk__in=referencing_resource_ids),
+            resources=Resource.objects.filter(pk__in=resource_ids_to_reindex),
             quiet=True,
         )

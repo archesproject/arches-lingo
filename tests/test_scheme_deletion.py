@@ -18,8 +18,8 @@ from arches_lingo.const import (
     RELATION_STATUS_NODEGROUP,
 )
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, PUBLISHED_STATE_ID
-from arches_lingo.tasks import remove_deleted_scheme_from_index_task
 from arches_lingo.utils.scheme_deletion import SchemeDeletionError, delete_scheme
+from arches_lingo.utils.search_index_sync import update_search_index_task
 from tests.tests import SchemeWithConceptsTestCase
 
 # These tests can be run from the command line via:
@@ -137,10 +137,10 @@ class SchemeDeletionTests(SchemeWithConceptsTestCase):
 
     @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
     @mock.patch(
-        "arches_lingo.utils.scheme_deletion.task_management.check_if_celery_available",
+        "arches_lingo.utils.search_index_sync.task_management.check_if_celery_available",
         return_value=True,
     )
-    @mock.patch.object(remove_deleted_scheme_from_index_task, "apply_async")
+    @mock.patch.object(update_search_index_task, "apply_async")
     def test_hands_index_cleanup_of_a_large_scheme_to_celery(
         self, mock_apply_async, mock_check_if_celery_available
     ):
@@ -154,4 +154,4 @@ class SchemeDeletionTests(SchemeWithConceptsTestCase):
             {str(self.scheme.pk), *[str(c.pk) for c in self.concepts]},
         )
         self.assertEqual(referencing_resource_ids, [])
-        remove_deleted_scheme_from_index_task.apply(args=task_arguments)
+        update_search_index_task.apply(args=task_arguments)

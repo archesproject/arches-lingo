@@ -88,6 +88,7 @@ def merge_concepts(survivor, absorbed, selections, user, user_is_lingo_admin=Fal
                 selections.get("retirement_strategy"),
                 str(survivor.pk),
                 edit_transaction_id,
+                user,
             )
         elif should_delete_absorbed:
             delete_concept(
@@ -95,6 +96,7 @@ def merge_concepts(survivor, absorbed, selections, user, user_is_lingo_admin=Fal
                 selections.get("retirement_strategy"),
                 str(survivor.pk),
                 edit_transaction_id,
+                user,
             )
 
         concept_merge = ConceptMerge.objects.create(

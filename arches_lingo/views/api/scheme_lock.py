@@ -13,6 +13,9 @@ from arches_lingo.utils.concept_lifecycle import (
     LOCKED_STATE_ID,
     RETIRED_STATE_ID,
 )
+from arches_lingo.utils.scheme_lifecycle_cascade import (
+    SchemeLifecycleChangeNeedsCeleryError,
+)
 
 
 class SchemeLockView(LingoAdminMixin, View):
@@ -35,16 +38,9 @@ class SchemeLockView(LingoAdminMixin, View):
                 status=HTTPStatus.BAD_REQUEST,
             )
 
-        current_state = scheme.resource_instance_lifecycle_state
-        scheme.resource_instance_lifecycle_state = (
-            ResourceInstanceLifecycleState.objects.get(pk=LOCKED_STATE_ID)
+        return change_scheme_lifecycle_state(
+            request, scheme, LOCKED_STATE_ID, JSONResponse({"locked": True})
         )
-        scheme.save(
-            request=request,
-            should_update_resource_instance_lifecycle_state=True,
-            current_resource_instance_lifecycle_state=current_state,
-        )
-        return JSONResponse({"locked": True})
 
 
 class SchemeUnlockView(LingoAdminMixin, View):
@@ -67,13 +63,26 @@ class SchemeUnlockView(LingoAdminMixin, View):
                 status=HTTPStatus.BAD_REQUEST,
             )
 
-        current_state = scheme.resource_instance_lifecycle_state
-        scheme.resource_instance_lifecycle_state = (
-            ResourceInstanceLifecycleState.objects.get(pk=EDITING_STATE_ID)
+        return change_scheme_lifecycle_state(
+            request, scheme, EDITING_STATE_ID, JSONResponse({"locked": False})
         )
+
+
+def change_scheme_lifecycle_state(request, scheme, new_state_id, success_response):
+    current_state = scheme.resource_instance_lifecycle_state
+    scheme.resource_instance_lifecycle_state = (
+        ResourceInstanceLifecycleState.objects.get(pk=new_state_id)
+    )
+    try:
         scheme.save(
             request=request,
             should_update_resource_instance_lifecycle_state=True,
             current_resource_instance_lifecycle_state=current_state,
         )
-        return JSONResponse({"locked": False})
+    except SchemeLifecycleChangeNeedsCeleryError as error:
+        return JSONErrorResponse(
+            title=_("Celery worker required"),
+            message=str(error),
+            status=HTTPStatus.SERVICE_UNAVAILABLE,
+        )
+    return success_response
