@@ -665,29 +665,20 @@ class LingoResourceImporter(BaseImportModule):
     def get_blank_tile_lookup(self, nodegroupid):
         if nodegroupid not in self.blank_tile_lookup.keys():
             blank_tile = {}
-            nodes = (
-                models.Node.objects.filter(nodegroup_id=nodegroupid)
-                .exclude(datatype="semantic")
-                .prefetch_related("cardxnodexwidget_set")
+            nodes = models.Node.objects.filter(nodegroup_id=nodegroupid).exclude(
+                datatype="semantic"
             )
             for node in nodes:
-                # TODO: get default value from cardxnodexwidget if exists
+                default_value = (node.config or {}).get("defaultValue")
                 blank_tile[str(node.nodeid)] = {
-                    "value": None,
+                    "value": None if default_value == "" else default_value,
                     "valid": True,
                     "source": "",
                     "notes": "",
                     "datatype": node.datatype,
                 }
-                for cross_record in node.cardxnodexwidget_set.all():
-                    default_value = cross_record.config.get("defaultValue", None)
-                    if default_value != "" and default_value is not None:
-                        blank_tile[str(node.nodeid)]["value"] = default_value
             self.blank_tile_lookup[nodegroupid] = blank_tile
-        return {
-            node_id: dict(node_template)
-            for node_id, node_template in self.blank_tile_lookup[nodegroupid].items()
-        }
+        return copy.deepcopy(self.blank_tile_lookup[nodegroupid])
 
     def build_concept_hierarchy(self, cursor, scheme_conceptid):
         cursor.execute(

@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import timedelta
 
 from django.core.paginator import Paginator
-from django.db.models import CharField, Count, Q, TextField
+from django.db.models import BooleanField, CharField, Count, Q, TextField
 from django.db.models.expressions import CombinedExpression, F, RawSQL, Value
 from django.db.models.functions import Cast
 from django.utils import timezone
@@ -171,7 +171,14 @@ def get_concept_type_breakdown(concept_qs, concept_count: int) -> list:
 
     uri_label_map = build_uri_label_map(controlled_list_id)
 
+    # A concept created without a type can have a type tile whose value is null,
+    # an empty list or another non-list value. It counts as untyped.
     type_tiles = models.TileModel.objects.filter(
+        RawSQL(
+            "jsonb_typeof(tiledata->%s) = 'array'" " AND tiledata->%s <> '[]'::jsonb",
+            [str(CONCEPT_TYPE_NODEID), str(CONCEPT_TYPE_NODEID)],
+            output_field=BooleanField(),
+        ),
         nodegroup_id=CONCEPT_TYPE_NODEGROUP,
         resourceinstance_id__in=concept_qs.values("pk"),
     )
