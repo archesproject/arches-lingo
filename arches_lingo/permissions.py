@@ -43,6 +43,11 @@ def is_lingo_admin(user):
     return user.groups.filter(name=LINGO_ADMIN_GROUP_NAME).exists()
 
 
+def is_lingo_importer(user):
+    """Check if a user is permitted to import thesauri (Lingo editors and admins)."""
+    return is_lingo_editor(user) or is_lingo_admin(user)
+
+
 def is_authenticated_user(user):
     """Check if the request is from a real authenticated user (not anonymous)."""
     return user.is_authenticated and user.username != "anonymous"

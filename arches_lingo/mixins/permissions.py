@@ -14,6 +14,7 @@ from arches_lingo.permissions import (
     is_lingo_admin,
     is_lingo_editor,
     is_lingo_exporter,
+    is_lingo_importer,
     reconciliation_enabled,
 )
 from arches_lingo.utils.reconciliation.rate_limit import seconds_until_allowed
@@ -113,6 +114,19 @@ class LingoExportMixin:
             return JSONErrorResponse(
                 title=_("Permission denied."),
                 message=_("You do not have permission to export Lingo data."),
+                status=HTTPStatus.FORBIDDEN,
+            )
+        return super().dispatch(request, *args, **kwargs)
+
+
+class LingoImportMixin:
+    """Require import permission (Lingo Editor or Lingo Admin) for all requests."""
+
+    def dispatch(self, request, *args, **kwargs):
+        if not is_lingo_importer(request.user):
+            return JSONErrorResponse(
+                title=_("Permission denied."),
+                message=_("You do not have permission to import Lingo data."),
                 status=HTTPStatus.FORBIDDEN,
             )
         return super().dispatch(request, *args, **kwargs)
