@@ -224,11 +224,15 @@ def build_recent_activity(
     scheme_ids: list,
     since,
     *,
+    may_see_editor_personal_details: bool = False,
     max_items: int = 20,
     fetch_limit: int = 100,
 ) -> list:
     """
     Return the *max_items* most recent edits, deduplicated by transaction.
+
+    Editors' names are included only when *may_see_editor_personal_details*
+    is set; everyone else sees the username, as in the edit log.
 
     Uses DB subqueries for EditLog filtering rather than materialising all
     resource IDs into Python, which would create a huge ``IN (…)`` clause.
@@ -286,19 +290,19 @@ def build_recent_activity(
         else:
             edittype_label = str(EDIT_TYPE_LABELS.get(edit.edittype, edit.edittype))
 
-        activity.append(
-            {
-                "editlogid": str(edit.editlogid),
-                "edittype": edit.edittype,
-                "edittype_label": edittype_label,
-                "timestamp": (edit.timestamp.isoformat() if edit.timestamp else None),
-                "user_username": edit.user_username,
-                "user_firstname": edit.user_firstname,
-                "user_lastname": edit.user_lastname,
-                "resource_id": edit.resourceinstanceid,
-                "resource_type": type_map.get(edit.resourceinstanceid, "concept"),
-            }
-        )
+        activity_item = {
+            "editlogid": str(edit.editlogid),
+            "edittype": edit.edittype,
+            "edittype_label": edittype_label,
+            "timestamp": (edit.timestamp.isoformat() if edit.timestamp else None),
+            "user_username": edit.user_username,
+            "resource_id": edit.resourceinstanceid,
+            "resource_type": type_map.get(edit.resourceinstanceid, "concept"),
+        }
+        if may_see_editor_personal_details:
+            activity_item["user_firstname"] = edit.user_firstname
+            activity_item["user_lastname"] = edit.user_lastname
+        activity.append(activity_item)
         if len(activity) >= max_items:
             break
 
