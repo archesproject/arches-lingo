@@ -11,6 +11,7 @@ import Message from "openvue/message";
 import Password from "openvue/password";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import {
     fetchUserProfile,
     updateUserProfile,
@@ -24,6 +25,7 @@ import {
 } from "@/arches_lingo/constants.ts";
 import { useReportUnsavedChanges } from "@/arches_lingo/composables/useEditorDirtyState.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type { User } from "@/arches_lingo/types.ts";
 
@@ -33,7 +35,11 @@ const toast = useToast();
 const userStore = useUserStore();
 
 // Profile form state
-const isLoading = ref(true);
+const {
+    isLoading,
+    fetchError: profileFetchError,
+    trackFetch,
+} = useFetchState({ initiallyLoading: true });
 const isSavingProfile = ref(false);
 const profile = ref<User>({
     username: "",
@@ -78,21 +84,15 @@ useReportUnsavedChanges(
     () => hasUnsavedProfileChanges.value || hasUnsavedPasswordChanges.value,
 );
 
-onMounted(async () => {
-    try {
+// On failure the form isn't rendered: saving it would PATCH blank values.
+async function fetchProfile() {
+    await trackFetch(async () => {
         profile.value = await fetchUserProfile();
         savedProfile.value = { ...profile.value };
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to load profile"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    } finally {
-        isLoading.value = false;
-    }
-});
+    });
+}
+
+onMounted(fetchProfile);
 
 async function saveProfile() {
     isSavingProfile.value = true;
@@ -224,6 +224,12 @@ async function submitPasswordChange() {
                         />
                     </div>
 
+                    <FetchErrorMessage
+                        v-else-if="profileFetchError"
+                        :subject="$gettext('profile')"
+                        :error="profileFetchError"
+                        @retry="fetchProfile"
+                    />
                     <form
                         v-else
                         class="profile-form"

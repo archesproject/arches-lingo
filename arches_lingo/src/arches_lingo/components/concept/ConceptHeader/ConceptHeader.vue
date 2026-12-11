@@ -2,7 +2,6 @@
 import { computed, inject, onMounted, ref, watch } from "vue";
 
 import { useGettext } from "vue3-gettext";
-import { useToast } from "openvue/usetoast";
 import { storeToRefs } from "pinia";
 
 import Button from "openvue/button";
@@ -12,6 +11,7 @@ import ConceptHeaderToolbar from "@/arches_lingo/components/concept/ConceptHeade
 import ConceptMergeHistory from "@/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue";
 import GetAsMenu from "@/arches_lingo/components/generic/GetAsMenu.vue";
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import {
     fetchResourceIdentifiers,
@@ -19,8 +19,6 @@ import {
 } from "@/arches_lingo/api.ts";
 import {
     CONCEPT_TYPE_NODE_ALIAS,
-    DEFAULT_ERROR_TOAST_LIFE,
-    ERROR,
     SKOS_PREF_LABEL_URI,
     SKOS_ALT_LABEL_URI,
 } from "@/arches_lingo/constants.ts";
@@ -62,7 +60,6 @@ const resourceInstanceLifecycleState = inject<
 >("resourceInstanceLifecycleState");
 
 const { $gettext } = useGettext();
-const toast = useToast();
 const { copyToClipboard } = useCopyToClipboard();
 
 const resourceStore = useResourceStore();
@@ -79,6 +76,22 @@ const conceptIdentifierValue = ref<string>();
 const conceptTypeTile = ref();
 const isWidgetLoading = ref(false);
 const ancestorLabelsById = ref<Map<string, Label[]>>(new Map());
+// The concept resource (shared store) and its identifier fetch separately, so
+// each keeps its error and Retry re-runs only what failed. A failed lifecycle
+// state (ComponentManager) keeps the rest of the header on screen.
+const resourceFetchError = ref<unknown>();
+const identifierFetchError = ref<unknown>();
+const lifecycleStateFetchError = inject<Ref<unknown> | undefined>(
+    "resourceInstanceLifecycleStateFetchError",
+    undefined,
+);
+const retryLifecycleStateFetch = inject<(() => Promise<void>) | undefined>(
+    "retryResourceInstanceLifecycleStateFetch",
+    undefined,
+);
+const headerFetchError = computed(
+    () => resourceFetchError.value ?? identifierFetchError.value,
+);
 
 async function copyUriToClipboard(uri: string): Promise<void> {
     await copyToClipboard(uri, {
@@ -95,43 +108,51 @@ const isLoading = computed(function () {
     return false;
 });
 
-onMounted(() => {
+function fetchIdentifier() {
     if (!props.resourceInstanceId) {
         isIdentifierLoaded.value = true;
         return;
     }
 
+    isIdentifierLoaded.value = false;
+    identifierFetchError.value = undefined;
     fetchResourceIdentifiers(props.resourceInstanceId)
         .then((resourceIdentifiers) => {
             conceptIdentifierValue.value = resourceIdentifiers?.[0]?.identifier;
         })
         .catch((error) => {
-            toast.add({
-                severity: ERROR,
-                life: DEFAULT_ERROR_TOAST_LIFE,
-                summary: $gettext("Unable to fetch concept"),
-                detail: error instanceof Error ? error.message : undefined,
-            });
+            identifierFetchError.value = error;
         })
         .finally(() => {
             isIdentifierLoaded.value = true;
         });
-});
+}
+
+function retryFetch() {
+    if (identifierFetchError.value) {
+        fetchIdentifier();
+    }
+    if (resourceFetchError.value) {
+        resourceFetchError.value = undefined;
+        isResourceLoaded.value = false;
+        resourceStore.refreshResource();
+    }
+}
+
+onMounted(fetchIdentifier);
 
 watch(
     [() => resourceStore.resource.value, () => resourceStore.error.value],
     async ([resource, storeError]) => {
         if (storeError) {
-            toast.add({
-                severity: ERROR,
-                life: DEFAULT_ERROR_TOAST_LIFE,
-                summary: $gettext("Unable to fetch concept"),
-                detail: storeError.message,
-            });
+            resourceFetchError.value = storeError;
             isResourceLoaded.value = true;
             return;
         }
         if (!resource || !props.resourceInstanceId) return;
+
+        // A section's Retry may have reloaded the shared resource.
+        resourceFetchError.value = undefined;
 
         concept.value = resource;
         conceptTypeTile.value =
@@ -331,8 +352,15 @@ function extractConceptHeaderData(resource: ResourceInstanceResult) {
         >
             <Skeleton height="5.5rem" />
         </div>
+        <FetchErrorMessage
+            v-else-if="headerFetchError"
+            :subject="$gettext('concept')"
+            :error="headerFetchError"
+            is-page-level
+            @retry="retryFetch"
+        />
         <div
-            v-show="!isLoading"
+            v-show="!isLoading && !headerFetchError"
             class="header-content"
         >
             <div class="concept-header-section">
@@ -418,7 +446,13 @@ function extractConceptHeaderData(resource: ResourceInstanceResult) {
                                     resourceInstanceLifecycleState?.name
                                 "
                             />
-                            <span v-if="!resourceInstanceLifecycleState">
+                            <FetchErrorMessage
+                                v-if="lifecycleStateFetchError"
+                                :subject="$gettext('lifecycle state')"
+                                :error="lifecycleStateFetchError"
+                                @retry="retryLifecycleStateFetch"
+                            />
+                            <span v-else-if="!resourceInstanceLifecycleState">
                                 --
                             </span>
                         </span>

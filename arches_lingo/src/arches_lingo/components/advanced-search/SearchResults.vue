@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId, useTemplateRef, watch } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
@@ -9,6 +9,7 @@ import Checkbox from "openvue/checkbox";
 import Paginator from "openvue/paginator";
 
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
+import DisabledReasonButton from "@/arches_lingo/components/generic/DisabledReasonButton.vue";
 import ReconciliationWorksheetExportButton from "@/arches_lingo/components/generic/ReconciliationWorksheetExportButton.vue";
 
 import { useAnnouncer } from "@/arches_lingo/composables/useAnnouncer.ts";
@@ -33,6 +34,7 @@ const props = defineProps<{
     results: AdvancedSearchResponse | null;
     loading: boolean;
     selectedIds: Set<string>;
+    allResultsSelected?: boolean;
     // Null hides the worksheet download, e.g. for users who are not editors.
     worksheetQuery: AdvancedSearchQuery | null;
 }>();
@@ -40,11 +42,13 @@ const props = defineProps<{
 const emit = defineEmits<{
     (event: "page-change", page: number): void;
     (event: "toggle-select", id: string): void;
+    (event: "select-page"): void;
     (event: "select-all"): void;
     (event: "deselect-all"): void;
 }>();
 
 const expandedRows = ref<Set<string>>(new Set());
+const hasResults = computed(() => Boolean(props.results?.total_results));
 const resultsList = useTemplateRef<HTMLUListElement>("resultsList");
 const resultActionsHintId = useId();
 const {
@@ -93,6 +97,10 @@ function getResultAccessibleName(item: AdvancedSearchResponse["data"][number]) {
         .join(", ");
 }
 
+function isResultSelected(id: string) {
+    return props.allResultsSelected || props.selectedIds.has(id);
+}
+
 function getResultRows() {
     return [
         ...(resultsList.value?.querySelectorAll<HTMLElement>(":scope > li") ??
@@ -136,21 +144,44 @@ function onPageChange(event: { page: number }) {
                     })
                 }}
             </span>
+            <span
+                role="status"
+                class="all-results-status"
+            >
+                <template v-if="allResultsSelected">
+                    {{ $gettext("All results selected") }}
+                </template>
+            </span>
             <div class="results-actions">
                 <ReconciliationWorksheetExportButton
                     v-if="worksheetQuery && results.total_results > 0"
                     :scope="{ query: worksheetQuery }"
                 />
-                <Button
+                <DisabledReasonButton
+                    :label="$gettext('Select Page')"
+                    size="small"
+                    text
+                    :disabled="loading"
+                    :is-disabled="!hasResults"
+                    :disabled-reason="$gettext('The search found no results.')"
+                    @click="$emit('select-page')"
+                />
+                <DisabledReasonButton
                     :label="$gettext('Select All')"
                     size="small"
                     text
+                    :disabled="loading"
+                    :is-disabled="!hasResults"
+                    :disabled-reason="$gettext('The search found no results.')"
                     @click="$emit('select-all')"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Deselect All')"
                     size="small"
                     text
+                    :disabled="loading"
+                    :is-disabled="!hasResults"
+                    :disabled-reason="$gettext('The search found no results.')"
                     @click="$emit('deselect-all')"
                 />
             </div>
@@ -192,7 +223,7 @@ function onPageChange(event: { page: number }) {
             >
                 <div class="result-row">
                     <Checkbox
-                        :model-value="selectedIds.has(item.id)"
+                        :model-value="isResultSelected(item.id)"
                         binary
                         :tabindex="getResultTabIndex(resultIndex)"
                         :aria-label="
@@ -360,6 +391,11 @@ function onPageChange(event: { page: number }) {
     font-weight: var(--p-lingo-font-weight-normal);
     font-size: var(--p-lingo-font-size-smallnormal);
     color: var(--p-text-color);
+}
+
+.all-results-status {
+    font-size: var(--p-lingo-font-size-xsmall);
+    color: var(--p-lingo-accent-color);
 }
 
 .results-actions {

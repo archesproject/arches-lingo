@@ -2,12 +2,12 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 import { RouterLink } from "vue-router";
-import { useToast } from "openvue/usetoast";
 import { storeToRefs } from "pinia";
 
 import Skeleton from "openvue/skeleton";
-import Message from "openvue/message";
 import Tag from "openvue/tag";
+
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import { fetchConceptChildren } from "@/arches_lingo/api.ts";
 import { getConceptIcon, sortItemsByLabel } from "@/arches_lingo/utils.ts";
@@ -15,8 +15,6 @@ import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 import { useResourceStore } from "@/arches_lingo/composables/useResourceStore.ts";
 import { routeNames } from "@/arches_lingo/routes.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
-
-import { DEFAULT_ERROR_TOAST_LIFE, ERROR } from "@/arches_lingo/constants.ts";
 
 import type { Concept, DataComponentMode } from "@/arches_lingo/types.ts";
 
@@ -32,7 +30,6 @@ const props = defineProps<{
 }>();
 
 const { $gettext } = useGettext();
-const toast = useToast();
 const resourceStore = useResourceStore();
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 
@@ -87,15 +84,14 @@ async function loadNarrowerConcepts() {
     } catch (error) {
         fetchError.value =
             error instanceof Error ? error : new Error(String(error));
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch narrower concepts"),
-            detail: fetchError.value.message,
-        });
     } finally {
         isLoading.value = false;
     }
+}
+
+function retryFetchingNarrowerConcepts() {
+    isLoading.value = true;
+    loadNarrowerConcepts();
 }
 </script>
 
@@ -104,13 +100,12 @@ async function loadNarrowerConcepts() {
         v-if="isLoading"
         style="width: 100%"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="fetchError"
-        severity="error"
-        size="small"
-    >
-        {{ fetchError.message }}
-    </Message>
+        :subject="$gettext('narrower concepts')"
+        :error="fetchError"
+        @retry="retryFetchingNarrowerConcepts"
+    />
     <div
         v-else
         class="viewer-section"

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useGettext } from "vue3-gettext";
-import { useToast } from "openvue/usetoast";
 import { storeToRefs } from "pinia";
 
 import MultiSelect from "openvue/multiselect";
@@ -14,11 +13,12 @@ import {
     fetchLingoResources,
     fetchMissingTranslations,
 } from "@/arches_lingo/api.ts";
-import { DEFAULT_ERROR_TOAST_LIFE, ERROR } from "@/arches_lingo/constants.ts";
 import { useAnnouncer } from "@/arches_lingo/composables/useAnnouncer.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 import { extractDescriptors } from "@/arches_lingo/utils.ts";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import BreakdownsGrid from "@/arches_lingo/components/dashboard/BreakdownsGrid.vue";
 import DashboardStatCards from "@/arches_lingo/components/dashboard/DashboardStatCards.vue";
 import MissingTranslationsPanel from "@/arches_lingo/components/dashboard/MissingTranslationsPanel.vue";
@@ -33,7 +33,6 @@ import type {
 import type { ActivityPeriod } from "@/arches_lingo/components/dashboard/RecentActivityTable.vue";
 import type { ResourceInstanceResult } from "@/arches_lingo/types.ts";
 
-const toast = useToast();
 const { $gettext, interpolate } = useGettext();
 const { announce } = useAnnouncer();
 
@@ -47,10 +46,16 @@ function getSchemeOptionLabel(scheme: ResourceInstanceResult) {
         $gettext("Unnamed scheme")
     );
 }
+const { fetchError: schemesError, trackFetch: trackSchemesFetch } =
+    useFetchState();
 const selectedSchemeIds = ref<string[]>([]);
 
-const isStatsLoading = ref(true);
 const stats = ref<DashboardStats | null>(null);
+const {
+    isLoading: isStatsLoading,
+    fetchError: statsError,
+    trackFetch: trackStatsFetch,
+} = useFetchState({ initiallyLoading: true });
 
 const ACTIVITY_PERIODS = computed<ActivityPeriod[]>(() => [
     { label: $gettext("Last 24 hours"), days: 1 },
@@ -68,79 +73,61 @@ watch(ACTIVITY_PERIODS, (periods) => {
 });
 
 const languages = ref<Language[]>([]);
+const { fetchError: languagesError, trackFetch: trackLanguagesFetch } =
+    useFetchState();
 const translationLanguage = ref<Language | null>(null);
-const isMissingLoading = ref(false);
+const {
+    isLoading: isMissingLoading,
+    fetchError: missingTranslationsError,
+    trackFetch: trackMissingTranslationsFetch,
+} = useFetchState();
 const missingTranslations = ref<MissingTranslationsResponse | null>(null);
 const missingPage = ref(0);
 
 async function loadSchemes() {
-    try {
+    await trackSchemesFetch(async () => {
         const data = await fetchLingoResources("scheme");
         schemes.value = data;
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch schemes"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 async function loadLanguages() {
-    try {
+    await trackLanguagesFetch(async () => {
         const response = await fetchLanguages();
         languages.value = (response.languages ?? response) as Language[];
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch languages"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 async function loadStats() {
-    isStatsLoading.value = true;
-    try {
+    const isFetched = await trackStatsFetch(async () => {
         stats.value = await fetchDashboardStats(
             selectedSchemeIds.value.length
                 ? selectedSchemeIds.value
                 : undefined,
             selectedActivityPeriod.value.days,
         );
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch dashboard data"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+    });
+    if (!isFetched) {
+        // Clear stale numbers so a failed filter change doesn't show old totals.
+        stats.value = null;
     }
-    isStatsLoading.value = false;
 }
 
 async function loadMissingTranslations() {
-    if (!translationLanguage.value) return;
-    isMissingLoading.value = true;
-    try {
+    const languageCode = translationLanguage.value?.code;
+    if (!languageCode) return;
+    const isFetched = await trackMissingTranslationsFetch(async () => {
         missingTranslations.value = await fetchMissingTranslations(
-            translationLanguage.value.code,
+            languageCode,
             selectedSchemeIds.value.length
                 ? selectedSchemeIds.value
                 : undefined,
             missingPage.value + 1,
         );
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch missing translations"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+    });
+    if (!isFetched) {
+        missingTranslations.value = null;
     }
-    isMissingLoading.value = false;
 }
 
 const greeting = computed(() => {
@@ -176,6 +163,8 @@ onMounted(async () => {
 watch(
     isStatsLoading,
     (isLoading) => {
+        // A failure is announced by the error message's alert role instead.
+        if (!isLoading && statsError.value) return;
         announce(
             isLoading
                 ? $gettext(
@@ -200,33 +189,41 @@ watch(
                 <template v-else>{{ greeting }}</template>
             </h1>
             <div class="dashboard-filters">
-                <label
-                    for="scheme-filter"
-                    class="filter-label"
-                >
-                    {{ $gettext("Schemes") }}:
-                </label>
-                <MultiSelect
-                    v-model="selectedSchemeIds"
-                    input-id="scheme-filter"
-                    :options="schemes"
-                    :option-label="getSchemeOptionLabel"
-                    option-value="resourceinstanceid"
-                    :placeholder="$gettext('All schemes')"
-                    :max-selected-labels="2"
-                    :selected-items-label="
-                        $gettext('%{count} schemes selected', {
-                            count: String(selectedSchemeIds.length),
-                        })
-                    "
-                    display="chip"
-                    filter
-                    class="scheme-select"
-                >
-                    <template #option="slotProps">
-                        {{ getSchemeOptionLabel(slotProps.option) }}
-                    </template>
-                </MultiSelect>
+                <FetchErrorMessage
+                    v-if="schemesError"
+                    :subject="$gettext('scheme filter')"
+                    :error="schemesError"
+                    @retry="loadSchemes"
+                />
+                <template v-else>
+                    <label
+                        for="scheme-filter"
+                        class="filter-label"
+                    >
+                        {{ $gettext("Schemes") }}:
+                    </label>
+                    <MultiSelect
+                        v-model="selectedSchemeIds"
+                        input-id="scheme-filter"
+                        :options="schemes"
+                        :option-label="getSchemeOptionLabel"
+                        option-value="resourceinstanceid"
+                        :placeholder="$gettext('All schemes')"
+                        :max-selected-labels="2"
+                        :selected-items-label="
+                            $gettext('%{count} schemes selected', {
+                                count: String(selectedSchemeIds.length),
+                            })
+                        "
+                        display="chip"
+                        filter
+                        class="scheme-select"
+                    >
+                        <template #option="slotProps">
+                            {{ getSchemeOptionLabel(slotProps.option) }}
+                        </template>
+                    </MultiSelect>
+                </template>
             </div>
         </div>
 
@@ -247,29 +244,41 @@ watch(
             }}</span>
         </Message>
 
-        <DashboardStatCards
-            :stats="stats"
-            :is-loading="isStatsLoading"
+        <FetchErrorMessage
+            v-if="statsError && !isStatsLoading"
+            :subject="$gettext('dashboard statistics')"
+            :error="statsError"
+            @retry="loadStats"
         />
+        <template v-else>
+            <DashboardStatCards
+                :stats="stats"
+                :is-loading="isStatsLoading"
+            />
 
-        <BreakdownsGrid
-            :stats="stats"
-            :is-loading="isStatsLoading"
-        />
+            <BreakdownsGrid
+                :stats="stats"
+                :is-loading="isStatsLoading"
+            />
 
-        <RecentActivityTable
-            v-model:selected-activity-period="selectedActivityPeriod"
-            :stats="stats"
-            :is-loading="isStatsLoading"
-            :activity-periods="ACTIVITY_PERIODS"
-        />
+            <RecentActivityTable
+                v-model:selected-activity-period="selectedActivityPeriod"
+                :stats="stats"
+                :is-loading="isStatsLoading"
+                :activity-periods="ACTIVITY_PERIODS"
+            />
+        </template>
 
         <MissingTranslationsPanel
             v-model:translation-language="translationLanguage"
             :languages="languages"
+            :languages-fetch-error="languagesError"
             :is-loading="isMissingLoading"
+            :fetch-error="missingTranslationsError"
             :missing-translations="missingTranslations"
             :missing-page="missingPage"
+            @retry="loadMissingTranslations"
+            @retry-languages="loadLanguages"
             @page-change="onPageChange"
         />
 
