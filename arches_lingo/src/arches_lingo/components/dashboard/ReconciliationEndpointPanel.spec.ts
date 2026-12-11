@@ -40,6 +40,7 @@ function mountPanel(settingsOverrides: Partial<AppSettings>): VueWrapper {
         arches_version: "8.1",
         lingo_version: "1.2",
         accessibility_mode: false,
+        language_code: "en",
         ...settingsOverrides,
     };
     return mount(ReconciliationEndpointPanel, {

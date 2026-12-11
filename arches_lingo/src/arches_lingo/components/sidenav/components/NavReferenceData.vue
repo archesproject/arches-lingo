@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watchEffect } from "vue";
+import { computed } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import { generateArchesURL } from "@/arches/utils/generate-arches-url.ts";
@@ -17,9 +17,7 @@ const props = defineProps<{
 
 const userStore = useUserStore();
 
-const navSection = ref<SideNavMenuItem>(props.item);
-
-watchEffect(() => {
+const navSection = computed<SideNavMenuItem>(() => {
     const baseChildren: SideNavMenuItem[] = [
         {
             key: "contributors",
@@ -48,9 +46,12 @@ watchEffect(() => {
     };
 
     if (userStore.isStaff) {
-        navSection.value.items = [...baseChildren, controlledListManagerItem];
+        return {
+            ...props.item,
+            items: [...baseChildren, controlledListManagerItem],
+        };
     } else {
-        navSection.value.items = [...baseChildren];
+        return { ...props.item, items: [...baseChildren] };
     }
 });
 </script>

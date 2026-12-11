@@ -1,3 +1,5 @@
+import { defineComponent, h, nextTick, ref } from "vue";
+import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConfirmationOptions } from "openvue/confirmationoptions";
@@ -18,6 +20,7 @@ vi.mock("vue3-gettext", () => ({
 import {
     useConfirmDiscard,
     useEditorDirtyState,
+    useReportUnsavedChanges,
 } from "@/arches_lingo/composables/useEditorDirtyState.ts";
 
 describe("useConfirmDiscard", () => {
@@ -60,5 +63,57 @@ describe("useConfirmDiscard", () => {
 
         requiredConfirmations[0].accept!();
         expect(firstOnDiscard).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("useReportUnsavedChanges", () => {
+    const { isEditorDirty } = useEditorDirtyState();
+
+    function mountPageWithUnsavedChanges() {
+        const hasUnsavedChanges = ref(false);
+        const page = mount(
+            defineComponent({
+                setup() {
+                    useReportUnsavedChanges(() => hasUnsavedChanges.value);
+                    return () => h("div");
+                },
+            }),
+        );
+        return { page, hasUnsavedChanges };
+    }
+
+    afterEach(() => {
+        isEditorDirty.value = false;
+    });
+
+    it("reports a page's unsaved changes to the shared dirty state", async () => {
+        const { hasUnsavedChanges } = mountPageWithUnsavedChanges();
+
+        hasUnsavedChanges.value = true;
+        await nextTick();
+        expect(isEditorDirty.value).toBe(true);
+
+        hasUnsavedChanges.value = false;
+        await nextTick();
+        expect(isEditorDirty.value).toBe(false);
+    });
+
+    it("clears the dirty state its page set when the page unmounts", async () => {
+        const { page, hasUnsavedChanges } = mountPageWithUnsavedChanges();
+        hasUnsavedChanges.value = true;
+        await nextTick();
+
+        page.unmount();
+
+        expect(isEditorDirty.value).toBe(false);
+    });
+
+    it("leaves dirty state set by another editor when its page unmounts clean", () => {
+        const { page } = mountPageWithUnsavedChanges();
+        isEditorDirty.value = true;
+
+        page.unmount();
+
+        expect(isEditorDirty.value).toBe(true);
     });
 });
