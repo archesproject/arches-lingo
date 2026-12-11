@@ -1,5 +1,6 @@
 from http import HTTPStatus
 
+from django.db import transaction
 from django.utils.translation import gettext as _
 
 from arches.app.models.models import ResourceIdentifier
@@ -19,10 +20,16 @@ from arches_lingo.const import (
 )
 from arches_lingo.mixins.permissions import LingoEditorMixin
 from arches_lingo.permissions import is_lingo_admin
+from arches_lingo.utils.identifier_resolution import (
+    SchemeIdentifierConflict,
+    SchemeIdentifierError,
+    validated_scheme_identifier,
+)
 from arches_lingo.utils.scheme_lock import is_scheme_locked
 
 
 class SchemeIdentifierView(LingoEditorMixin, APIBase):
+    @transaction.atomic
     def post(self, request, scheme_resource_instance_id):
         if is_scheme_locked(scheme_resource_instance_id) and not is_lingo_admin(
             request.user
@@ -34,10 +41,23 @@ class SchemeIdentifierView(LingoEditorMixin, APIBase):
             )
 
         request_json = JSONDeserializer().deserialize(request.body)
-        identifier = request_json.get("identifier", "")
 
-        if not identifier:
-            return JSONErrorResponse("identifier is required", status=400)
+        try:
+            identifier = validated_scheme_identifier(
+                request_json.get("identifier"), scheme_resource_instance_id
+            )
+        except SchemeIdentifierConflict as error:
+            return JSONErrorResponse(
+                title=_("Identifier is already in use."),
+                message=str(error),
+                status=HTTPStatus.CONFLICT,
+            )
+        except SchemeIdentifierError as error:
+            return JSONErrorResponse(
+                title=_("Invalid identifier."),
+                message=str(error),
+                status=HTTPStatus.BAD_REQUEST,
+            )
 
         resource_identifier, _identifier_was_created = (
             ResourceIdentifier.objects.update_or_create(
