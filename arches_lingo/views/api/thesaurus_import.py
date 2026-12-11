@@ -24,9 +24,18 @@ class ThesaurusImportView(LingoImportMixin, View):
                 message=_("No file uploaded. Please provide a SKOS file."),
                 status=HTTPStatus.BAD_REQUEST,
             )
+        overwrite_option = request.POST.get("overwrite_option", "").strip()
+        if not overwrite_option:
+            return JSONErrorResponse(
+                title=_("Import failed"),
+                message=_(
+                    "No overwrite option provided. Choose whether to overwrite or ignore existing schemes and concepts."
+                ),
+                status=HTTPStatus.BAD_REQUEST,
+            )
         try:
             import_result = import_thesaurus_file(
-                request.user, thesaurus_file, request.POST.get("overwrite_option")
+                request.user, thesaurus_file, overwrite_option
             )
         except ValueError as error:
             return JSONErrorResponse(

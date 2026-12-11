@@ -114,6 +114,23 @@ class ThesaurusImportViewTests(TestCase):
 
         self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
 
+    @patch.object(LingoResourceImporter, "write")
+    def test_import_without_an_overwrite_option_is_rejected(self, mock_write):
+        self.client.force_login(self.lingo_editor)
+
+        for missing_option in ({}, {"overwrite_option": "  "}):
+            with self.subTest(missing_option=missing_option):
+                thesaurus_file = SimpleUploadedFile(
+                    "thesaurus.xml", b"<rdf:RDF/>", content_type="application/xml"
+                )
+                response = self.client.post(
+                    self.import_url, {"file": thesaurus_file, **missing_option}
+                )
+
+                self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertFalse(mock_write.called)
+        self.assertFalse(LoadEvent.objects.exists())
+
     def test_user_without_a_lingo_group_cannot_import(self):
         self.client.force_login(self.user_without_lingo_group)
 
