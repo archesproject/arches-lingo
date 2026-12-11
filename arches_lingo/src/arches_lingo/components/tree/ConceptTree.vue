@@ -21,7 +21,6 @@ import {
     NavigationFailureType,
 } from "vue-router";
 import { useGettext } from "vue3-gettext";
-import { useToast } from "openvue/usetoast";
 import { storeToRefs } from "pinia";
 import Skeleton from "openvue/skeleton";
 import InputText from "openvue/inputtext";
@@ -30,11 +29,8 @@ import Message from "openvue/message";
 import Tree from "openvue/tree";
 
 import TreeRow from "@/arches_lingo/components/tree/components/TreeRow/TreeRow.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
-import {
-    DEFAULT_ERROR_TOAST_LIFE,
-    ERROR,
-} from "@/arches_controlled_lists/constants.ts";
 import {
     LOCKED_LIFECYCLE_STATE_ID,
     RETIRED_LIFECYCLE_STATE_ID,
@@ -59,6 +55,7 @@ import {
 import { useCappedTreeFilter } from "@/arches_lingo/components/tree/utils/capped-filter.ts";
 import { useTreeKeyboardNavigation } from "@/arches_lingo/components/tree/utils/tree-keyboard-navigation.ts";
 import LifecycleStateFilter from "@/arches_lingo/components/tree/components/LifecycleStateFilter.vue";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type {
     TreePassThroughMethodOptions,
@@ -87,7 +84,6 @@ const resourceInstanceLifecycleStates = inject<
     Ref<ResourceInstanceLifecycleState[] | undefined>
 >("resourceInstanceLifecycleStates");
 
-const toast = useToast();
 const { $gettext } = useGettext();
 const route = useRoute();
 const router = useRouter();
@@ -141,22 +137,54 @@ const SKELETON_ROW_COUNT = 14;
 const suppressScrollOnNextRouteSelect = ref(false);
 const hasCompletedInitialLoad = ref(false);
 
+interface TreeFetchFailure {
+    // Identifies the fetch, so a later success of the same fetch clears it.
+    fetchKey: string;
+    subject: string;
+    error: unknown;
+    retry: () => Promise<void>;
+}
+
+const conceptsFetchError = ref<unknown>();
+const {
+    fetchError: lifecycleStatesFetchError,
+    trackFetch: trackLifecycleStatesFetch,
+} = useFetchState();
+// The latest failed child or ancestor-path fetch. Shown above the tree rather
+// than inside the failed row, so the Retry button stays out of the tree's
+// roving keyboard navigation.
+const treeFetchFailure = ref<TreeFetchFailure | null>(null);
+
 const conceptStore = useConceptStore();
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 
 onMounted(async () => {
+    const hasFetchedConcepts = await fetchConcepts();
+    await fetchTreeLifecycleStates();
+    if (hasFetchedConcepts) {
+        await showFetchedConcepts();
+    }
+});
+
+async function fetchConcepts(): Promise<boolean> {
+    conceptsFetchError.value = undefined;
     try {
         await conceptStore.initialize();
+        return true;
     } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch concepts"),
-            detail: (error as Error).message,
-        });
+        conceptsFetchError.value = error;
+        return false;
     }
+}
 
-    try {
+async function retryFetchingConcepts() {
+    if (await fetchConcepts()) {
+        await showFetchedConcepts();
+    }
+}
+
+async function fetchTreeLifecycleStates() {
+    await trackLifecycleStatesFetch(async () => {
         lifecycleStates.value = await fetchLifecycleStates();
 
         if (!route.query.lifecycle) {
@@ -164,15 +192,10 @@ onMounted(async () => {
                 (state) => state.id,
             );
         }
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch lifecycle states"),
-            detail: (error as Error).message,
-        });
-    }
+    });
+}
 
+async function showFetchedConcepts() {
     const priorSortedSchemeIds = tree.value.map((treeNode) => treeNode.key);
 
     schemes.value = [...conceptStore.schemes].sort((schemeA, schemeB) => {
@@ -190,7 +213,7 @@ onMounted(async () => {
     }
 
     hasCompletedInitialLoad.value = true;
-});
+}
 
 const resourceInstanceLifecycleStateCanEditById = computed(() =>
     Object.fromEntries(
@@ -872,10 +895,21 @@ async function revealConceptInTree(
         return;
     }
 
+    const revealFetchKey = `reveal:${conceptId}`;
+    const retryRevealingConcept = async () => {
+        await revealConceptInTree(conceptId, true, preferredOccurrenceKey);
+    };
+
     let paths: Array<{ searchResults: Array<{ id: string }> }>;
     try {
         paths = await fetchConceptAncestorPaths(conceptId);
-    } catch {
+    } catch (error) {
+        showTreeFetchFailure(
+            revealFetchKey,
+            $gettext("the hierarchy of this concept"),
+            error,
+            retryRevealingConcept,
+        );
         return;
     }
 
@@ -894,13 +928,13 @@ async function revealConceptInTree(
         loadingNodeKeys.add(occurrenceKey);
         try {
             await conceptStore.loadChildren(ancestor.id);
-        } catch {
-            toast.add({
-                severity: ERROR,
-                life: DEFAULT_ERROR_TOAST_LIFE,
-                summary: $gettext("Unable to fetch concepts"),
-                detail: $gettext("Failed to load concept path."),
-            });
+        } catch (error) {
+            showTreeFetchFailure(
+                revealFetchKey,
+                $gettext("the hierarchy of this concept"),
+                error,
+                retryRevealingConcept,
+            );
             return;
         } finally {
             loadingNodeKeys.delete(occurrenceKey);
@@ -908,6 +942,7 @@ async function revealConceptInTree(
         await nextTick();
     }
 
+    clearTreeFetchFailure(revealFetchKey);
     scrollToItemInTree(conceptId, shouldScroll, preferredOccurrenceKey);
 }
 
@@ -965,19 +1000,7 @@ async function onNodeSelect(node: TreeNode) {
         !conceptStore.hasLoadedChildren(conceptId) &&
         concept.has_narrower
     ) {
-        const nodeKey = node.key as string;
-        loadingNodeKeys.add(nodeKey);
-        conceptStore
-            .loadChildren(conceptId)
-            .catch(() => {
-                toast.add({
-                    severity: ERROR,
-                    life: DEFAULT_ERROR_TOAST_LIFE,
-                    summary: $gettext("Unable to fetch concepts"),
-                    detail: $gettext("Failed to load child concepts."),
-                });
-            })
-            .finally(() => loadingNodeKeys.delete(nodeKey));
+        fetchChildConcepts(node);
     }
 
     const selectedKeysBeforeNavigation = { ...selectedKeys.value };
@@ -1103,8 +1126,6 @@ async function onNodeExpand(node: TreeNode) {
     const concept = conceptStore.findConcept(conceptId);
     if (!concept || conceptStore.hasLoadedChildren(conceptId)) return;
 
-    const nodeKey: string = node.key as string;
-    loadingNodeKeys.add(nodeKey);
     announce(
         $gettext(
             "Loading narrower concepts of %{label}",
@@ -1112,8 +1133,8 @@ async function onNodeExpand(node: TreeNode) {
             true,
         ),
     );
-    try {
-        await conceptStore.loadChildren(conceptId);
+    const hasFetched = await fetchChildConcepts(node);
+    if (hasFetched) {
         announce(
             $gettext(
                 "Narrower concepts of %{label} loaded",
@@ -1121,16 +1142,55 @@ async function onNodeExpand(node: TreeNode) {
                 true,
             ),
         );
-    } catch {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch concepts"),
-            detail: $gettext("Failed to load child concepts."),
-        });
+    }
+}
+
+async function fetchChildConcepts(node: TreeNode): Promise<boolean> {
+    const nodeKey = node.key as string;
+    const childrenFetchKey = `children:${node.data.id}`;
+    loadingNodeKeys.add(nodeKey);
+    try {
+        await conceptStore.loadChildren(node.data.id);
+        clearTreeFetchFailure(childrenFetchKey);
+        return true;
+    } catch (error) {
+        showTreeFetchFailure(
+            childrenFetchKey,
+            $gettext(
+                "narrower concepts of %{label}",
+                { label: node.label ?? "" },
+                true,
+            ),
+            error,
+            async () => {
+                await fetchChildConcepts(node);
+            },
+        );
+        return false;
     } finally {
         loadingNodeKeys.delete(nodeKey);
     }
+}
+
+function showTreeFetchFailure(
+    fetchKey: string,
+    subject: string,
+    error: unknown,
+    retry: () => Promise<void>,
+) {
+    treeFetchFailure.value = { fetchKey, subject, error, retry };
+}
+
+function clearTreeFetchFailure(fetchKey: string) {
+    if (treeFetchFailure.value?.fetchKey === fetchKey) {
+        treeFetchFailure.value = null;
+    }
+}
+
+async function retryTreeFetchFailure() {
+    const failedFetch = treeFetchFailure.value;
+    treeFetchFailure.value = null;
+    await failedFetch?.retry();
 }
 </script>
 
@@ -1174,6 +1234,20 @@ async function onNodeExpand(node: TreeNode) {
             >
                 {{ FILTER_CAPPED_MESSAGE }}
             </Message>
+            <FetchErrorMessage
+                v-if="lifecycleStatesFetchError"
+                class="tree-fetch-error"
+                :subject="$gettext('lifecycle states')"
+                :error="lifecycleStatesFetchError"
+                @retry="fetchTreeLifecycleStates"
+            />
+            <FetchErrorMessage
+                v-if="treeFetchFailure"
+                class="tree-fetch-error"
+                :subject="treeFetchFailure.subject"
+                :error="treeFetchFailure.error"
+                @retry="retryTreeFetchFailure"
+            />
         </div>
 
         <span
@@ -1182,8 +1256,15 @@ async function onNodeExpand(node: TreeNode) {
         >
             {{ PRESS_TAB_FOR_ACTIONS }}
         </span>
+        <FetchErrorMessage
+            v-if="conceptsFetchError"
+            class="concepts-fetch-error"
+            :subject="$gettext('concepts')"
+            :error="conceptsFetchError"
+            @retry="retryFetchingConcepts"
+        />
         <div
-            v-if="!tree.length"
+            v-else-if="!tree.length"
             class="skeleton-container"
         >
             <Skeleton
@@ -1295,8 +1376,13 @@ async function onNodeExpand(node: TreeNode) {
     font-size: 0.875rem;
 }
 
-.filter-cap-message {
+.filter-cap-message,
+.tree-fetch-error {
     margin-top: 1rem;
+}
+
+.concepts-fetch-error {
+    margin: 1rem;
 }
 
 .concept-tree {

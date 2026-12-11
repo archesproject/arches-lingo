@@ -6,6 +6,7 @@ import { useGettext } from "vue3-gettext";
 
 import Button from "openvue/button";
 import Message from "openvue/message";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import PanelToggleHeader from "@/arches_lingo/components/generic/PanelToggleHeader.vue";
 import MatchLinkImportDialog from "@/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue";
 import CandidateMergeFlow from "@/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/CandidateMergeFlow.vue";
@@ -21,7 +22,6 @@ import { useConceptStore } from "@/arches_lingo/stores/useConceptStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { useCandidatePage } from "@/arches_lingo/components/ConceptMatching/composables/useCandidatePage.ts";
 import { useConceptMatchRuns } from "@/arches_lingo/components/ConceptMatching/composables/useConceptMatchRuns.ts";
-import { useErrorToast } from "@/arches_lingo/components/ConceptMatching/composables/useErrorToast.ts";
 import { useMatchReviewRoute } from "@/arches_lingo/components/ConceptMatching/composables/useMatchReviewRoute.ts";
 import {
     CANDIDATES_PER_PAGE,
@@ -29,7 +29,6 @@ import {
     CANDIDATE_STATUS_PENDING,
 } from "@/arches_lingo/components/ConceptMatching/constants.ts";
 import {
-    ERROR,
     INFO,
     SECONDARY,
     STATIC_NOTE_PASS_THROUGH,
@@ -37,6 +36,7 @@ import {
     WARN,
 } from "@/arches_lingo/constants.ts";
 import { focusWithoutScrolling } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type {
     ConceptMatchCandidate,
@@ -49,7 +49,6 @@ const refreshSchemeHierarchy = inject<() => void>("refreshSchemeHierarchy");
 const { $gettext } = useGettext();
 const conceptStore = useConceptStore();
 const { user, isEditor } = storeToRefs(useUserStore());
-const { reportError } = useErrorToast();
 
 const {
     activeRunId,
@@ -81,6 +80,7 @@ const {
 
 const {
     runs,
+    runsFetchError,
     activeRun,
     activeRunIsUnfinished,
     isCreatingRun,
@@ -117,7 +117,19 @@ const dismissedCountInView = computed(() =>
         : activeRun.value?.counts_by_status[CANDIDATE_STATUS_DISMISSED] ?? 0,
 );
 
-const showNoRunsPrompt = computed(() => !activeRun.value && !runs.value.length);
+const showNoRunsPrompt = computed(
+    () => !activeRun.value && !runs.value.length && !runsFetchError.value,
+);
+
+const { fetchError: schemesFetchError, trackFetch: trackSchemesFetch } =
+    useFetchState();
+
+const candidateFetchError = computed(() => {
+    if (!loadError.value) {
+        return undefined;
+    }
+    return new Error(loadError.value);
+});
 
 watch(
     isEditor,
@@ -160,12 +172,21 @@ watch(activeRunIsUnfinished, function (isUnfinished, wasUnfinished) {
     }
 });
 
-async function initialize(): Promise<void> {
-    try {
+async function fetchSchemes(): Promise<void> {
+    await trackSchemesFetch(async () => {
         await conceptStore.initialize();
-    } catch (error) {
-        reportError(error, $gettext("Could not load schemes."));
+    });
+}
+
+async function retryFetchingRuns(): Promise<void> {
+    await loadRuns();
+    if (!runsFetchError.value) {
+        await showNewestRunIfNoneChosen();
     }
+}
+
+async function initialize(): Promise<void> {
+    await fetchSchemes();
 
     await loadRuns();
 
@@ -349,7 +370,14 @@ function onMergeFlowAfterHide(): void {
                     }}
                 </p>
 
+                <FetchErrorMessage
+                    v-if="schemesFetchError"
+                    :subject="$gettext('schemes')"
+                    :error="schemesFetchError"
+                    @retry="fetchSchemes"
+                />
                 <MatchRunForm
+                    v-else
                     :schemes="conceptStore.schemes"
                     :is-starting-run="isCreatingRun"
                     @run-requested="onRunRequested"
@@ -378,7 +406,14 @@ function onMergeFlowAfterHide(): void {
 
             <div class="matches-results">
                 <div class="results-header">
+                    <FetchErrorMessage
+                        v-if="runsFetchError"
+                        :subject="$gettext('previous runs')"
+                        :error="runsFetchError"
+                        @retry="retryFetchingRuns"
+                    />
                     <MatchRunSelect
+                        v-else
                         :runs="runs"
                         :active-run-id="activeRunId"
                         @run-selected="onRunSelected"
@@ -413,13 +448,12 @@ function onMergeFlowAfterHide(): void {
                     :elapsed-seconds="activeRun.elapsed_seconds"
                 />
 
-                <Message
-                    v-if="loadError"
-                    :severity="ERROR"
-                    :closable="false"
-                >
-                    <span>{{ loadError }}</span>
-                </Message>
+                <FetchErrorMessage
+                    v-if="candidateFetchError"
+                    :subject="$gettext('candidate pairs')"
+                    :error="candidateFetchError"
+                    @retry="loadCandidates()"
+                />
 
                 <Message
                     v-if="hasUnshownResults"

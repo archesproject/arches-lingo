@@ -2,20 +2,18 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 import { RouterLink } from "vue-router";
-import { useToast } from "openvue/usetoast";
 import { storeToRefs } from "pinia";
 
 import Skeleton from "openvue/skeleton";
-import Message from "openvue/message";
 import Tag from "openvue/tag";
+
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import { fetchSchemeTopConcepts } from "@/arches_lingo/api.ts";
 import { getConceptIcon, sortItemsByLabel } from "@/arches_lingo/utils.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 import { routeNames } from "@/arches_lingo/routes.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
-
-import { DEFAULT_ERROR_TOAST_LIFE, ERROR } from "@/arches_lingo/constants.ts";
 
 import type { Concept, DataComponentMode } from "@/arches_lingo/types.ts";
 
@@ -31,7 +29,6 @@ const props = defineProps<{
 }>();
 
 const { $gettext } = useGettext();
-const toast = useToast();
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 
 const topConcepts = ref<Concept[]>([]);
@@ -65,12 +62,20 @@ watch(isScrollable, (scrollable) => {
     }
 });
 
-onMounted(async () => {
+onMounted(fetchTopConcepts);
+
+function retryFetchingTopConcepts() {
+    isLoading.value = true;
+    fetchTopConcepts();
+}
+
+async function fetchTopConcepts() {
     if (!props.resourceInstanceId) {
         isLoading.value = false;
         return;
     }
 
+    fetchError.value = undefined;
     try {
         const schemeData = await fetchSchemeTopConcepts(
             props.resourceInstanceId,
@@ -79,16 +84,10 @@ onMounted(async () => {
     } catch (error) {
         fetchError.value =
             error instanceof Error ? error : new Error(String(error));
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch top concepts"),
-            detail: fetchError.value.message,
-        });
     } finally {
         isLoading.value = false;
     }
-});
+}
 </script>
 
 <template>
@@ -96,13 +95,12 @@ onMounted(async () => {
         v-if="isLoading"
         style="width: 100%"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="fetchError"
-        severity="error"
-        size="small"
-    >
-        {{ fetchError.message }}
-    </Message>
+        :subject="$gettext('top concepts')"
+        :error="fetchError"
+        @retry="retryFetchingTopConcepts"
+    />
     <div
         v-else
         class="viewer-section"

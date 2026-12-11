@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 
-import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
 
 import HierarchicalPositionViewer from "@/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import HierarchicalPositionEditor from "@/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionEditor.vue";
 
 import { EDIT, VIEW } from "@/arches_lingo/constants.ts";
 
 import { fetchTileData } from "@/arches_vue_components/generics/GenericCard/api.ts";
 import { fetchConceptAncestorPaths } from "@/arches_lingo/api.ts";
+import { useFetchRetry } from "@/arches_lingo/composables/useFetchState.ts";
 import { useResourceStore } from "@/arches_lingo/composables/useResourceStore.ts";
 
 import type {
@@ -57,8 +58,10 @@ const activeTileData = computed((): ConceptClassificationStatus | undefined => {
     );
 });
 
-onMounted(async () => {
-    if (shouldCreateNewTile.value) {
+async function fetchBlankTile() {
+    isLoading.value = true;
+    fetchError.value = undefined;
+    try {
         const blankTileData = await fetchTileData(
             props.graphSlug,
             props.nodegroupAlias,
@@ -66,8 +69,25 @@ onMounted(async () => {
         tileData.value = [
             blankTileData as unknown as ConceptClassificationStatus,
         ];
+    } catch (error) {
+        fetchError.value = error;
+    } finally {
         isLoading.value = false;
-        if (props.mode === EDIT) emit("update:isEditorLoading", false);
+        emit("update:isEditorLoading", false);
+    }
+}
+
+const retryFetch = useFetchRetry({ fetchError, isLoading }, () => {
+    if (shouldCreateNewTile.value) {
+        fetchBlankTile();
+        return;
+    }
+    resourceStore.refreshResource();
+});
+
+onMounted(async () => {
+    if (shouldCreateNewTile.value) {
+        await fetchBlankTile();
     }
 });
 
@@ -83,6 +103,9 @@ watch(
 
         if (!resource || !props.resourceInstanceId || shouldCreateNewTile.value)
             return;
+
+        // Another section's Retry may have reloaded the shared resource.
+        fetchError.value = undefined;
 
         try {
             isTopConcept.value = Boolean(resource.aliased_data?.top_concept_of);
@@ -135,13 +158,11 @@ watch(
         v-if="isLoading"
         style="width: 100%"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="fetchError"
-        severity="error"
-        size="small"
-    >
-        {{ fetchError.message }}
-    </Message>
+        :error="fetchError"
+        @retry="retryFetch"
+    />
     <template v-else-if="!isTopConcept">
         <HierarchicalPositionViewer
             v-if="mode === VIEW"

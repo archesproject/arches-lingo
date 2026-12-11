@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from arches.app.models import models
 from arches.app.models.card import Card
 
-from arches.extensions.controlled_lists.models import ListItem, ListItemValue
+from arches.extensions.controlled_lists.models import ListItem
 from arches.extensions.querysets.models import ResourceTileTree
 
 from arches_lingo.const import (
@@ -35,19 +35,10 @@ from arches_lingo.utils.concept_builder import ConceptBuilder
 
 
 def build_uri_label_map(list_id: str) -> dict:
-    """Return a URI -> display-label mapping for all items in a controlled list."""
-    items = list(ListItem.objects.filter(list_id=list_id))
-    preferred_values = (
-        ListItemValue.objects.filter(list_item__in=items, valuetype_id="prefLabel")
-        .order_by("language_id")
-        .values("list_item_id", "value")
-    )
-    preferred_label_map: dict = {}
-    for preferred_value in preferred_values:
-        preferred_label_map.setdefault(
-            preferred_value["list_item_id"], preferred_value["value"]
-        )
-    return {item.uri: preferred_label_map.get(item.id, str(item.id)) for item in items}
+    """Return a URI -> display-label mapping for all items in a controlled list,
+    in the active language when the item has a label in it."""
+    items = ListItem.objects.filter(list_id=list_id).with_list_item_labels()
+    return {item.uri: item.find_best_label() or str(item.id) for item in items}
 
 
 def parse_scheme_ids(request) -> list:

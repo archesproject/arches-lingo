@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId, useTemplateRef, watch } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useGettext } from "vue3-gettext";
 import { useToast } from "openvue/usetoast";
@@ -8,17 +8,13 @@ import { useConfirm } from "openvue/useconfirm";
 import Button from "openvue/button";
 import ConfirmDialog from "openvue/confirmdialog";
 import Dialog from "openvue/dialog";
-import InputText from "openvue/inputtext";
 import Select from "openvue/select";
-import Textarea from "openvue/textarea";
 
-import {
-    createConceptSet,
-    deleteConceptSet,
-    addToConceptSet,
-    removeFromConceptSet,
-    executeAdvancedSearch,
-} from "@/arches_lingo/api.ts";
+import ConceptSetDetailsFields from "@/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
+import DisabledReasonButton from "@/arches_lingo/components/generic/DisabledReasonButton.vue";
+
+import { executeAdvancedSearch } from "@/arches_lingo/api.ts";
 import {
     DANGER,
     DEFAULT_ERROR_TOAST_LIFE,
@@ -30,6 +26,7 @@ import {
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { useConceptSetStore } from "@/arches_lingo/stores/useConceptSetStore.ts";
 import { focusNeighborAfterRemoval } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type {
     AdvancedSearchQuery,
@@ -61,11 +58,11 @@ const props = withDefaults(
 
 const emit = defineEmits<{
     (event: "load-set", conceptSetId: number): void;
-    (event: "sets-updated", sets: ConceptSetItem[]): void;
     (event: "concepts-removed"): void;
 }>();
 
 const DELETE_CONCEPT_SET_CONFIRM_GROUP = "delete-search-concept-set";
+const NEW_SET_OPTION_ID = -1;
 
 const targetSetLabelId = useId();
 const showCreateDialog = ref(false);
@@ -73,7 +70,11 @@ const showAddToSetDialog = ref(false);
 const newSetName = ref("");
 const newSetDescription = ref("");
 const targetSetId = ref<number | null>(null);
+const newSetNameForAdd = ref("");
+const newSetDescriptionForAdd = ref("");
 const isLoading = ref(false);
+const { fetchError: conceptSetsFetchError, trackFetch: trackConceptSetsFetch } =
+    useFetchState();
 const conceptSetsElement = useTemplateRef<HTMLElement>("conceptSetsElement");
 
 function focusInConceptSets(selector: string) {
@@ -81,17 +82,9 @@ function focusInConceptSets(selector: string) {
 }
 
 async function loadConceptSets() {
-    try {
+    await trackConceptSetsFetch(async () => {
         await conceptSetStore.loadConceptSets();
-        emit("sets-updated", conceptSets.value);
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load concept sets."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 async function createNewSet() {
@@ -100,9 +93,7 @@ async function createNewSet() {
 
     isLoading.value = true;
     try {
-        const created = await createConceptSet(name, newSetDescription.value);
-        conceptSets.value.unshift(created);
-        emit("sets-updated", conceptSets.value);
+        await conceptSetStore.createSet(name, newSetDescription.value);
         showCreateDialog.value = false;
         newSetName.value = "";
         newSetDescription.value = "";
@@ -125,14 +116,10 @@ async function createNewSet() {
 
 async function deleteSet(setItem: ConceptSetItem) {
     try {
-        await deleteConceptSet(setItem.id);
         const deletedSetIndex = conceptSets.value.findIndex(
             (item) => item.id === setItem.id,
         );
-        conceptSets.value = conceptSets.value.filter(
-            (item) => item.id !== setItem.id,
-        );
-        emit("sets-updated", conceptSets.value);
+        await conceptSetStore.deleteSet(setItem.id);
         await focusNeighborAfterRemoval({
             remainingItems: conceptSets.value,
             removedIndex: deletedSetIndex,
@@ -179,30 +166,75 @@ function confirmDeleteSet(setItem: ConceptSetItem) {
     });
 }
 
+async function resolveSelectedConceptIds(
+    selectedIds: Set<string>,
+): Promise<string[]> {
+    if (props.allResultsSelected && props.currentQueryForSet) {
+        const allResults = await executeAdvancedSearch(
+            props.currentQueryForSet,
+            1,
+            props.totalResults,
+        );
+        return allResults.data.map((item) => item.id);
+    }
+    return Array.from(selectedIds);
+}
+
+const isCreatingSetForAdd = computed(
+    () => targetSetId.value === NEW_SET_OPTION_ID,
+);
+
+const addToSetOptions = computed(() => [
+    { id: NEW_SET_OPTION_ID, name: $gettext("New set…") },
+    ...conceptSets.value,
+]);
+
+const canConfirmAddToSet = computed(() => {
+    if (targetSetId.value === null) return false;
+    if (isCreatingSetForAdd.value) {
+        return newSetNameForAdd.value.trim() !== "";
+    }
+    return true;
+});
+
+const addToSetDisabledReason = computed(() => {
+    if (isCreatingSetForAdd.value) {
+        return $gettext("Enter a name for the new set first.");
+    }
+    return $gettext("Choose a concept set first.");
+});
+
+function resetAddToSetDialog() {
+    targetSetId.value = null;
+    newSetNameForAdd.value = "";
+    newSetDescriptionForAdd.value = "";
+}
+
 async function handleAddToSet(selectedIds: Set<string>) {
-    if (targetSetId.value === null) return;
+    const chosenSetId = targetSetId.value;
+    if (chosenSetId === null || !canConfirmAddToSet.value) return;
     if (!props.allResultsSelected && selectedIds.size === 0) return;
 
     isLoading.value = true;
     try {
-        let conceptIdsToAdd: string[];
-        if (props.allResultsSelected && props.currentQueryForSet) {
-            const allResults = await executeAdvancedSearch(
-                props.currentQueryForSet,
-                1,
-                props.totalResults,
+        const conceptIdsToAdd = await resolveSelectedConceptIds(selectedIds);
+        let setId = chosenSetId;
+        if (chosenSetId === NEW_SET_OPTION_ID) {
+            const createdSet = await conceptSetStore.createSet(
+                newSetNameForAdd.value.trim(),
+                newSetDescriptionForAdd.value,
             );
-            conceptIdsToAdd = allResults.data.map((item) => item.id);
-        } else {
-            conceptIdsToAdd = Array.from(selectedIds);
+            setId = createdSet.id;
+            // If the add below fails, a retry adds to this set instead of
+            // creating another one with the same name.
+            targetSetId.value = createdSet.id;
         }
-
-        const result = await addToConceptSet(
-            targetSetId.value,
+        const result = await conceptSetStore.addConcepts(
+            setId,
             conceptIdsToAdd,
         );
         showAddToSetDialog.value = false;
-        targetSetId.value = null;
+        resetAddToSetDialog();
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -210,7 +242,6 @@ async function handleAddToSet(selectedIds: Set<string>) {
                 count: String(result.added),
             }),
         });
-        loadConceptSets();
     } catch (error) {
         toast.add({
             severity: ERROR,
@@ -222,6 +253,25 @@ async function handleAddToSet(selectedIds: Set<string>) {
         isLoading.value = false;
     }
 }
+
+const removeFromActiveSetLabel = computed(() => {
+    const activeSet = conceptSets.value.find(
+        (setItem) => setItem.id === props.activeConceptSetId,
+    );
+    const count = String(
+        props.allResultsSelected
+            ? props.totalResults
+            : props.selectedConceptIds.size,
+    );
+    if (!activeSet) {
+        return $gettext("Remove from Set (%{count})", { count }, true);
+    }
+    return $gettext(
+        "Remove from %{name} (%{count})",
+        { name: activeSet.name, count },
+        true,
+    );
+});
 
 function getActiveSetAriaCurrent(setItem: ConceptSetItem) {
     if (setItem.id === props.activeConceptSetId) {
@@ -235,18 +285,18 @@ function loadSet(setItem: ConceptSetItem) {
 }
 
 async function handleRemoveFromSet(setId: number, selectedIds: Set<string>) {
-    if (selectedIds.size === 0) return;
+    if (!props.allResultsSelected && selectedIds.size === 0) return;
     isLoading.value = true;
     try {
-        await removeFromConceptSet(setId, Array.from(selectedIds));
+        const conceptIdsToRemove = await resolveSelectedConceptIds(selectedIds);
+        await conceptSetStore.removeConcepts(setId, conceptIdsToRemove);
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
             summary: $gettext("%{count} concepts removed from set.", {
-                count: String(selectedIds.size),
+                count: String(conceptIdsToRemove.length),
             }),
         });
-        await loadConceptSets();
         emit("concepts-removed");
     } catch (error) {
         toast.add({
@@ -282,22 +332,26 @@ watch(
         class="concept-sets"
     >
         <div class="section-actions">
-            <Button
+            <DisabledReasonButton
                 :label="$gettext('Add to Set')"
                 icon="pi pi-plus-circle"
                 size="small"
-                :disabled="
+                :is-disabled="
                     !props.allResultsSelected && selectedConceptIds.size === 0
                 "
+                :disabled-reason="$gettext('Select results to add first.')"
                 @click="showAddToSetDialog = true"
             />
-            <Button
+            <DisabledReasonButton
                 v-if="activeConceptSetId !== null"
-                :label="$gettext('Remove from Set')"
+                :label="removeFromActiveSetLabel"
                 icon="pi pi-minus-circle"
                 size="small"
                 severity="danger"
-                :disabled="selectedConceptIds.size === 0"
+                :is-disabled="
+                    !allResultsSelected && selectedConceptIds.size === 0
+                "
+                :disabled-reason="$gettext('Select results to remove first.')"
                 :loading="isLoading"
                 @click="
                     handleRemoveFromSet(activeConceptSetId!, selectedConceptIds)
@@ -313,8 +367,14 @@ watch(
             />
         </div>
 
+        <FetchErrorMessage
+            v-if="conceptSetsFetchError"
+            :subject="$gettext('concept sets')"
+            :error="conceptSetsFetchError"
+            @retry="loadConceptSets"
+        />
         <div
-            v-if="conceptSets.length === 0"
+            v-else-if="conceptSets.length === 0"
             class="empty-message"
         >
             {{ $gettext("No concept sets yet.") }}
@@ -388,38 +448,23 @@ watch(
             modal
             :style="{ width: 'min(25rem, 100%)' }"
         >
-            <div class="dialog-content">
-                <label for="set-name">{{ $gettext("Name") }}</label>
-                <InputText
-                    id="set-name"
-                    v-model="newSetName"
-                    :placeholder="$gettext('Set name')"
-                    autofocus
-                    class="full-width"
-                />
-
-                <label for="set-description">{{
-                    $gettext("Description")
-                }}</label>
-                <Textarea
-                    id="set-description"
-                    v-model="newSetDescription"
-                    :placeholder="$gettext('Optional description')"
-                    :rows="3"
-                    class="full-width"
-                />
-            </div>
+            <ConceptSetDetailsFields
+                v-model:name="newSetName"
+                v-model:description="newSetDescription"
+                autofocus
+            />
             <template #footer>
                 <Button
                     :label="$gettext('Cancel')"
                     text
                     @click="showCreateDialog = false"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Create')"
                     icon="pi pi-check"
                     :loading="isLoading"
-                    :disabled="!newSetName.trim()"
+                    :is-disabled="!newSetName.trim()"
+                    :disabled-reason="$gettext('Enter a name first.')"
                     @click="createNewSet"
                 />
             </template>
@@ -439,6 +484,7 @@ watch(
             "
             modal
             :style="{ width: 'min(25rem, 100%)' }"
+            @hide="resetAddToSetDialog"
         >
             <div class="dialog-content">
                 <label :id="targetSetLabelId">
@@ -447,11 +493,16 @@ watch(
                 <Select
                     v-model="targetSetId"
                     :aria-labelledby="targetSetLabelId"
-                    :options="conceptSets"
+                    :options="addToSetOptions"
                     option-label="name"
                     option-value="id"
                     :placeholder="$gettext('Choose a concept set')"
                     class="full-width"
+                />
+                <ConceptSetDetailsFields
+                    v-if="isCreatingSetForAdd"
+                    v-model:name="newSetNameForAdd"
+                    v-model:description="newSetDescriptionForAdd"
                 />
             </div>
             <template #footer>
@@ -460,11 +511,12 @@ watch(
                     text
                     @click="showAddToSetDialog = false"
                 />
-                <Button
+                <DisabledReasonButton
                     :label="$gettext('Add')"
                     icon="pi pi-plus"
                     :loading="isLoading"
-                    :disabled="targetSetId === null"
+                    :is-disabled="!canConfirmAddToSet"
+                    :disabled-reason="addToSetDisabledReason"
                     @click="handleAddToSet(selectedConceptIds)"
                 />
             </template>

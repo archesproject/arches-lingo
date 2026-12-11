@@ -14,6 +14,7 @@ import {
     fetchContributors,
     fetchSources,
 } from "@/arches_lingo/api.ts";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 import {
@@ -50,30 +51,96 @@ const emit = defineEmits<{
     (event: "remove"): void;
 }>();
 
-const facetTypes = computed<{ label: string; value: FacetType }[]>(() => [
-    { label: $gettext("Label"), value: "label" },
-    { label: $gettext("Note"), value: "note" },
-    { label: $gettext("Language"), value: "language" },
-    { label: $gettext("Concept Type"), value: "concept_type" },
+type FacetTypeOption = { label: string; value: FacetType };
+type FacetTypeGroup = { label: string; items: FacetTypeOption[] };
+
+const facetTypeGroups = computed<FacetTypeGroup[]>(() => [
     {
-        label: $gettext("Hierarchical Relationship"),
-        value: "relationship_hierarchical",
+        label: $gettext("Labels and notes"),
+        items: [
+            { label: $gettext("Label"), value: "label" },
+            { label: $gettext("Note"), value: "note" },
+            { label: $gettext("Language"), value: "language" },
+        ],
     },
     {
-        label: $gettext("Associated Relationship"),
-        value: "relationship_associated",
+        label: $gettext("Classification and grouping"),
+        items: [
+            { label: $gettext("Concept Type"), value: "concept_type" },
+            { label: $gettext("Concept Set"), value: "concept_set" },
+            { label: $gettext("Related Image"), value: "related_image" },
+        ],
     },
-    { label: $gettext("Matched URI"), value: "match_uri" },
-    { label: $gettext("Scheme"), value: "scheme" },
-    { label: $gettext("Top Concept"), value: "top_concept" },
-    { label: $gettext("URI"), value: "uri" },
-    { label: $gettext("Identifier"), value: "identifier" },
-    { label: $gettext("Lifecycle State"), value: "lifecycle_state" },
-    { label: $gettext("Concept Set"), value: "concept_set" },
-    { label: $gettext("Source"), value: "attribution_source" },
-    { label: $gettext("Contributor"), value: "attribution_contributor" },
-    { label: $gettext("Related Image"), value: "related_image" },
+    {
+        label: $gettext("Scheme and lifecycle"),
+        items: [
+            { label: $gettext("Scheme"), value: "scheme" },
+            { label: $gettext("Top Concept"), value: "top_concept" },
+            { label: $gettext("Lifecycle State"), value: "lifecycle_state" },
+        ],
+    },
+    {
+        label: $gettext("Relationships"),
+        items: [
+            {
+                label: $gettext("Hierarchical Relationship"),
+                value: "relationship_hierarchical",
+            },
+            {
+                label: $gettext("Associated Relationship"),
+                value: "relationship_associated",
+            },
+        ],
+    },
+    {
+        label: $gettext("URIs and identifiers"),
+        items: [
+            { label: $gettext("URI"), value: "uri" },
+            { label: $gettext("Identifier"), value: "identifier" },
+            { label: $gettext("Matched URI"), value: "match_uri" },
+        ],
+    },
+    {
+        label: $gettext("Provenance"),
+        items: [
+            { label: $gettext("Source"), value: "attribution_source" },
+            {
+                label: $gettext("Contributor"),
+                value: "attribution_contributor",
+            },
+        ],
+    },
 ]);
+
+// openvue's Select doesn't tell screen readers which group an option is in,
+// so each facet type's accessible name includes its group.
+const facetTypeSelectPassThrough = computed(() => {
+    const groupLabelByFacetType = new Map(
+        facetTypeGroups.value.flatMap((group) =>
+            group.items.map((item) => [item.value, group.label]),
+        ),
+    );
+    return {
+        option: ({ context }: { context: { option: FacetTypeOption } }) => ({
+            "aria-label": $gettext("%{facetType} (%{group})", {
+                facetType: context.option.label,
+                group: groupLabelByFacetType.get(context.option.value) ?? "",
+            }),
+        }),
+    };
+});
+
+function getFilterPassThrough(controlName: string) {
+    return {
+        pcFilter: {
+            root: {
+                "aria-label": $gettext("Filter %{control} options", {
+                    control: controlName,
+                }),
+            },
+        },
+    };
+}
 
 const imageAttributes = computed<{ label: string; value: ImageAttribute }[]>(
     () => [
@@ -98,6 +165,7 @@ const hierarchyDirections = computed(() => [
 ]);
 
 const searchTextPlaceholder = computed(() => $gettext("Search text..."));
+const filterOptionsPlaceholder = computed(() => $gettext("Search options..."));
 const noConceptsFoundMessage = computed(() => $gettext("No concepts found"));
 const searchConceptsFilterPlaceholder = computed(() =>
     $gettext("Search concepts..."),
@@ -133,6 +201,8 @@ const conceptItemSize = 36;
 const scaledConceptItemSize = scaleWithRootFontSize(conceptItemSize);
 const conceptOptions = ref<SearchResultItem[]>([]);
 const isLoadingConcepts = ref(false);
+const conceptFetchError = ref<unknown>();
+let lastConceptFilter = "";
 const conceptSearchPage = ref(0);
 const conceptSearchTotalCount = ref(0);
 const preloadedConceptOptions = ref<SearchResultItem[]>([]);
@@ -143,12 +213,16 @@ const sourceSearchResults = ref<
     { display_value: string; resource_id: string }[]
 >([]);
 const isLoadingSources = ref(false);
+const sourceFetchError = ref<unknown>();
+let lastSourceTerm = "";
 let sourceSearchTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const contributorSearchResults = ref<
     { display_value: string; resource_id: string }[]
 >([]);
 const isLoadingContributors = ref(false);
+const contributorFetchError = ref<unknown>();
+let lastContributorTerm = "";
 let contributorSearchTimeout: ReturnType<typeof setTimeout> | null = null;
 
 function onConceptFilter(event: { value: string }) {
@@ -178,8 +252,12 @@ function mergeSelectedIntoOptions(
 
 async function loadConceptPage(page: number, filterTerm?: string) {
     const requestId = ++activeConceptRequestId;
+    if (page === 1) {
+        lastConceptFilter = filterTerm || "";
+    }
     try {
         isLoadingConcepts.value = true;
+        conceptFetchError.value = undefined;
         const parsedResponse = await fetchConceptResources(
             filterTerm || "",
             conceptItemSize,
@@ -205,8 +283,9 @@ async function loadConceptPage(page: number, filterTerm?: string) {
         }
         conceptSearchPage.value = parsedResponse.current_page;
         conceptSearchTotalCount.value = parsedResponse.total_results;
-    } catch {
+    } catch (error) {
         if (requestId === activeConceptRequestId) {
+            conceptFetchError.value = error;
             conceptOptions.value = preloadedConceptOptions.value;
         }
     } finally {
@@ -281,8 +360,10 @@ function onSourceFilter(event: { value: string }) {
 }
 
 async function loadSources(term?: string) {
+    lastSourceTerm = term || "";
     try {
         isLoadingSources.value = true;
+        sourceFetchError.value = undefined;
         const result = await fetchSources(term || "", 50, 0);
         sourceSearchResults.value = (result.results || []).map(
             (item: { resourceinstanceid: string; display_name: string }) => ({
@@ -290,7 +371,8 @@ async function loadSources(term?: string) {
                 resource_id: item.resourceinstanceid,
             }),
         );
-    } catch {
+    } catch (error) {
+        sourceFetchError.value = error;
         sourceSearchResults.value = [];
     } finally {
         isLoadingSources.value = false;
@@ -307,8 +389,10 @@ function onContributorFilter(event: { value: string }) {
 }
 
 async function loadContributors(term?: string) {
+    lastContributorTerm = term || "";
     try {
         isLoadingContributors.value = true;
+        contributorFetchError.value = undefined;
         const result = await fetchContributors(term || "", 50, 0);
         contributorSearchResults.value = (result.results || []).map(
             (item: { resourceinstanceid: string; display_name: string }) => ({
@@ -316,7 +400,8 @@ async function loadContributors(term?: string) {
                 resource_id: item.resourceinstanceid,
             }),
         );
-    } catch {
+    } catch (error) {
+        contributorFetchError.value = error;
         contributorSearchResults.value = [];
     } finally {
         isLoadingContributors.value = false;
@@ -352,6 +437,18 @@ async function preloadSelectedContributor(resourceId: string) {
 }
 
 // Preload selected concepts when a relationship facet is loaded with existing values
+function retryConceptPage() {
+    loadConceptPage(1, lastConceptFilter);
+}
+
+function retrySources() {
+    loadSources(lastSourceTerm);
+}
+
+function retryContributors() {
+    loadContributors(lastContributorTerm);
+}
+
 watch(
     () => props.condition.facet,
     (facet) => {
@@ -589,14 +686,28 @@ function toggleCascade() {
         <!-- Facet type selector -->
         <Select
             :model-value="condition.facet"
-            :options="facetTypes"
+            :options="facetTypeGroups"
+            option-group-label="label"
+            option-group-children="items"
             option-label="label"
             option-value="value"
             :placeholder="$gettext('Select facet')"
             :aria-label="getControlLabel($gettext('facet'))"
+            :pt="facetTypeSelectPassThrough"
             class="facet-type-dropdown"
             @update:model-value="updateFacet"
-        />
+        >
+            <template #optiongroup="slotProps">
+                <span class="facet-type-group-heading">
+                    {{ slotProps.option.label }}
+                </span>
+            </template>
+            <template #option="slotProps">
+                <span class="facet-type-option">
+                    {{ slotProps.option.label }}
+                </span>
+            </template>
+        </Select>
 
         <!-- Image attribute sub-selector (for the related image facet) -->
         <Select
@@ -706,17 +817,26 @@ function toggleCascade() {
                 </div>
             </template>
         </Select>
+        <FetchErrorMessage
+            v-if="conceptFetchError"
+            :subject="$gettext('concepts')"
+            :error="conceptFetchError"
+            @retry="retryConceptPage"
+        />
 
         <!-- Label type filter (from controlled list) -->
         <Select
             v-if="showLabelTypeDropdown"
             :model-value="condition.label_type"
             :options="options.label_types"
+            filter
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="value"
             :placeholder="anyTypePlaceholder"
             show-clear
             :aria-label="getControlLabel($gettext('label type'))"
+            :pt="getFilterPassThrough($gettext('label type'))"
             class="facet-sub-dropdown"
             @update:model-value="
                 (val: string | undefined) =>
@@ -729,11 +849,14 @@ function toggleCascade() {
             v-if="showNoteTypeDropdown"
             :model-value="condition.note_type"
             :options="options.note_types"
+            filter
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="value"
             :placeholder="anyTypePlaceholder"
             show-clear
             :aria-label="getControlLabel($gettext('note type'))"
+            :pt="getFilterPassThrough($gettext('note type'))"
             class="facet-sub-dropdown"
             @update:model-value="
                 (val: string | undefined) => updateField('note_type', val ?? '')
@@ -745,11 +868,14 @@ function toggleCascade() {
             v-if="showLanguageDropdown"
             :model-value="condition.language"
             :options="options.languages"
+            filter
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="code"
             :placeholder="anyLanguagePlaceholder"
             show-clear
             :aria-label="getControlLabel($gettext('language'))"
+            :pt="getFilterPassThrough($gettext('language'))"
             class="facet-sub-dropdown"
             @update:model-value="(val: string) => updateField('language', val)"
         />
@@ -759,10 +885,13 @@ function toggleCascade() {
             v-if="showLanguageSelect"
             :model-value="condition.value as string"
             :options="options.languages"
+            filter
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="code"
             :placeholder="selectLanguagePlaceholder"
             :aria-label="getControlLabel($gettext('language'))"
+            :pt="getFilterPassThrough($gettext('language'))"
             class="facet-value-input"
             @update:model-value="(val: string) => updateField('value', val)"
         />
@@ -772,10 +901,13 @@ function toggleCascade() {
             v-if="showSchemeSelect"
             :model-value="condition.value as string"
             :options="schemeDisplayOptions"
+            filter
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="id"
             :placeholder="selectSchemePlaceholder"
             :aria-label="getControlLabel($gettext('scheme'))"
+            :pt="getFilterPassThrough($gettext('scheme'))"
             class="facet-value-input"
             @update:model-value="(val: string) => updateField('value', val)"
         />
@@ -785,11 +917,14 @@ function toggleCascade() {
             v-if="showTopConceptSchemeSelect"
             :model-value="condition.value as string"
             :options="schemeDisplayOptions"
+            filter
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="label"
             option-value="id"
             :placeholder="anyScheme"
             :show-clear="true"
             :aria-label="getControlLabel($gettext('scheme'))"
+            :pt="getFilterPassThrough($gettext('scheme'))"
             class="facet-value-input"
             @update:model-value="
                 (val: string | undefined) => updateField('value', val ?? '')
@@ -801,10 +936,13 @@ function toggleCascade() {
             v-if="showLifecycleSelect"
             :model-value="condition.value as string"
             :options="options.lifecycle_states"
+            filter
+            :filter-placeholder="filterOptionsPlaceholder"
             option-label="name"
             option-value="id"
             :placeholder="selectStatePlaceholder"
             :aria-label="getControlLabel($gettext('lifecycle state'))"
+            :pt="getFilterPassThrough($gettext('lifecycle state'))"
             class="facet-value-input"
             @update:model-value="(val: string) => updateField('value', val)"
         />
@@ -812,7 +950,7 @@ function toggleCascade() {
         <!-- Concept set facet -->
         <Select
             v-if="showConceptSetSelect"
-            :model-value="condition.value as string"
+            :model-value="condition.value ? Number(condition.value) : null"
             :options="conceptSets"
             option-label="name"
             option-value="id"
@@ -846,6 +984,13 @@ function toggleCascade() {
             "
         />
 
+        <FetchErrorMessage
+            v-if="sourceFetchError"
+            :subject="$gettext('sources')"
+            :error="sourceFetchError"
+            @retry="retrySources"
+        />
+
         <Select
             v-if="showContributorPicker"
             :model-value="condition.value as string"
@@ -866,6 +1011,13 @@ function toggleCascade() {
             @update:model-value="
                 (val: string | null) => updateField('value', val ?? '')
             "
+        />
+
+        <FetchErrorMessage
+            v-if="contributorFetchError"
+            :subject="$gettext('contributors')"
+            :error="contributorFetchError"
+            @retry="retryContributors"
         />
 
         <!-- Concept type facet (from controlled list) -->
@@ -927,6 +1079,17 @@ function toggleCascade() {
 </template>
 
 <style scoped>
+.facet-type-group-heading {
+    display: block;
+    font-weight: var(--p-lingo-font-weight-bold);
+    color: var(--p-text-color);
+}
+
+.facet-type-option {
+    display: block;
+    padding-inline-start: 1rem;
+}
+
 .facet-row {
     display: flex;
     align-items: center;

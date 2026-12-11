@@ -32,16 +32,16 @@ const overwriteOptions = ref([
     {
         label: $gettext("Ignore"),
         value: "ignore",
-        tooltip: $gettext("Do nothing if the Scheme or Concept already exists"),
-        disabled: true,
+        description: $gettext(
+            "Skip Schemes and Concepts that already exist and add only new ones",
+        ),
     },
     {
         label: $gettext("Overwrite"),
         value: "overwrite",
-        tooltip: $gettext(
-            "If a Scheme or Concept already exists, replace it with the new one",
+        description: $gettext(
+            "Replace the labels, notes, matches and relationships of Schemes and Concepts that already exist",
         ),
-        disabled: false,
     },
 ]);
 
@@ -160,48 +160,54 @@ async function submit() {
                     <label id="overwrite-options-label">{{
                         $gettext("Overwrite Options")
                     }}</label>
+                    <p
+                        id="overwrite-options-help"
+                        class="help-text"
+                    >
+                        {{
+                            $gettext(
+                                "Existing Schemes and Concepts are matched by their URI (rdf:about) in the file.",
+                            )
+                        }}
+                    </p>
                     <div
                         class="radiogroup"
                         role="radiogroup"
                         aria-labelledby="overwrite-options-label"
+                        aria-describedby="overwrite-options-help"
                     >
-                        <span
+                        <div
                             v-for="option in overwriteOptions"
                             :key="option.value"
-                            v-tooltip.bottom="{
-                                value: option.tooltip,
-                                showDelay: 1000,
-                                hideDelay: 300,
-                            }"
-                            class="radio-button-and-label"
+                            class="radio-option"
                         >
-                            <RadioButton
-                                v-model="overwriteOption"
-                                name="overwrite-option"
-                                :input-id="option.value"
-                                :value="option.value"
-                                :initial-value="option.value"
-                                :invalid="!overwriteOption"
-                                :disabled="option.disabled"
-                                :pt="{
-                                    input: {
-                                        'aria-describedby': `${option.value}-description`,
-                                    },
-                                }"
-                            />
-                            <label
-                                :for="option.value"
-                                class="radio-label"
-                                >{{ option.label }}</label
-                            >
-                            <!-- The tooltip is hover-only, so expose its text to
-                                 assistive technology as the radio's description. -->
-                            <span
+                            <div class="radio-button-and-label">
+                                <RadioButton
+                                    v-model="overwriteOption"
+                                    name="overwrite-option"
+                                    :input-id="option.value"
+                                    :value="option.value"
+                                    :initial-value="option.value"
+                                    :invalid="!overwriteOption"
+                                    :pt="{
+                                        input: {
+                                            'aria-describedby': `${option.value}-description`,
+                                        },
+                                    }"
+                                />
+                                <label
+                                    :for="option.value"
+                                    class="radio-label"
+                                    >{{ option.label }}</label
+                                >
+                            </div>
+                            <p
                                 :id="`${option.value}-description`"
-                                class="p-hidden-accessible"
-                                >{{ option.tooltip }}</span
+                                class="help-text radio-description"
                             >
-                        </span>
+                                {{ option.description }}
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -252,13 +258,19 @@ async function submit() {
     padding-top: 0.25rem;
 }
 
-.radio-button-and-label {
-    margin-right: 1.5rem;
+.radio-option {
     margin-bottom: 0.5rem;
+}
+.radio-button-and-label {
+    display: flex;
+    align-items: center;
 }
 .radio-label {
     margin-inline-start: 0.5rem;
-    padding-bottom: 0.5rem;
+}
+.form-field .radio-description {
+    margin-block-start: 0;
+    padding-inline-start: 1.75rem;
 }
 
 :deep(.p-dialog-title) {

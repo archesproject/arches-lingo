@@ -3,7 +3,6 @@ import { onMounted, provide, ref } from "vue";
 import { storeToRefs } from "pinia";
 
 import { useGettext } from "vue3-gettext";
-import { useToast } from "openvue/usetoast";
 
 import Button from "openvue/button";
 import Tab from "openvue/tab";
@@ -12,13 +11,12 @@ import Tabs from "openvue/tabs";
 
 import ConceptTree from "@/arches_lingo/components/tree/ConceptTree.vue";
 import ConceptSetBrowser from "@/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import { fetchResourceInstanceLifecycleStates } from "@/arches_lingo/api.ts";
 
-import { ERROR, DEFAULT_ERROR_TOAST_LIFE } from "@/arches_lingo/constants.ts";
-
-import { useConceptStore } from "@/arches_lingo/stores/useConceptStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 const props = withDefaults(
     defineProps<{
@@ -30,13 +28,15 @@ const props = withDefaults(
 );
 
 const { $gettext } = useGettext();
-const toast = useToast();
 
-const conceptStore = useConceptStore();
 const { isAnonymous } = storeToRefs(useUserStore());
 
 const conceptTreeKey = ref(0);
 const resourceInstanceLifecycleStates = ref();
+const {
+    fetchError: lifecycleStatesFetchError,
+    trackFetch: trackLifecycleStatesFetch,
+} = useFetchState();
 
 const HIERARCHIES_TAB = "hierarchies";
 const SETS_TAB = "sets";
@@ -49,24 +49,14 @@ const emit = defineEmits<{
 
 provide("resourceInstanceLifecycleStates", resourceInstanceLifecycleStates);
 
-onMounted(async () => {
-    try {
-        const [, fetchedResourceInstanceLifecycleStates] = await Promise.all([
-            conceptStore.initialize(),
-            fetchResourceInstanceLifecycleStates(),
-        ]);
-
+async function fetchMenuLifecycleStates() {
+    await trackLifecycleStatesFetch(async () => {
         resourceInstanceLifecycleStates.value =
-            fetchedResourceInstanceLifecycleStates;
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch concepts"),
-            detail: (error as Error).message,
-        });
-    }
-});
+            await fetchResourceInstanceLifecycleStates();
+    });
+}
+
+onMounted(fetchMenuLifecycleStates);
 </script>
 
 <template>
@@ -98,6 +88,14 @@ onMounted(async () => {
             />
         </div>
         <div class="hierarchy-content">
+            <FetchErrorMessage
+                v-if="lifecycleStatesFetchError"
+                v-show="activeTabValue === HIERARCHIES_TAB"
+                class="lifecycle-states-fetch-error"
+                :subject="$gettext('lifecycle states')"
+                :error="lifecycleStatesFetchError"
+                @retry="fetchMenuLifecycleStates"
+            />
             <ConceptTree
                 v-show="activeTabValue === HIERARCHIES_TAB"
                 :key="conceptTreeKey"
@@ -149,6 +147,11 @@ onMounted(async () => {
 .hierarchy-header-container
     :deep(.p-tab:not(.p-tab-active):not(.p-disabled):hover) {
     color: var(--p-text-color);
+}
+
+.lifecycle-states-fetch-error {
+    margin: 0.5rem 1rem 0;
+    flex-shrink: 0;
 }
 
 .hierarchy-content {
