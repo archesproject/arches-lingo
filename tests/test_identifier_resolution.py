@@ -19,10 +19,9 @@ from arches_lingo.const import (
     IDENTIFIER_SOURCE,
 )
 from arches_lingo.functions.update_concept_lifecycle_states_for_scheme import (
-    UpdateConceptLifecycleStatesForScheme,
+    ACTIVE_RESOURCE_INSTANCE_LIFECYCLE_STATE_ID,
 )
 from arches_lingo.utils.identifier_resolution import (
-    SchemeIdentifierConflict,
     lock_scheme_identifier,
     resolve_scheme_identifier,
     validated_scheme_identifier,
@@ -212,13 +211,42 @@ class SchemeIdentifierUniquenessTests(SchemeWithConceptsTestCase):
             defaults={"data": {SCHEME_IDENTIFIER_CONTENT_NODE: "Other-Scheme"}},
         )
 
-        with self.assertRaises(SchemeIdentifierConflict):
-            UpdateConceptLifecycleStatesForScheme()._handle_scheme_promoted_to_active(
-                scheme_resource_instance_id=self.scheme.pk,
-                scheme_graph_id=SCHEMES_GRAPH_ID,
-                request=None,
+        state_before = ResourceInstance.objects.get(
+            pk=self.scheme.pk
+        ).resource_instance_lifecycle_state_id
+        concept_states_before = {
+            concept.pk: concept.resource_instance_lifecycle_state_id
+            for concept in ResourceInstance.objects.filter(
+                pk__in=[concept.pk for concept in self.concepts]
             )
+        }
 
+        response = self.client.post(
+            reverse(
+                "api_resource_instance_lifecycle_state",
+                kwargs={"resourceid": str(self.scheme.pk)},
+            ),
+            data=json.dumps(str(ACTIVE_RESOURCE_INSTANCE_LIFECYCLE_STATE_ID)),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("Other-Scheme", response.json()["message"])
+        self.assertEqual(
+            ResourceInstance.objects.get(
+                pk=self.scheme.pk
+            ).resource_instance_lifecycle_state_id,
+            state_before,
+        )
+        self.assertEqual(
+            {
+                concept.pk: concept.resource_instance_lifecycle_state_id
+                for concept in ResourceInstance.objects.filter(
+                    pk__in=concept_states_before
+                )
+            },
+            concept_states_before,
+        )
         self.assertFalse(
             ResourceIdentifier.objects.filter(resourceid=self.scheme).exists()
         )
