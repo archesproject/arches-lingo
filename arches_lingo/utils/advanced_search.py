@@ -18,12 +18,9 @@ that the rest of the AND/OR composition machinery can continue to use lazy
 QuerySets.
 """
 
-from django.contrib.postgres.lookups import Unaccent
 from django.db import connection
-from django.db.models import BooleanField, Q, Value
+from django.db.models import BooleanField, Q
 from django.db.models.expressions import RawSQL
-from django.db.models.fields.json import KeyTextTransform
-from django.db.models.lookups import IContains, IEndsWith, IExact, IStartsWith
 
 from arches.app.models.models import ResourceInstance, TileModel
 
@@ -66,6 +63,11 @@ from arches_lingo.const import (
     DIGITAL_OBJECT_STATEMENT_CONTENT_NODE,
 )
 from arches_lingo.models import ConceptSet
+from arches_lingo.utils.concepts import (
+    UNACCENT_FUNCTION,
+    escape_like_pattern,
+    fold_diacritics,
+)
 
 
 VALID_FACETS = {
@@ -175,12 +177,18 @@ class AdvancedSearchEvaluator:
         "ends_with": "iendswith",
     }
 
-    UNACCENTED_MATCH_MODE_LOOKUPS = {
-        "contains": IContains,
-        "exact": IExact,
-        "starts_with": IStartsWith,
-        "ends_with": IEndsWith,
+    LIKE_PATTERNS = {
+        "contains": "%{}%",
+        "exact": "{}",
+        "starts_with": "{}%",
+        "ends_with": "%{}",
     }
+
+    def _like_pattern(self, value, match_mode):
+        """Build an ILIKE pattern for match_mode, matching value literally."""
+        return self.LIKE_PATTERNS.get(
+            match_mode, self.LIKE_PATTERNS["contains"]
+        ).format(escape_like_pattern(value))
 
     def _text_filter(self, field, value, match_mode="contains"):
         if match_mode == "exists":
@@ -189,25 +197,22 @@ class AdvancedSearchEvaluator:
         return Q(**{f"{field}__{lookup}": value})
 
     def _unaccented_text_filter(self, node_id, value, match_mode="contains"):
-        """Match human-readable text ignoring diacritics, so "apa" finds "apă"."""
+        """Match human-readable text ignoring diacritics, so "apa" finds "apă".
+
+        Folds the text through the same function the migration 0022 trigram
+        index is built on, and uses a plain ILIKE rather than Django's
+        case-insensitive lookups, which wrap both sides in UPPER() and so no
+        longer match the indexed expression.
+        """
         if match_mode == "exists":
             return self._text_filter(f"data__{node_id}", value, match_mode)
-        lookup_class = self.UNACCENTED_MATCH_MODE_LOOKUPS.get(match_mode, IContains)
         return Q(
-            lookup_class(
-                Unaccent(KeyTextTransform(node_id, "data")), Unaccent(Value(value))
+            RawSQL(
+                f"{UNACCENT_FUNCTION}(tiledata ->> %s) ILIKE %s",
+                [node_id, self._like_pattern(fold_diacritics(value), match_mode)],
+                output_field=BooleanField(),
             )
         )
-
-    @staticmethod
-    def _escape_like_wildcards(value):
-        """Escape LIKE/ILIKE special characters so user input matches literally.
-
-        The backslash escape character must be doubled first, then the % and _
-        wildcards escaped, so that values such as ``50%`` or ``a_b`` are matched
-        as-is rather than being interpreted as wildcard patterns.
-        """
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     def _facet_label(self, condition):
         """Search by label text, optionally filtered by type and language."""
@@ -753,25 +758,12 @@ class AdvancedSearchEvaluator:
                 output_field=BooleanField(),
             )
         else:
-            # The ORM match-mode lookups (icontains, istartswith, ...) escape LIKE
-            # wildcards automatically, but this hand-built ILIKE pattern must escape
-            # them itself so that a % or _ in the user's value matches literally.
-            escaped_value = self._escape_like_wildcards(value)
-            if match_mode == "exact":
-                pattern = escaped_value
-            elif match_mode == "starts_with":
-                pattern = f"{escaped_value}%"
-            elif match_mode == "ends_with":
-                pattern = f"%{escaped_value}"
-            else:  # contains
-                pattern = f"%{escaped_value}%"
-
             file_name_matches = RawSQL(
                 """EXISTS (
                     SELECT 1
                     FROM jsonb_array_elements(tiledata->%s) AS file_element
                     WHERE file_element ->> 'name' ILIKE %s)""",
-                [DIGITAL_OBJECT_CONTENT_NODE, pattern],
+                [DIGITAL_OBJECT_CONTENT_NODE, self._like_pattern(value, match_mode)],
                 output_field=BooleanField(),
             )
 

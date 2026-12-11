@@ -2,6 +2,7 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from django.contrib.auth.models import Group, User
 from django.urls import reverse
 from django.utils import translation
 
@@ -24,6 +25,7 @@ from arches_lingo.const import (
     CONCEPTS_GRAPH_ID,
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
     LABEL_LIST_ID,
+    LINGO_EDITOR_GROUP_NAME,
     PREF_LABEL_URI,
     SCHEMES_GRAPH_ID,
 )
@@ -96,6 +98,27 @@ class DashboardStatsViewTests(DashboardTestMixin, ViewTests):
 
         resource_ids = [item["resource_id"] for item in data["recent_activity"]]
         self.assertIn(str(self.concepts[0].pk), resource_ids)
+
+    def test_recent_activity_editor_names_are_shown_only_to_admins(self):
+        edit_timestamp = datetime(2025, 6, 1, 10, 0, 0, tzinfo=timezone.utc)
+        self._create_edit(self.concepts[0], "tile create", edit_timestamp)
+
+        admin_activity = json.loads(
+            self.client.get(reverse("api-lingo-dashboard")).content
+        )["recent_activity"][0]
+        self.assertEqual(admin_activity["user_firstname"], "Test")
+        self.assertEqual(admin_activity["user_lastname"], "User")
+
+        lingo_editor = User.objects.create_user(username="lingo_editor")
+        lingo_editor.groups.add(Group.objects.get(name=LINGO_EDITOR_GROUP_NAME))
+        self.client.force_login(lingo_editor)
+
+        editor_activity = json.loads(
+            self.client.get(reverse("api-lingo-dashboard")).content
+        )["recent_activity"][0]
+        self.assertEqual(editor_activity["user_username"], "admin")
+        self.assertNotIn("user_firstname", editor_activity)
+        self.assertNotIn("user_lastname", editor_activity)
 
     def test_recent_activity_deduplicates_by_transaction(self):
         edit_timestamp = datetime(2025, 6, 1, 12, 0, 0, tzinfo=timezone.utc)

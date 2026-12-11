@@ -64,8 +64,8 @@ function formatFullTimestamp(timestamp: string | null): string {
 }
 
 function getInitials(
-    firstname: string,
-    lastname: string,
+    firstname: string | undefined,
+    lastname: string | undefined,
     username: string,
 ): string {
     if (firstname || lastname) {
@@ -83,7 +83,9 @@ function getResourceRoute(item: DashboardActivityItem): RouteLocationRaw {
 
 function getDisplayName(item: DashboardActivityItem): string {
     if (item.user_firstname || item.user_lastname) {
-        return `${item.user_firstname} ${item.user_lastname}`.trim();
+        return [item.user_firstname, item.user_lastname]
+            .filter(Boolean)
+            .join(" ");
     }
     return item.user_username;
 }

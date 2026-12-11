@@ -6,6 +6,7 @@ from arches.app.utils.response import JSONErrorResponse, JSONResponse
 
 from arches_lingo.const import SCHEMES_GRAPH_ID
 from arches_lingo.mixins.permissions import AnonymousAccessMixin
+from arches_lingo.permissions import is_lingo_admin
 from arches_lingo.utils.dashboard import (
     attach_activity_labels,
     build_recent_activity,
@@ -53,7 +54,10 @@ class DashboardStatsView(AnonymousAccessMixin, View):
             )
 
         recent_activity = build_recent_activity(
-            concept_qs, resolved_scheme_ids, activity_cutoff
+            concept_qs,
+            resolved_scheme_ids,
+            activity_cutoff,
+            may_see_editor_personal_details=is_lingo_admin(user),
         )
         attach_activity_labels(recent_activity)
 

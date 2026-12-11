@@ -181,6 +181,14 @@ class TestSourcesListView(ResourceListTests):
         self.assertEqual(data["count"], 3)
         self.assertEqual(len(data["results"]), 2)
 
+    def test_sources_list_defaults_page_size_when_project_omits_setting(self):
+        self.client.force_login(self.admin)
+        with self.settings():
+            del settings.RESOURCE_LIST_PAGE_SIZE
+            response = self.client.get(reverse("api-lingo-sources"))
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertEqual(response.json()["count"], 3)
+
 
 class TestContributorsListView(ResourceListTests):
     def test_contributors_list_requires_authentication(self):

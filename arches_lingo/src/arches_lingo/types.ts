@@ -513,10 +513,10 @@ export interface EditLogEntry {
     edittype_label: string;
     timestamp: string;
     userid: string;
-    user_firstname: string;
-    user_lastname: string;
+    user_firstname?: string;
+    user_lastname?: string;
     user_username: string;
-    user_email: string;
+    user_email?: string;
     nodegroupid: string | null;
     tileinstanceid: string | null;
     card_name: string | null;

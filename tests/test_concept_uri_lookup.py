@@ -1,6 +1,7 @@
 import json
 from http import HTTPStatus
 
+from django.test import override_settings
 from django.urls import reverse
 
 from arches.app.models.models import ResourceInstance, TileModel
@@ -47,3 +48,12 @@ class ConceptURILookupViewTests(ViewTests):
     def test_returns_404_when_uri_param_is_missing(self):
         response = self.client.get(reverse("api-lingo-concept-uri-resolve"))
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    @override_settings(LINGO_ALLOW_ANONYMOUS_ACCESS=False)
+    def test_anonymous_is_denied_when_anonymous_access_is_disabled(self):
+        self.client.logout()
+        response = self.client.get(
+            reverse("api-lingo-concept-uri-resolve"),
+            {"uri": self.TEST_URI},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)

@@ -48,7 +48,7 @@ from arches_lingo.utils.concept_lifecycle import (
     LOCKED_STATE_ID,
     PUBLISHED_STATE_ID,
     RETIRED_STATE_ID,
-    STRATEGY_REPARENT_TO_SURVIVOR,
+    STRATEGY_REPARENT,
 )
 from arches_lingo.utils.concept_merge.service import merge_concepts
 from arches_lingo.utils.concept_pair_status import (
@@ -1139,7 +1139,7 @@ class PairSettlementTests(ConceptMatchingTestCase):
                 "tile_selections": [],
                 "create_exact_match_tiles": False,
                 "retire_absorbed_concept": True,
-                "retirement_strategy": STRATEGY_REPARENT_TO_SURVIVOR,
+                "retirement_strategy": STRATEGY_REPARENT,
             },
             User.objects.get(username="admin"),
         )
@@ -1178,7 +1178,7 @@ class PairSettlementTests(ConceptMatchingTestCase):
                 "tile_selections": [],
                 "create_exact_match_tiles": False,
                 "retire_absorbed_concept": True,
-                "retirement_strategy": STRATEGY_REPARENT_TO_SURVIVOR,
+                "retirement_strategy": STRATEGY_REPARENT,
             },
             User.objects.get(username="admin"),
         )

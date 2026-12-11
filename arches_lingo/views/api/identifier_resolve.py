@@ -1,38 +1,29 @@
 from django.http import Http404, JsonResponse
 from django.views import View
 
-from arches.app.models.models import TileModel
+from arches_lingo.mixins.permissions import AnonymousAccessMixin
+from arches_lingo.utils.identifier_resolution import (
+    is_resolvable_for_user,
+    resolve_concept_uri,
+    resolve_identifier_route,
+)
 
-from arches_lingo.const import URI_CONTENT_NODE, URI_NODEGROUP
-from arches_lingo.utils.identifier_resolution import resolve_identifier_route
+
+def resolved_resource_response(resource_id, user):
+    if resource_id is None or not is_resolvable_for_user(resource_id, user):
+        raise Http404()
+    return JsonResponse({"resourceinstanceid": str(resource_id)})
 
 
-class IdentifierResolveView(View):
+class IdentifierResolveView(AnonymousAccessMixin, View):
     def get(self, request, scheme_identifier, concept_identifier=None):
         resource_id = resolve_identifier_route(scheme_identifier, concept_identifier)
-
-        if resource_id is None:
-            raise Http404()
-
-        return JsonResponse({"resourceinstanceid": str(resource_id)})
+        return resolved_resource_response(resource_id, request.user)
 
 
-class ConceptURILookupView(View):
+class ConceptURILookupView(AnonymousAccessMixin, View):
     def get(self, request, **kwargs):
         uri = request.GET.get("uri", "").strip()
         if not uri:
             raise Http404()
-
-        resource_id = (
-            TileModel.objects.filter(
-                nodegroup_id=URI_NODEGROUP,
-                **{f"data__{URI_CONTENT_NODE}": uri},
-            )
-            .values_list("resourceinstance_id", flat=True)
-            .first()
-        )
-
-        if resource_id is None:
-            raise Http404()
-
-        return JsonResponse({"resourceinstanceid": str(resource_id)})
+        return resolved_resource_response(resolve_concept_uri(uri), request.user)

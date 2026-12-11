@@ -8,8 +8,8 @@ export interface DashboardActivityItem {
     card_name: string | null;
     timestamp: string | null;
     user_username: string;
-    user_firstname: string;
-    user_lastname: string;
+    user_firstname?: string;
+    user_lastname?: string;
     resource_id: string;
     labels: Label[];
     resource_type: "concept" | "scheme";

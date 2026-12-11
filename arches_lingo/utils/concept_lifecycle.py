@@ -1,5 +1,7 @@
 import uuid
 
+from django.db import connection
+
 from arches.app.models.models import EditLog, ResourceInstance, TileModel
 from arches.app.models.resource import Resource
 from arches.app.models.tile import Tile
@@ -161,19 +163,27 @@ def get_scheme_id_if_top_concept(concept_id: str) -> str | None:
 
 
 def get_all_descendant_ids(concept_id: str) -> set[str]:
-    descendant_ids = set()
-    frontier = {concept_id}
-
-    while frontier:
-        next_frontier = set()
-        for ancestor_id in frontier:
-            next_frontier.update(get_narrower_ids(ancestor_id))
-
-        new_descendant_ids = next_frontier - descendant_ids - {concept_id}
-        descendant_ids.update(new_descendant_ids)
-        frontier = new_descendant_ids
-
-    return descendant_ids
+    """Walk the whole subtree in one query. Each level is found through the
+    broader-concept GIN index from migration 0013, and UNION drops concepts
+    already reached, so a cycle in the hierarchy ends the walk."""
+    descendant_query = f"""
+        WITH RECURSIVE descendants(concept_id) AS (
+            SELECT %(concept_id)s::uuid
+          UNION
+            SELECT narrower_tiles.resourceinstanceid
+            FROM descendants
+            JOIN tiles AS narrower_tiles
+              ON narrower_tiles.nodegroupid = '{CLASSIFICATION_STATUS_NODEGROUP}'::uuid
+             AND narrower_tiles.tiledata -> '{CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID}'
+                 @> jsonb_build_array(
+                     jsonb_build_object('resourceId', descendants.concept_id::text)
+                 )
+        )
+        SELECT concept_id FROM descendants WHERE concept_id <> %(concept_id)s::uuid
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(descendant_query, {"concept_id": str(concept_id)})
+        return {str(row[0]) for row in cursor.fetchall()}
 
 
 def reparent_children(

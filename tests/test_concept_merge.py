@@ -1049,6 +1049,21 @@ class MergeDraftDeletionTests(ConceptMergeTestCase):
         self.assertFalse(entry["counterpart_concept_exists"])
         self.assertEqual(entry["counterpart_concept_labels"][0]["value"], "Concept 3")
 
+    def test_a_repeated_merge_finds_the_draft_already_deleted(self):
+        selections = {
+            "absorbed_concept_id": str(self.absorbed.pk),
+            "tile_selections": [],
+            "delete_absorbed_concept": True,
+            "retirement_strategy": STRATEGY_REPARENT_TO_SURVIVOR,
+        }
+        merge_concepts(self.survivor, self.absorbed, selections, self.admin)
+
+        with self.assertRaises(ConceptMergeError) as raised:
+            merge_concepts(self.survivor, self.absorbed, selections, self.admin)
+
+        self.assertEqual(raised.exception.status, HTTPStatus.NOT_FOUND)
+        self.assertEqual(ConceptMerge.objects.count(), 1)
+
 
 class MergeRetirementTests(ConceptMergeTestCase):
     """Retirement is part of the merge transaction, not a follow-up request."""
@@ -1152,6 +1167,7 @@ class MergeRetirementTests(ConceptMergeTestCase):
                         "tile_selections": [str(source_tile.tileid)],
                         "create_exact_match_tiles": False,
                         "retire_absorbed_concept": True,
+                        "retirement_strategy": STRATEGY_REPARENT,
                     },
                     self.admin,
                 )
@@ -1181,6 +1197,17 @@ class ConceptMergeViewTests(ConceptMergeTestCase):
         with self.assertLogs("django.request", level="WARNING"):
             response = self.post_merge(self.survivor.pk, {})
         self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+
+    def test_body_that_is_not_a_json_object_returns_400(self):
+        for body in (json.dumps([str(self.absorbed.pk)]), "{not json"):
+            with self.subTest(body=body):
+                with self.assertLogs("django.request", level="WARNING"):
+                    response = self.client.post(
+                        reverse("api-concept-merge", kwargs={"pk": self.survivor.pk}),
+                        data=body,
+                        content_type="application/json",
+                    )
+                self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
 
     def test_non_editor_is_forbidden(self):
         self.client.force_login(
