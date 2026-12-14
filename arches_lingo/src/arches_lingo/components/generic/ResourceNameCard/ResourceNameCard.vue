@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { inject, reactive, ref, useTemplateRef, watch, watchEffect } from "vue";
 
-import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import GenericCardEditor from "@/arches_vue_components/generics/GenericCard/components/GenericCardEditor.vue";
 import { fetchTileData } from "@/arches_vue_components/generics/GenericCard/api.ts";
 import { useNodegroupWidgetConfigStore } from "@/arches_vue_components/stores/useNodegroupWidgetConfigStore.ts";
 
 import { EDIT } from "@/arches_vue_components/widgets/constants.ts";
 import { focusFirstFocusableElement } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type { Ref } from "vue";
 import type {
@@ -28,8 +29,11 @@ const emit = defineEmits(["save"]);
 
 const componentEditorFormRef = inject<Ref<unknown>>("componentEditorFormRef");
 
-const isLoading = ref(true);
-const configurationError = ref<Error>();
+const {
+    isLoading,
+    fetchError: configurationError,
+    trackFetch,
+} = useFetchState({ initiallyLoading: true });
 const cardXNodeXWidgetData = ref<CardXNodeXWidgetData[]>([]);
 const aliasedTileData = ref<AliasedTileData>();
 const widgetDirtyStates = ref<Record<string, boolean>>({});
@@ -70,10 +74,8 @@ watch(
     },
 );
 
-watchEffect(async () => {
-    isLoading.value = true;
-
-    try {
+async function fetchNameTileData() {
+    await trackFetch(async () => {
         const cardXNodeXWidgetDataPromise =
             useNodegroupWidgetConfigStore().fetchNodegroupWidgetConfigs(
                 graphSlug,
@@ -90,12 +92,10 @@ watchEffect(async () => {
         }
 
         cardXNodeXWidgetData.value = await cardXNodeXWidgetDataPromise;
-    } catch (error) {
-        configurationError.value = error as Error;
-    } finally {
-        isLoading.value = false;
-    }
-});
+    });
+}
+
+watchEffect(fetchNameTileData);
 
 defineExpose({
     save() {
@@ -109,12 +109,11 @@ defineExpose({
         v-if="isLoading"
         style="height: 10rem"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="configurationError"
-        severity="error"
-    >
-        {{ configurationError.message }}
-    </Message>
+        :error="configurationError"
+        @retry="fetchNameTileData"
+    />
     <GenericCardEditor
         v-else
         ref="cardEditorRef"

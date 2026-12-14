@@ -29,6 +29,10 @@ export const STRATEGY_ORPHAN = "orphan";
 export const STRATEGY_REPARENT_TO_SURVIVOR = "reparent_to_survivor";
 export const CONCEPT_TYPE_NODE_ALIAS = "type";
 export const SCHEME_ALIAS = "scheme";
+export const LABEL_LANGUAGE_NODE_ALIAS =
+    "appellative_status_ascribed_name_language";
+export const LABEL_RELATION_NODE_ALIAS = "appellative_status_ascribed_relation";
+export const NOTE_LANGUAGE_NODE_ALIAS = "statement_language";
 
 export const LABEL_TYPE_LIST_ID = "deb847fc-f4c3-4e82-be19-04641579f129";
 export const NOTE_TYPE_LIST_ID = "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a";

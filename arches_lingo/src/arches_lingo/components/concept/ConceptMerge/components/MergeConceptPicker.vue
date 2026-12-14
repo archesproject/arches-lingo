@@ -6,15 +6,14 @@ import { useGettext } from "vue3-gettext";
 import IconField from "openvue/iconfield";
 import InputIcon from "openvue/inputicon";
 import InputText from "openvue/inputtext";
-import Message from "openvue/message";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import SearchResult from "@/arches_lingo/components/basic-search/SearchResult.vue";
 
 import { fetchConceptResources } from "@/arches_lingo/api.ts";
 import {
     DRAFT_LIFECYCLE_STATE_ID,
     EDITING_LIFECYCLE_STATE_ID,
-    ERROR,
 } from "@/arches_lingo/constants.ts";
 
 import type { SearchResultItem } from "@/arches_lingo/types.ts";
@@ -41,7 +40,7 @@ const { $gettext, $ngettext } = useGettext();
 const searchTerm = ref("");
 const candidates = ref<SearchResultItem[]>([]);
 const isLoading = ref(false);
-const fetchError = ref<string | null>(null);
+const fetchError = ref<unknown>(null);
 let debounceTimeout: ReturnType<typeof setTimeout> | undefined;
 
 // Responses can arrive out of order, so only the most recent request may write
@@ -137,8 +136,7 @@ async function fetchCandidates() {
         if (requestId !== activeRequestId) {
             return;
         }
-        fetchError.value =
-            error instanceof Error ? error.message : String(error);
+        fetchError.value = error;
     } finally {
         if (requestId === activeRequestId) {
             isLoading.value = false;
@@ -164,13 +162,12 @@ function discardPendingSearch() {
             />
         </IconField>
 
-        <Message
+        <FetchErrorMessage
             v-if="fetchError"
-            :severity="ERROR"
-            :closable="false"
-        >
-            {{ fetchError }}
-        </Message>
+            :subject="$gettext('concepts')"
+            :error="fetchError"
+            @retry="fetchCandidates"
+        />
 
         <p
             role="status"

@@ -91,6 +91,15 @@ watch(
     },
 );
 
+// Text the server localized, such as lifecycle states and the labels it
+// picked for the request language, is only refreshed by fetching it again.
+watch(
+    () => languageStore.languageSwitchCount,
+    () => {
+        refreshSchemeHierarchy();
+    },
+);
+
 watch(
     () => route.params.id,
     (newId, oldId) => {
@@ -124,7 +133,8 @@ function getCarriedQuery(
 }
 
 function refreshSchemeHierarchy() {
-    conceptStore.refresh();
+    // The store keeps the error for the hierarchy to show.
+    conceptStore.refresh().catch(() => undefined);
     schemeHierarchyKey.value++;
 }
 
@@ -184,12 +194,18 @@ function focusMainContent() {
                     </aside>
                 </SplitterPanel>
                 <SplitterPanel :size="75">
+                    <!-- The page remounts when a language switch applies, so
+                    input is blocked until then rather than lost. -->
                     <main
                         :id="MAIN_CONTENT_ID"
                         class="page-content"
                         tabindex="-1"
+                        :inert="languageStore.isSwitchingLanguage"
+                        :aria-busy="languageStore.isSwitchingLanguage"
                     >
-                        <RouterView :key="route.path" />
+                        <RouterView
+                            :key="`${route.path}:${languageStore.languageSwitchCount}`"
+                        />
                     </main>
                 </SplitterPanel>
             </Splitter>

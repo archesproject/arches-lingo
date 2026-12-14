@@ -17,6 +17,7 @@ import { Form } from "@openvue/forms";
 import Skeleton from "openvue/skeleton";
 
 import GenericWidget from "@/arches_vue_components/generics/GenericWidget/GenericWidget.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import { DIGITAL_OBJECT_GRAPH_SLUG } from "@/arches_lingo/components/concept/ConceptImages/components/constants.ts";
 import {
     DEFAULT_ERROR_TOAST_LIFE,
@@ -33,6 +34,7 @@ import {
 
 import { useConceptImagesEditorStore } from "@/arches_lingo/stores/useConceptImagesEditorStore.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 import { setLocalizedValue } from "@/arches_vue_components/datatypes/file-list/utils.ts";
 import { buildLanguageAliasedNodeData } from "@/arches_vue_components/datatypes/language/utils.ts";
 import { storeToRefs } from "pinia";
@@ -111,7 +113,9 @@ const refreshReportSection = inject<(componentName: string) => void>(
 const onSaveSettled = inject<() => void>("onSaveSettled");
 
 const formRef = useTemplateRef("form");
-const isLoading = ref(true);
+const { isLoading, fetchError, trackFetch } = useFetchState({
+    initiallyLoading: true,
+});
 // Separate from isLoading so a failed save keeps the form, and the user's
 // input, mounted.
 const isSaving = ref(false);
@@ -129,7 +133,7 @@ watch(
 );
 
 async function getDigitalObjectInstance(resourceInstanceId?: string) {
-    try {
+    await trackFetch(async () => {
         if (resourceInstanceId === undefined) {
             digitalObjectResource.value = undefined;
         } else {
@@ -139,10 +143,7 @@ async function getDigitalObjectInstance(resourceInstanceId?: string) {
             );
         }
         digitalObjectLoaded.value = true;
-        isLoading.value = false;
-    } catch (error) {
-        console.error(error);
-    }
+    });
 }
 
 function getLanguageAliasedNodeData(
@@ -367,7 +368,12 @@ function resetForm() {
         v-show="isLoading || isSaving"
         style="width: 100%; height: 100%"
     />
-    <div v-show="!isLoading && !isSaving">
+    <FetchErrorMessage
+        v-if="fetchError && !isLoading"
+        :error="fetchError"
+        @retry="getDigitalObjectInstance(targetDigitalObjectResourceInstanceId)"
+    />
+    <div v-show="!isLoading && !isSaving && !fetchError">
         <div class="form-header">
             <h3>{{ props.sectionTitle }}</h3>
             <div class="form-description">

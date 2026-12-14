@@ -86,8 +86,13 @@ function cancelCreateDialog() {
             />
         </div>
 
+        <!-- Replaces the list when the sets failed to fetch. -->
+        <slot
+            v-if="$slots['fetch-error']"
+            name="fetch-error"
+        />
         <div
-            v-if="conceptSets.length === 0"
+            v-else-if="conceptSets.length === 0"
             class="empty-message"
         >
             {{ $gettext("No concept sets yet.") }}
