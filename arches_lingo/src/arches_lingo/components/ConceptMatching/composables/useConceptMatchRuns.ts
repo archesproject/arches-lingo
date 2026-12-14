@@ -34,6 +34,7 @@ export function useConceptMatchRuns({
     activeRunId: number | null;
 }): {
     runs: Ref<ConceptMatchRun[]>;
+    runsFetchError: Ref<unknown>;
     activeRun: ComputedRef<ConceptMatchRun | undefined>;
     activeRunIsUnfinished: ComputedRef<boolean>;
     isCreatingRun: Ref<boolean>;
@@ -48,6 +49,7 @@ export function useConceptMatchRuns({
     const { reportError } = useErrorToast();
 
     const runs = ref<ConceptMatchRun[]>([]);
+    const runsFetchError = ref<unknown>();
     const isCreatingRun = ref(false);
 
     let pollTimer: ReturnType<typeof setInterval> | undefined;
@@ -75,13 +77,16 @@ export function useConceptMatchRuns({
 
     async function loadRuns(): Promise<void> {
         const requestNumber = ++latestRunsRequest;
+        runsFetchError.value = undefined;
         try {
             const listedRuns = (await fetchConceptMatchRuns()).data;
             if (requestNumber === latestRunsRequest) {
                 runs.value = listedRuns;
             }
         } catch (error) {
-            reportError(error, $gettext("Could not load previous runs."));
+            if (requestNumber === latestRunsRequest) {
+                runsFetchError.value = error;
+            }
         }
     }
 
@@ -179,6 +184,7 @@ export function useConceptMatchRuns({
 
     return {
         runs,
+        runsFetchError,
         activeRun,
         activeRunIsUnfinished,
         isCreatingRun,

@@ -55,6 +55,7 @@ from arches_lingo.utils.skos_reimport import (
     prepare_resources_for_reimport,
     save_to_tiles_replacing_skos_sourced_tiles,
 )
+from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 logger = logging.getLogger(__name__)
 
@@ -1315,7 +1316,7 @@ class LingoResourceImporter(BaseImportModule):
                 # failure partway through the concepts does not leave a scheme
                 # behind with nothing in it.
                 with report_elapsed("write schemes + concepts", log=self.log):
-                    with transaction.atomic():
+                    with tile_triggers_disabled(self.loadid), transaction.atomic():
                         delete_skos_sourced_tiles(self.replaced_resource_ids)
                         self.load_directly(
                             cursor,

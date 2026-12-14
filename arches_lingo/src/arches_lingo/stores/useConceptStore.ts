@@ -96,9 +96,16 @@ export const useConceptStore = defineStore("concepts", () => {
         }
 
         const fetchPromise = (async () => {
-            const fetchedChildren = (await fetchConceptChildren(
-                conceptId,
-            )) as Concept[];
+            let fetchedChildren: Concept[];
+            try {
+                fetchedChildren = (await fetchConceptChildren(
+                    conceptId,
+                )) as Concept[];
+            } catch (error) {
+                // Forget the failed fetch so a retry requests it again.
+                inflightChildFetches.delete(conceptId);
+                throw error;
+            }
 
             const children = fetchedChildren.map((child) => {
                 const canonicalChild = conceptsById.value.get(child.id);

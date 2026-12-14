@@ -17,6 +17,7 @@ import {
     getCurrentResourceId,
     getSafeNextPath,
     getSplitterGutterPassThrough,
+    resolveLanguageOption,
     scaleWithRootFontSize,
     splitLabelForFilterHighlight,
     treeFromSchemes,
@@ -402,4 +403,44 @@ describe("getCurrentResourceId", () => {
             ).toBeUndefined();
         },
     );
+});
+
+describe("resolveLanguageOption", () => {
+    const options = [{ code: "en" }, { code: "en-GB" }, { code: "fr" }];
+
+    it("returns the option with the exact code", () => {
+        expect(resolveLanguageOption("en-GB", options)).toEqual({
+            code: "en-GB",
+        });
+    });
+
+    it("prefers an exact match over a case-insensitive match", () => {
+        const mixedCaseOptions = [{ code: "en-gb" }, { code: "en-GB" }];
+        expect(resolveLanguageOption("en-GB", mixedCaseOptions)).toEqual({
+            code: "en-GB",
+        });
+    });
+
+    it("matches case-insensitively when the cases differ", () => {
+        expect(resolveLanguageOption("en-gb", options)).toEqual({
+            code: "en-GB",
+        });
+    });
+
+    it("falls back to the base subtag when the region has no row", () => {
+        expect(resolveLanguageOption("fr-CA", options)).toEqual({ code: "fr" });
+    });
+
+    it("returns undefined rather than guessing a different language", () => {
+        expect(resolveLanguageOption("de", options)).toBeUndefined();
+        expect(resolveLanguageOption("en-US", [{ code: "en-GB" }])).toBe(
+            undefined,
+        );
+    });
+
+    it("returns undefined for a missing code or an empty option list", () => {
+        expect(resolveLanguageOption(null, options)).toBeUndefined();
+        expect(resolveLanguageOption("", options)).toBeUndefined();
+        expect(resolveLanguageOption("en", [])).toBeUndefined();
+    });
 });
