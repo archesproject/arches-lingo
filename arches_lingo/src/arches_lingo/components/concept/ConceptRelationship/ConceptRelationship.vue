@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { watchEffect, ref } from "vue";
+import { watch, ref } from "vue";
 
-import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import ConceptRelationshipEditor from "@/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipEditor.vue";
 import ConceptRelationshipViewer from "@/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue";
 
@@ -38,38 +38,37 @@ const schemeId = ref<string>();
 
 const shouldCreateNewTile = Boolean(props.mode === EDIT && !props.tileId);
 
-watchEffect(async () => {
+async function fetchSection() {
     isLoading.value = true;
-    const sectionValue = props.resourceInstanceId
-        ? await getSectionValue()
-        : undefined;
-    schemeId.value = sectionValue?.scheme_id;
-    if (
-        props.resourceInstanceId &&
-        (props.mode === VIEW || !shouldCreateNewTile)
-    ) {
-        tileData.value = sectionValue?.data;
-    } else if (shouldCreateNewTile) {
-        const blankTileData = await fetchTileData(
-            props.graphSlug,
-            props.nodegroupAlias,
-        );
-        tileData.value = [blankTileData as unknown as ConceptRelationStatus];
-    }
-    isLoading.value = false;
-    if (props.mode === EDIT) emit("update:isEditorLoading", false);
-});
-
-async function getSectionValue() {
+    fetchError.value = undefined;
     try {
-        const sectionValue = await fetchConceptRelationships(
-            props.resourceInstanceId as string,
-        );
-        return sectionValue;
+        const sectionValue = props.resourceInstanceId
+            ? await fetchConceptRelationships(props.resourceInstanceId)
+            : undefined;
+        schemeId.value = sectionValue?.scheme_id;
+        if (
+            props.resourceInstanceId &&
+            (props.mode === VIEW || !shouldCreateNewTile)
+        ) {
+            tileData.value = sectionValue?.data;
+        } else if (shouldCreateNewTile) {
+            const blankTileData = await fetchTileData(
+                props.graphSlug,
+                props.nodegroupAlias,
+            );
+            tileData.value = [
+                blankTileData as unknown as ConceptRelationStatus,
+            ];
+        }
     } catch (error) {
         fetchError.value = error;
+    } finally {
+        isLoading.value = false;
+        if (props.mode === EDIT) emit("update:isEditorLoading", false);
     }
 }
+
+watch(() => props.resourceInstanceId, fetchSection, { immediate: true });
 </script>
 
 <template>
@@ -77,13 +76,11 @@ async function getSectionValue() {
         v-if="isLoading"
         style="width: 100%"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="fetchError"
-        severity="error"
-        size="small"
-    >
-        {{ fetchError.message }}
-    </Message>
+        :error="fetchError"
+        @retry="fetchSection"
+    />
     <template v-else>
         <ConceptRelationshipViewer
             v-if="mode === VIEW"

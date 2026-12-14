@@ -40,7 +40,7 @@ esac
 
 **This file must always exist and stay committed to the project repo** — the Dockerfile
 copies it by exact path, so a missing file fails the build. `init-project.sh` generates a
-no-op stub; `make docker-prep` and the CI build workflow will also recreate it if it's ever
+no-op stub; `make build` and the CI build workflow will also recreate it if it's ever
 missing, but never overwrite a customized one. Because it's copied by name, editing it
 invalidates the `pip install`/`npm i` layers below it in the build cache — unrelated changes
 to the other hooks in this directory do not.
@@ -84,9 +84,30 @@ Add project-specific setup (management commands, etc.) after the loop.
 
 ---
 
+### `pre_test.sh`
+
+Runs before the test suite (`run_tests` / `run_tests_watch`), before the very first run in
+the watch case — not on every re-run.
+
+The built-in `pre_test.sh` just sources the built-in `pre_dev.sh` above, so mounted sibling
+packages get the same editable install for test runs that they get for the dev server.
+
+To override: place your own `pre_test.sh` in `.runtime/hooks/`. It replaces the built-in hook
+entirely — it does not also run `pre_dev.sh` unless your override sources it itself:
+
+```bash
+#!/bin/bash
+source "${APP_ROOT}/.runtime/internal/hooks/pre_dev.sh"
+python manage.py my_test_fixture_setup
+```
+
+---
+
 ### `pre_start.sh`
 
-Runs before the Gunicorn production server starts (`run_gunicorn`).
+Runs before the Gunicorn production server starts (`run_server`). It runs as
+**root**, before the drop to `ARCHES_RUN_USER`, so any file it creates that the app
+later writes must already exist (arches-owned) in the image.
 
 Use this for production startup tasks: running migrations, collecting static files,
 warming caches, etc.
@@ -125,7 +146,13 @@ demo-specific data, etc.
 
 ### `post_load.sh`
 
-Runs after `manage.py packages -o load_package` completes during `reset_database`.
+Runs during `reset_database` after `manage.py packages -o load_package` and, on sites that
+configure it, after `restore_tables` has merged the user tables back. Locally (no
+`ARCHES_RUN_USER`, e.g. `make init`) `load_package` runs with `-dev`, loading
+`business_data/dev_data/` instead of `business_data/` if present, plus Arches' test users;
+production resets don't. On sites with `restore_tables` the hook
+must not create or renumber `auth_group` rows (it would trip the restore's group drift check
+on the next reset).
 
 Use this to load additional fixtures, import data, or run any setup that depends on
 the package being loaded.
@@ -141,7 +168,11 @@ python manage.py loaddata my_fixtures.json
 
 ### `post_reindex.sh`
 
-Runs after `manage.py es reindex_database` completes during `reset_database`.
+Runs at the end of `reset_database` and `restore_backup`. `manage.py es reindex_database`
+runs first only when needed: always on `restore_backup`, and on `reset_database` only if a
+`post_load` hook exists or `restore_tables` changed rows (`load_package` already indexes).
+When `ELASTICSEARCH_ENABLED` is `False`, `manage.py resources calculate_descriptors -y` runs
+instead, on both paths. This hook runs either way.
 
 Use this for any final setup steps that require a fully initialized database and
 search index.
@@ -151,4 +182,25 @@ Example:
 ```bash
 #!/bin/bash
 python manage.py create_admin_user
+```
+
+---
+
+### `maintenance.sh`
+
+Runs when the entrypoint is invoked with `maintenance`, e.g. `docker compose run --rm
+<service> maintenance` or `make maintenance`. This is not part of the normal container
+lifecycle — nothing inside the container schedules it. Fire it from an external
+scheduler (cron, an ECS scheduled task, a k8s CronJob, etc.) that runs on whatever
+cadence you need.
+
+`init-project.sh` generates a no-op stub with this doc comment; project-owned and
+protected from bare `--force`, like `build_deps.sh`. Use it for periodic upkeep:
+pruning stale data, vacuuming tables, clearing expired sessions/caches, etc.
+
+Example:
+
+```bash
+#!/bin/bash
+python manage.py clearsessions
 ```

@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Restore the values an Overwrite import replaced when the import is undone [#852](https://github.com/archesproject/arches-lingo/pull/852)
 -   Pre-fill new label and note entries with the interface language and label type [#845](https://github.com/archesproject/arches-lingo/pull/845)
 -   Show failed fetches inline with Retry [#846](https://github.com/archesproject/arches-lingo/pull/846)
--   Create a concept set from the Add to Set dialog, filter long facet value lists and group facet types in Advanced Search [#848](https://github.com/archesproject/arches-lingo/pull/848)
+-   Create a concept set from the Add to Set dialog, select a page or all results, filter long facet value lists and group facet types in Advanced Search [#848](https://github.com/archesproject/arches-lingo/pull/848)
 
 ### Changed
 

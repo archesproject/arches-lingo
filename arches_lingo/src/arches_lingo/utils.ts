@@ -388,6 +388,27 @@ export function getAutonym(code: string, fallback: string): string {
     return fallback;
 }
 
+/**
+ * Finds the option for a language code: exact match, then case-insensitive,
+ * then the base subtag (`en-gb` -> `en`). Returns undefined rather than a
+ * different language when none of those match.
+ */
+export function resolveLanguageOption<Option extends { code: string }>(
+    code: string | null | undefined,
+    options: Option[],
+): Option | undefined {
+    if (!code) {
+        return undefined;
+    }
+    const lowerCaseCode = code.toLowerCase();
+    const baseSubtag = lowerCaseCode.split("-")[0];
+    return (
+        options.find((option) => option.code === code) ??
+        options.find((option) => option.code.toLowerCase() === lowerCaseCode) ??
+        options.find((option) => option.code.toLowerCase() === baseSubtag)
+    );
+}
+
 export function getStatementText(
     statements: SchemeStatement[],
     preferredLanguageCode: string,
