@@ -16,7 +16,6 @@ from arches_lingo.utils.concept_merge.service import merge_concepts
 from arches_lingo.utils.concept_merge.validation import (
     ConceptMergeError,
     concept_is_writable,
-    validate_merge,
 )
 
 
@@ -42,9 +41,11 @@ class ConceptMergeView(LingoEditorMixin, View):
         try:
             selections = json.loads(request.body or "{}")
         except json.JSONDecodeError:
+            selections = None
+        if not isinstance(selections, dict):
             return JSONErrorResponse(
                 title=_("Invalid request"),
-                message=_("Request body must be valid JSON."),
+                message=_("Request body must be a JSON object."),
                 status=HTTPStatus.BAD_REQUEST,
             )
 
@@ -63,7 +64,6 @@ class ConceptMergeView(LingoEditorMixin, View):
 
         user_is_lingo_admin = is_lingo_admin(request.user)
         try:
-            validate_merge(survivor, absorbed, selections, user_is_lingo_admin)
             absorbed_was_writable = concept_is_writable(absorbed, user_is_lingo_admin)
             concept_merge = merge_concepts(
                 survivor,
