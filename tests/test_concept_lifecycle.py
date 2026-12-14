@@ -6,8 +6,11 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase
 from django.urls import reverse
 
+from arches.app.models.models import TileModel
+
 from arches_lingo.const import (
     CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID,
+    CLASSIFICATION_STATUS_NODEGROUP,
     TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
 )
 from arches_lingo.utils.concept_lifecycle import (
@@ -93,43 +96,34 @@ class GetSchemeIdIfTopConceptTests(SimpleTestCase):
         self.assertIsNone(get_scheme_id_if_top_concept(CONCEPT_A))
 
 
-class GetAllDescendantIdsTests(SimpleTestCase):
+class GetAllDescendantIdsTests(ViewTests):
+    """ViewTests' concepts form a chain, each also narrower than the top concept."""
+
+    def concept_ids(self, *indexes):
+        return {str(self.concepts[index].pk) for index in indexes}
+
     def test_returns_empty_for_leaf(self):
-        with patch(
-            "arches_lingo.utils.concept_lifecycle.get_narrower_ids", return_value=set()
-        ):
-            self.assertEqual(get_all_descendant_ids(CONCEPT_A), set())
+        self.assertEqual(get_all_descendant_ids(str(self.concepts[4].pk)), set())
 
-    def test_traverses_multiple_levels(self):
-        narrower_map = {CONCEPT_A: {CONCEPT_B}, CONCEPT_B: {CONCEPT_C}}
-        with patch(
-            "arches_lingo.utils.concept_lifecycle.get_narrower_ids",
-            side_effect=lambda cid: narrower_map.get(cid, set()),
-        ):
-            self.assertEqual(get_all_descendant_ids(CONCEPT_A), {CONCEPT_B, CONCEPT_C})
+    def test_walks_every_level_once_in_a_single_query(self):
+        with self.assertNumQueries(1):
+            descendant_ids = get_all_descendant_ids(str(self.concepts[0].pk))
+        self.assertEqual(descendant_ids, self.concept_ids(1, 2, 3, 4))
 
-    def test_handles_diamond_without_duplicates(self):
-        concept_d = str(uuid.uuid4())
-        narrower_map = {
-            CONCEPT_A: {CONCEPT_B, CONCEPT_C},
-            CONCEPT_B: {concept_d},
-            CONCEPT_C: {concept_d},
-        }
-        with patch(
-            "arches_lingo.utils.concept_lifecycle.get_narrower_ids",
-            side_effect=lambda cid: narrower_map.get(cid, set()),
-        ):
-            self.assertEqual(
-                get_all_descendant_ids(CONCEPT_A), {CONCEPT_B, CONCEPT_C, concept_d}
-            )
-
-    def test_terminates_on_cycle(self):
-        narrower_map = {CONCEPT_A: {CONCEPT_B}, CONCEPT_B: {CONCEPT_A}}
-        with patch(
-            "arches_lingo.utils.concept_lifecycle.get_narrower_ids",
-            side_effect=lambda cid: narrower_map.get(cid, set()),
-        ):
-            self.assertEqual(get_all_descendant_ids(CONCEPT_A), {CONCEPT_B})
+    def test_terminates_on_cycle_and_excludes_the_starting_concept(self):
+        TileModel.objects.create(
+            resourceinstance=self.concepts[0],
+            nodegroup_id=CLASSIFICATION_STATUS_NODEGROUP,
+            data={
+                CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID: [
+                    {"resourceId": str(self.concepts[2].pk)}
+                ]
+            },
+        )
+        self.assertEqual(
+            get_all_descendant_ids(str(self.concepts[1].pk)),
+            self.concept_ids(0, 2, 3, 4),
+        )
 
 
 class OrphanChildrenTests(SimpleTestCase):

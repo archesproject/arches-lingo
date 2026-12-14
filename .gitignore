@@ -59,3 +59,4 @@ Makefile
 celerybeat-schedule
 celerybeat-schedule-*
 celerybeat.pid
+.runtime/test_settings.py

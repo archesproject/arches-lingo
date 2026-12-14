@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
-
-import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import ConceptMatchEditor from "@/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchEditor.vue";
 import ConceptMatchViewer from "@/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue";
 
 import { EDIT, VIEW } from "@/arches_lingo/constants.ts";
 
-import { fetchTileData } from "@/arches_vue_components/generics/GenericCard/api.ts";
-import { useResourceStore } from "@/arches_lingo/composables/useResourceStore.ts";
+import { useSectionTileList } from "@/arches_lingo/composables/useSectionTileData.ts";
 
 import type {
     ConceptMatchStatus,
@@ -31,47 +28,10 @@ const emit = defineEmits<{
     (event: "update:isEditorLoading", value: boolean): void;
 }>();
 
-const isLoading = ref(true);
-const tileData = ref<ConceptMatchStatus[]>([]);
-const fetchError = ref();
-
-const shouldCreateNewTile = Boolean(props.mode === EDIT && !props.tileId);
-
-const store = useResourceStore();
-
-watch(
-    [() => store.resource.value, () => store.error.value],
-    ([resource, storeError]) => {
-        if (storeError) {
-            fetchError.value = storeError;
-            isLoading.value = false;
-            if (props.mode === EDIT) emit("update:isEditorLoading", false);
-            return;
-        }
-        if (resource && props.resourceInstanceId && !shouldCreateNewTile) {
-            tileData.value =
-                resource.aliased_data?.[props.nodegroupAlias] ?? [];
-            isLoading.value = false;
-            if (props.mode === EDIT) emit("update:isEditorLoading", false);
-        }
-    },
-    { immediate: true },
-);
-
-onMounted(async () => {
-    if (shouldCreateNewTile) {
-        const blankTileData = await fetchTileData(
-            props.graphSlug,
-            props.nodegroupAlias,
-        );
-        tileData.value = [blankTileData as unknown as ConceptMatchStatus];
-        isLoading.value = false;
-        if (props.mode === EDIT) emit("update:isEditorLoading", false);
-    } else if (!props.resourceInstanceId) {
-        isLoading.value = false;
-        if (props.mode === EDIT) emit("update:isEditorLoading", false);
-    }
-});
+const { isLoading, tileData, fetchError, shouldCreateNewTile, retryFetch } =
+    useSectionTileList<ConceptMatchStatus>(props, () =>
+        emit("update:isEditorLoading", false),
+    );
 </script>
 
 <template>
@@ -79,13 +39,11 @@ onMounted(async () => {
         v-if="isLoading"
         style="width: 100%"
     />
-    <Message
+    <FetchErrorMessage
         v-else-if="fetchError"
-        severity="error"
-        size="small"
-    >
-        {{ fetchError.message }}
-    </Message>
+        :error="fetchError"
+        @retry="retryFetch"
+    />
     <template v-else>
         <ConceptMatchViewer
             v-if="mode === VIEW"

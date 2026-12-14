@@ -42,6 +42,7 @@ function mountField(props: {
         arches_version: "8.1",
         lingo_version: "1.2",
         accessibility_mode: false,
+        language_code: "en",
     };
     return mount(SchemeReconciliationServiceField, {
         props,
