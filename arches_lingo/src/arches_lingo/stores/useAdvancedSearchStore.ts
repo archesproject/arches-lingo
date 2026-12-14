@@ -1,7 +1,8 @@
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { defineStore } from "pinia";
 
 import { executeAdvancedSearch } from "@/arches_lingo/api.ts";
+import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { generateConditionId } from "@/arches_lingo/utils.ts";
 
 import type {
@@ -29,11 +30,15 @@ export function createEmptyQueryGroup(): SearchGroup {
 // the page, so they survive leaving the page and the page remounting when the
 // language changes.
 export const useAdvancedSearchStore = defineStore("advancedSearch", () => {
+    const userStore = useUserStore();
+
     const queryGroup = ref<SearchGroup>(createEmptyQueryGroup());
     const searchResults = ref<AdvancedSearchResponse | null>(null);
     // The query behind searchResults, which edits to the form do not change
     // until the search runs again.
     const executedQuery = ref<AdvancedSearchQuery | null>(null);
+    // The query of the latest search started, which a remount runs again.
+    const requestedQuery = ref<AdvancedSearchQuery | null>(null);
     const searchError = ref<unknown>();
     const isSearching = ref(false);
     const currentPage = ref(1);
@@ -56,6 +61,7 @@ export const useAdvancedSearchStore = defineStore("advancedSearch", () => {
         const queryCopy: AdvancedSearchQuery = JSON.parse(
             JSON.stringify(query),
         );
+        requestedQuery.value = queryCopy;
 
         try {
             const results = await executeAdvancedSearch(queryCopy, page, 25);
@@ -76,10 +82,40 @@ export const useAdvancedSearchStore = defineStore("advancedSearch", () => {
         }
     }
 
+    // Clears everything and drops a search still loading, so nothing carries
+    // over to the next person signed in on this tab.
+    function reset() {
+        latestSearchRequestId++;
+        queryGroup.value = createEmptyQueryGroup();
+        searchResults.value = null;
+        executedQuery.value = null;
+        requestedQuery.value = null;
+        searchError.value = undefined;
+        isSearching.value = false;
+        currentPage.value = 1;
+        selectedConceptIds.value = new Set();
+        allResultsSelected.value = false;
+        activeConceptSetId.value = null;
+        showSidePanel.value = true;
+    }
+
+    watch(
+        () => userStore.user?.username,
+        (username, previousUsername) => {
+            if (
+                previousUsername !== undefined &&
+                username !== previousUsername
+            ) {
+                reset();
+            }
+        },
+    );
+
     return {
         queryGroup,
         searchResults,
         executedQuery,
+        requestedQuery,
         searchError,
         isSearching,
         currentPage,
