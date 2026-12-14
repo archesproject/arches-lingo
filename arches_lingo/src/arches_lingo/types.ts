@@ -36,6 +36,7 @@ export interface AppSettings {
     arches_version: string;
     lingo_version: string;
     accessibility_mode: boolean;
+    language_code: string;
 }
 
 export interface DisplayedRowRefAndSetter {

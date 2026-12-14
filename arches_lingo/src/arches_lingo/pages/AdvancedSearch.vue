@@ -16,7 +16,6 @@ import PanelToggleHeader from "@/arches_lingo/components/generic/PanelToggleHead
 import { useMediaQuery } from "@/arches_lingo/composables/useMediaQuery.ts";
 
 import {
-    executeAdvancedSearch,
     fetchAdvancedSearchOptions,
     fetchControlledListOptions,
 } from "@/arches_lingo/api.ts";
@@ -26,6 +25,10 @@ import {
     NOTE_TYPE_LIST_ID,
     CONCEPT_TYPE_LIST_ID,
 } from "@/arches_lingo/constants.ts";
+import {
+    createEmptyQueryGroup,
+    useAdvancedSearchStore,
+} from "@/arches_lingo/stores/useAdvancedSearchStore.ts";
 import { useConceptSetStore } from "@/arches_lingo/stores/useConceptSetStore.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
@@ -43,10 +46,8 @@ import type { Labellable } from "@/arches_controlled_lists/types.ts";
 import type {
     AdvancedSearchOptions,
     AdvancedSearchQuery,
-    AdvancedSearchResponse,
     ControlledListOption,
     SearchCondition,
-    SearchGroup,
 } from "@/arches_lingo/types.ts";
 
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
@@ -71,37 +72,29 @@ const searchOptions = ref<AdvancedSearchOptions>({
 const conceptSetStore = useConceptSetStore();
 const { conceptSets } = storeToRefs(conceptSetStore);
 
-const queryGroup = ref<SearchGroup>({
-    id: generateConditionId(),
-    operator: "and",
-    conditions: [
-        {
-            id: generateConditionId(),
-            facet: "label",
-            value: "",
-        } as SearchCondition,
-    ],
-});
+const advancedSearchStore = useAdvancedSearchStore();
+const { runSearch } = advancedSearchStore;
+const {
+    queryGroup,
+    searchResults,
+    executedQuery,
+    searchError,
+    isSearching,
+    currentPage,
+    selectedConceptIds,
+    allResultsSelected,
+    activeConceptSetId,
+    showSidePanel,
+} = storeToRefs(advancedSearchStore);
 
-const searchResults = ref<AdvancedSearchResponse | null>(null);
-// The query behind searchResults, which edits to the form do not change until
-// the search runs again.
-const executedQuery = ref<AdvancedSearchQuery | null>(null);
 // A query with no conditions matches every concept, too broad for a worksheet.
 const worksheetQuery = computed(() =>
     isEditor.value && executedQuery.value?.conditions.length
         ? executedQuery.value
         : null,
 );
-const searchError = ref<unknown>();
 const { fetchError: searchOptionsError, trackFetch: trackSearchOptionsFetch } =
     useFetchState();
-const isSearching = ref(false);
-const currentPage = ref(1);
-const selectedConceptIds = ref<Set<string>>(new Set());
-const allResultsSelected = ref(false);
-const activeConceptSetId = ref<number | null>(null);
-const showSidePanel = ref(true);
 
 const currentQueryForSet = computed(() =>
     allResultsSelected.value ? executedQuery.value : null,
@@ -206,36 +199,6 @@ function clearActiveSetUnlessQueryIsForIt(query: AdvancedSearchQuery) {
     }
 }
 
-let latestSearchRequestId = 0;
-
-// Only the latest search may set the results: an earlier one finishing last
-// would replace the newer one's.
-async function runSearch(query: AdvancedSearchQuery, page: number) {
-    const searchRequestId = ++latestSearchRequestId;
-    isSearching.value = true;
-    currentPage.value = page;
-    // A copy: the query shares its conditions array with the form.
-    const queryCopy: AdvancedSearchQuery = JSON.parse(JSON.stringify(query));
-
-    try {
-        const results = await executeAdvancedSearch(queryCopy, page, 25);
-        if (searchRequestId !== latestSearchRequestId) return;
-        searchResults.value = results;
-        executedQuery.value = queryCopy;
-        searchError.value = undefined;
-    } catch (error) {
-        if (searchRequestId !== latestSearchRequestId) return;
-        searchError.value = error;
-        searchResults.value = null;
-        // Kept so Retry can re-run the failed query on the same page.
-        executedQuery.value = queryCopy;
-    } finally {
-        if (searchRequestId === latestSearchRequestId) {
-            isSearching.value = false;
-        }
-    }
-}
-
 async function executeSearch() {
     const query = buildQuery();
     clearActiveSetUnlessQueryIsForIt(query);
@@ -251,17 +214,7 @@ async function changePage(page: number) {
 
 function clearSearch() {
     searchError.value = undefined;
-    queryGroup.value = {
-        id: generateConditionId(),
-        operator: "and",
-        conditions: [
-            {
-                id: generateConditionId(),
-                facet: "label",
-                value: "",
-            } as SearchCondition,
-        ],
-    };
+    queryGroup.value = createEmptyQueryGroup();
     searchResults.value = null;
     selectedConceptIds.value = new Set();
     allResultsSelected.value = false;
@@ -367,7 +320,13 @@ async function onConceptsRemoved() {
     }
 }
 
-onMounted(loadSearchOptions);
+onMounted(() => {
+    loadSearchOptions();
+    // Fetched again so the results follow a language change or edits made since.
+    if (searchResults.value && executedQuery.value) {
+        runSearch(executedQuery.value, currentPage.value);
+    }
+});
 </script>
 
 <template>

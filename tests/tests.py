@@ -982,6 +982,12 @@ class PermissionTests(TestCase):
         result = json.loads(response.content)
         self.assertTrue(result["accessibility_mode"])
 
+    @override_settings(LANGUAGE_CODE="de")
+    def test_app_settings_view_language_code(self):
+        response = self.client.get(reverse("api-lingo-settings"))
+        result = json.loads(response.content)
+        self.assertEqual(result["language_code"], "de")
+
 
 class ConceptResourceViewTests(ViewTests):
     """Tests for ConceptResourceView — verifies the optimized SQL path via SearchResultSet."""
