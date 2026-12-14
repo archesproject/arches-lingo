@@ -294,6 +294,14 @@ class ViewTests(SchemeWithConceptsTestCase):
         self.assertNotIn("narrower", top)
         self.assertTrue(top["has_narrower"])
 
+    def test_concept_relationships_returns_404_for_missing_concept(self):
+        with self.assertLogs("django.request", level="WARNING"):
+            response = self.client.get(
+                reverse("api-lingo-concept-relationships"),
+                {"concept": str(uuid.uuid4())},
+            )
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
     def test_get_concept_children(self):
         response = self.client.get(
             reverse(
@@ -981,6 +989,12 @@ class PermissionTests(TestCase):
         response = self.client.get(reverse("api-lingo-settings"))
         result = json.loads(response.content)
         self.assertTrue(result["accessibility_mode"])
+
+    @override_settings(LANGUAGE_CODE="de")
+    def test_app_settings_view_language_code(self):
+        response = self.client.get(reverse("api-lingo-settings"))
+        result = json.loads(response.content)
+        self.assertEqual(result["language_code"], "de")
 
 
 class ConceptResourceViewTests(ViewTests):
