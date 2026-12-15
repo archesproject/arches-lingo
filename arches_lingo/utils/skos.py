@@ -674,7 +674,9 @@ class SKOSWriter:
     def extract_predicate_object(self, triple):
         # Some predicates are multivalue reference datatype fields, so process all predicates
         # as lists for ease of handling
-        predicates = self.transform_predicate_values(triple.get("predicate"))
+        predicates = self.transform_predicate_values(
+            triple.get("predicate"), triple.get("fallback_predicate")
+        )
 
         object = triple.get("object")
         object_language = triple.get("object_language")
@@ -707,7 +709,7 @@ class SKOSWriter:
             return None
         return URIRef(object_string)
 
-    def transform_predicate_values(self, predicate_references):
+    def transform_predicate_values(self, predicate_references, fallback_predicate=None):
         # Checked before str, which URIRef subclasses: a full predicate URI is
         # written as given, not read as a local name in the skos namespace.
         if isinstance(predicate_references, URIRef):
@@ -718,7 +720,7 @@ class SKOSWriter:
             predicates = []
             for predicate_reference in predicate_references:
                 predicate = self.reformat_predicate_based_on_namespace(
-                    predicate_reference
+                    predicate_reference, fallback_predicate
                 )
                 if predicate is not None:
                     predicates.append(predicate)
@@ -727,12 +729,14 @@ class SKOSWriter:
         # write, so it is left out rather than failing the whole resource.
         return []
 
-    def reformat_predicate_based_on_namespace(self, predicate):
-        """Return the RDF predicate for a type list item, or None to skip it.
+    def reformat_predicate_based_on_namespace(self, predicate, fallback_predicate=None):
+        """Return the RDF predicate for a type list item.
 
         The predicate is decided by the item's URI and list, never by whichever
         label happens to come first, so translated reference data exports the
-        same way as English-only data.
+        same way as English-only data. A type that gives no predicate every RDF
+        format can write falls back to the generic SKOS property for the value
+        (`fallback_predicate`, such as skos:note), or is skipped without one.
         """
         uri = predicate.uri
         if uri.startswith(PREDICATE_NAMESPACES):
@@ -748,6 +752,13 @@ class SKOSWriter:
             return OPEN_SKOS_NAMESPACE[local_name]
         if can_serialize_as_predicate(uri):
             return URIRef(uri)
+        if fallback_predicate:
+            logger.info(
+                "Writing skos:%s for a type with no RDF predicate: %s",
+                fallback_predicate,
+                uri,
+            )
+            return OPEN_SKOS_NAMESPACE[fallback_predicate]
         logger.warning("Skipping a statement whose type has no RDF predicate: %s", uri)
         return None
 

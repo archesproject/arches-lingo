@@ -23,6 +23,10 @@ from arches_lingo.const import (
     RELATION_STATUS_ASCRIBED_COMPARATE_NODEID,
     RELATION_STATUS_ASCRIBED_RELATION_NODEID,
     RELATION_STATUS_NODEGROUP,
+    STATEMENT_CONTENT_NODE,
+    STATEMENT_LANGUAGE_NODE,
+    STATEMENT_NODEGROUP,
+    STATEMENT_TYPE_NODE,
     URI_CONTENT_NODE,
     URI_NODEGROUP,
 )
@@ -280,6 +284,60 @@ class SkosSerializerTests(_LingoResourceTestCase):
                 self.assertEqual(
                     writer.reformat_predicate_based_on_namespace(list_item),
                     expected_predicate,
+                )
+
+        with self.subTest("a fallback replaces a skipped predicate"):
+            self.assertEqual(
+                writer.reformat_predicate_based_on_namespace(
+                    predicate("https://vocab.getty.edu/aat/300000000", "a b"), "note"
+                ),
+                SKOS.note,
+            )
+
+    def test_a_note_whose_type_has_no_rdf_predicate_is_exported_as_skos_note(self):
+        note_list_id = "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a"
+        provenance_statement_item_id = "6e4f7c1a-0a4b-4b6f-9c55-3c1f0e4a9d21"
+        TileModel.objects.create(
+            resourceinstance=self.concept_2,
+            nodegroup_id=STATEMENT_NODEGROUP,
+            data={
+                STATEMENT_CONTENT_NODE: "Collected in 1901.",
+                STATEMENT_LANGUAGE_NODE: "en",
+                STATEMENT_TYPE_NODE: [
+                    {
+                        "uri": "https://vocab.getty.edu/aat/300444174",
+                        "labels": [
+                            {
+                                "id": "0d8a1f52-7c2e-4f1b-8a1e-2f6b9c4d7e10",
+                                "value": "provenance statement",
+                                "language_id": "en",
+                                "list_item_id": provenance_statement_item_id,
+                                "valuetype_id": "prefLabel",
+                            }
+                        ],
+                        "list_id": note_list_id,
+                    }
+                ],
+            },
+        )
+
+        for rdf_format, parse_format in [
+            ("xml", "xml"),
+            ("turtle", "turtle"),
+            ("nt", "nt"),
+        ]:
+            with self.subTest(rdf_format=rdf_format):
+                body, _content_type = serialize_resource(
+                    self.concept_2.pk, "concept", rdf_format
+                )
+                graph = Graph().parse(data=body, format=parse_format)
+                self.assertIn(
+                    (
+                        ARCHES[str(self.concept_2.pk)],
+                        SKOS.note,
+                        Literal("Collected in 1901.", lang="en"),
+                    ),
+                    graph,
                 )
 
     def test_every_rdf_format_round_trips(self):
