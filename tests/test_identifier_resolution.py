@@ -6,6 +6,7 @@ from io import StringIO
 from django.core.management import call_command
 from django.db import OperationalError, connection, transaction
 
+from django.contrib.auth.models import User
 from django.urls import reverse
 
 from arches.app.models.models import ResourceIdentifier, ResourceInstance, TileModel
@@ -21,6 +22,7 @@ from arches_lingo.const import (
 from arches_lingo.functions.update_concept_lifecycle_states_for_scheme import (
     ACTIVE_RESOURCE_INSTANCE_LIFECYCLE_STATE_ID,
 )
+from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID
 from arches_lingo.utils.identifier_resolution import (
     lock_scheme_identifier,
     resolve_scheme_identifier,
@@ -97,6 +99,18 @@ class IdentifierResolveViewTests(SchemeWithConceptsTestCase):
 
     def test_concept_from_another_scheme_is_not_found(self):
         response = self.resolve_concept("other-scheme", "2")
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_draft_concept_resolves_only_for_editors(self):
+        ResourceInstance.objects.filter(pk=self.first_concept.pk).update(
+            resource_instance_lifecycle_state_id=DRAFT_STATE_ID
+        )
+        self.assert_resolves_to(
+            self.resolve_concept("test-scheme", "1"), self.first_concept
+        )
+
+        self.client.force_login(User.objects.create_user(username="viewer"))
+        response = self.resolve_concept("test-scheme", "1")
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
     def test_dereference_serializes_the_concept_in_the_named_scheme(self):

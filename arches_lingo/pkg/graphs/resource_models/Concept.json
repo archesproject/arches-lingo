@@ -520,7 +520,6 @@
                 {
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": null,
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -544,21 +543,6 @@
                 {
                     "card_id": "dd3dca36-7d80-4827-92eb-d42cff9c1e2e",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
-                                        "language_id": "en",
-                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
-                                        "value": "informational status",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300456594"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -580,21 +564,6 @@
                 {
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "51ccf153-fa7b-4b22-8d0d-d1a57a6c84c2",
-                                        "language_id": "en",
-                                        "list_item_id": "02a0fc69-9f92-4bef-b657-af1ed37c1d3e",
-                                        "value": "brief texts",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300418049"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -616,12 +585,6 @@
                 {
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -647,7 +610,6 @@
                     "card_id": "dabcc16e-2119-4e99-87bf-a2d4448bff04",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Hierarchical Relation Validity Period End",
                         "maxDate": false,
                         "minDate": false,
@@ -667,7 +629,6 @@
                 {
                     "card_id": "bf73e58b-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -690,7 +651,6 @@
                     "card_id": "bf73e630-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Warrant Assertion Begin Date",
                         "maxDate": false,
                         "minDate": false,
@@ -710,21 +670,6 @@
                 {
                     "card_id": "bf73e630-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "language_id": "en",
-                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "value": "warrant assertion event",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                                "uri": "https://vocab.getty.edu/aat/300456597"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -746,7 +691,6 @@
                 {
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
-                        "defaultValue": null,
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -792,7 +736,6 @@
                 {
                     "card_id": "2c0ba8d5-4d03-487c-ac1e-d27287e894c0",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -836,7 +779,6 @@
                 {
                     "card_id": "bb7d7bc8-467f-429d-a594-0f073386f12b",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -859,7 +801,6 @@
                     "card_id": "bf73e61e-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Creation TimeSpan Latest",
                         "maxDate": false,
                         "minDate": false,
@@ -880,7 +821,6 @@
                     "card_id": "dd3dca36-7d80-4827-92eb-d42cff9c1e2e",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Relationship End Date",
                         "maxDate": false,
                         "minDate": false,
@@ -901,7 +841,6 @@
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Label Temporal Validity Start",
                         "maxDate": false,
                         "minDate": false,
@@ -921,21 +860,6 @@
                 {
                     "card_id": "dabcc16e-2119-4e99-87bf-a2d4448bff04",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "language_id": "en",
-                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "value": "warrant assertion event",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                                "uri": "https://vocab.getty.edu/aat/300456597"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -979,7 +903,6 @@
                 {
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
-                        "defaultValue": null,
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1001,7 +924,6 @@
                 {
                     "card_id": "bf73e58b-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1023,7 +945,6 @@
                 {
                     "card_id": "bf73e5d3-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1045,7 +966,6 @@
                 {
                     "card_id": "4cfaac3a-0ed7-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1067,7 +987,6 @@
                 {
                     "card_id": "4cfaac3a-0ed7-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1115,7 +1034,6 @@
                     "card_id": "4cfaac3a-0ed7-11ef-9493-0a58a9feac02",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Relation End Date",
                         "maxDate": false,
                         "minDate": false,
@@ -1136,7 +1054,6 @@
                     "card_id": "4cfaac3a-0ed7-11ef-9493-0a58a9feac02",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Relation Begin Date",
                         "maxDate": false,
                         "minDate": false,
@@ -1156,7 +1073,6 @@
                 {
                     "card_id": "4cfaac3a-0ed7-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1178,21 +1094,6 @@
                 {
                     "card_id": "4cfaac3a-0ed7-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
-                                        "language_id": "en",
-                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
-                                        "value": "informational status",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300456594"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1236,21 +1137,6 @@
                 {
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "language_id": "en",
-                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "value": "warrant assertion event",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                                "uri": "https://vocab.getty.edu/aat/300456597"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1294,21 +1180,6 @@
                 {
                     "card_id": "861024d2-798c-4f6e-9860-5141ac5f7b99",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "ff0fe4ac-6828-4d9b-92fc-59a208cd1e80",
-                                        "language_id": "en",
-                                        "list_item_id": "d1012561-bd8f-4498-b7b1-fea78cb73afa",
-                                        "value": "concept",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "4f9b2c82-59c6-4173-99ea-2a6bfbab6aa2",
-                                "uri": "http://vocab.getty.edu/page/aat/300387329"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1330,21 +1201,6 @@
                 {
                     "card_id": "dd3dca36-7d80-4827-92eb-d42cff9c1e2e",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "language_id": "en",
-                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "value": "warrant assertion event",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                                "uri": "https://vocab.getty.edu/aat/300456597"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1367,7 +1223,6 @@
                     "card_id": "dd3dca36-7d80-4827-92eb-d42cff9c1e2e",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Relationship Begin Date",
                         "maxDate": false,
                         "minDate": false,
@@ -1387,21 +1242,6 @@
                 {
                     "card_id": "bf73e59a-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "fa0828ba-06f2-4877-9a47-808cee685a52",
-                                        "language_id": "en",
-                                        "list_item_id": "d98bfcab-fa26-4c8b-992d-a56eb7bbbaa2",
-                                        "value": "uniform resource identifiers",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "a8da34eb-575b-498c-ada7-161ee745fd16",
-                                "uri": "https://vocab.getty.edu/aat/300404629"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1424,7 +1264,6 @@
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Warrant Assertion End Date",
                         "maxDate": false,
                         "minDate": false,
@@ -1444,7 +1283,6 @@
                 {
                     "card_id": "dd3dca36-7d80-4827-92eb-d42cff9c1e2e",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1466,7 +1304,6 @@
                 {
                     "card_id": "dabcc16e-2119-4e99-87bf-a2d4448bff04",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1488,21 +1325,6 @@
                 {
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "language_id": "en",
-                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "value": "warrant assertion event",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                                "uri": "https://vocab.getty.edu/aat/300456597"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1524,7 +1346,6 @@
                 {
                     "card_id": "bf73e58b-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": null,
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1571,7 +1392,6 @@
                     "card_id": "bf73e61e-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Creation TimeSpan Earliest",
                         "maxDate": false,
                         "minDate": false,
@@ -1635,7 +1455,6 @@
                 {
                     "card_id": "dd3dca36-7d80-4827-92eb-d42cff9c1e2e",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1657,7 +1476,6 @@
                 {
                     "card_id": "dabcc16e-2119-4e99-87bf-a2d4448bff04",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1679,21 +1497,6 @@
                 {
                     "card_id": "861024d2-798c-4f6e-9860-5141ac5f7b99",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "1cea8e22-2bc3-43aa-abfd-0d04719d99d1",
-                                        "language_id": "en",
-                                        "list_item_id": "9c93be63-b900-4f63-b0cf-7351e5129508",
-                                        "value": "classification",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300435444"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1716,7 +1519,6 @@
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Label Temporal Validity End",
                         "maxDate": false,
                         "minDate": false,
@@ -1736,7 +1538,6 @@
                 {
                     "card_id": "bf73e59d-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1758,21 +1559,6 @@
                 {
                     "card_id": "4cfaac3a-0ed7-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "language_id": "en",
-                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
-                                        "value": "warrant assertion event",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                                "uri": "https://vocab.getty.edu/aat/300456597"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1842,7 +1628,6 @@
                 {
                     "card_id": "bf73e59a-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1911,7 +1696,6 @@
                 {
                     "card_id": "bf73e59d-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1936,12 +1720,6 @@
                 {
                     "card_id": "bf73e59d-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1966,7 +1744,6 @@
                 {
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1991,12 +1768,6 @@
                 {
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2021,7 +1792,6 @@
                 {
                     "card_id": "bf73e58b-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2046,12 +1816,6 @@
                 {
                     "card_id": "bf73e58b-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2076,7 +1840,6 @@
                 {
                     "card_id": "bf73e5d3-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2101,12 +1864,6 @@
                 {
                     "card_id": "bf73e5d3-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2175,12 +1932,6 @@
                 {
                     "card_id": "bf73e630-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2227,12 +1978,6 @@
                 {
                     "card_id": "bf73e61e-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2301,21 +2046,6 @@
                 {
                     "card_id": "bf73e5d3-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "1cea8e22-2bc3-43aa-abfd-0d04719d99d1",
-                                        "language_id": "en",
-                                        "list_item_id": "9c93be63-b900-4f63-b0cf-7351e5129508",
-                                        "value": "classification",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300435444"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2338,7 +2068,6 @@
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Warrant Assertion Begin Date",
                         "maxDate": false,
                         "minDate": false,
@@ -2358,21 +2087,6 @@
                 {
                     "card_id": "bb7d7bc8-467f-429d-a594-0f073386f12b",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
-                                        "language_id": "en",
-                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
-                                        "value": "informational status",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300456594"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2394,7 +2108,6 @@
                 {
                     "card_id": "bf73e59d-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2416,7 +2129,6 @@
                 {
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2442,7 +2154,6 @@
                     "card_id": "bf73e630-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Warrant Assertion End Date",
                         "maxDate": false,
                         "minDate": false,
@@ -2462,12 +2173,6 @@
                 {
                     "card_id": "bf73e61e-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2492,21 +2197,6 @@
                 {
                     "card_id": "bf73e5d9-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "4f8699ea-aca7-4e84-9243-f6c9158f7c11",
-                                        "language_id": "en",
-                                        "list_item_id": "52eb8678-485d-418c-9ad2-aa97d077ac56",
-                                        "value": "scopeNote",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a",
-                                "uri": "http://www.w3.org/2004/02/skos/core#scopeNote"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2528,21 +2218,6 @@
                 {
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
-                                        "language_id": "en",
-                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
-                                        "value": "informational status",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300456594"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2564,7 +2239,6 @@
                 {
                     "card_id": "32bc9136-f3f3-4424-b1cf-d0af4367980c",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2586,7 +2260,6 @@
                 {
                     "card_id": "dabcc16e-2119-4e99-87bf-a2d4448bff04",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2608,7 +2281,6 @@
                 {
                     "card_id": "bf73e59d-4888-11ee-8a8d-11afefc4bff7",
                     "config": {
-                        "defaultValue": null,
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -2655,7 +2327,6 @@
                     "card_id": "dabcc16e-2119-4e99-87bf-a2d4448bff04",
                     "config": {
                         "dateFormat": "YYYY-MM-DD",
-                        "defaultValue": "",
                         "label": "Hierarchical Relation Validity Period Begin",
                         "maxDate": false,
                         "minDate": false,
@@ -3978,7 +3649,22 @@
                     "alias": "relation_status_data_assignment_type",
                     "config": {
                         "controlledList": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "language_id": "en",
+                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "value": "warrant assertion event",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
+                                "uri": "https://vocab.getty.edu/aat/300456597"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4101,7 +3787,22 @@
                     "alias": "statement_type_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "51ccf153-fa7b-4b22-8d0d-d1a57a6c84c2",
+                                        "language_id": "en",
+                                        "list_item_id": "02a0fc69-9f92-4bef-b657-af1ed37c1d3e",
+                                        "value": "brief texts",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300418049"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4202,7 +3903,22 @@
                     "alias": "data_assignment_type",
                     "config": {
                         "controlledList": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "language_id": "en",
+                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "value": "warrant assertion event",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
+                                "uri": "https://vocab.getty.edu/aat/300456597"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4228,7 +3944,22 @@
                     "alias": "status_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
+                                        "language_id": "en",
+                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
+                                        "value": "informational status",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300456594"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4391,7 +4122,22 @@
                     "alias": "match_status_status_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
+                                        "language_id": "en",
+                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
+                                        "value": "informational status",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300456594"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4663,7 +4409,22 @@
                     "alias": "relation_status_status_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
+                                        "language_id": "en",
+                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
+                                        "value": "informational status",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300456594"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4714,7 +4475,22 @@
                     "alias": "statement_data_assignment_type",
                     "config": {
                         "controlledList": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "language_id": "en",
+                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "value": "warrant assertion event",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
+                                "uri": "https://vocab.getty.edu/aat/300456597"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4868,7 +4644,22 @@
                     "alias": "type",
                     "config": {
                         "controlledList": "4f9b2c82-59c6-4173-99ea-2a6bfbab6aa2",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "ff0fe4ac-6828-4d9b-92fc-59a208cd1e80",
+                                        "language_id": "en",
+                                        "list_item_id": "d1012561-bd8f-4498-b7b1-fea78cb73afa",
+                                        "value": "concept",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "4f9b2c82-59c6-4173-99ea-2a6bfbab6aa2",
+                                "uri": "http://vocab.getty.edu/page/aat/300387329"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4920,7 +4711,22 @@
                     "alias": "identifier_type_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "1cea8e22-2bc3-43aa-abfd-0d04719d99d1",
+                                        "language_id": "en",
+                                        "list_item_id": "9c93be63-b900-4f63-b0cf-7351e5129508",
+                                        "value": "classification",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300435444"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -4997,7 +4803,22 @@
                     "alias": "appellative_status_data_assignment_type",
                     "config": {
                         "controlledList": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "language_id": "en",
+                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "value": "warrant assertion event",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
+                                "uri": "https://vocab.getty.edu/aat/300456597"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -5023,7 +4844,22 @@
                     "alias": "uri_type",
                     "config": {
                         "controlledList": "a8da34eb-575b-498c-ada7-161ee745fd16",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "fa0828ba-06f2-4877-9a47-808cee685a52",
+                                        "language_id": "en",
+                                        "list_item_id": "d98bfcab-fa26-4c8b-992d-a56eb7bbbaa2",
+                                        "value": "uniform resource identifiers",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "a8da34eb-575b-498c-ada7-161ee745fd16",
+                                "uri": "https://vocab.getty.edu/aat/300404629"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -5049,7 +4885,22 @@
                     "alias": "type_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "1cea8e22-2bc3-43aa-abfd-0d04719d99d1",
+                                        "language_id": "en",
+                                        "list_item_id": "9c93be63-b900-4f63-b0cf-7351e5129508",
+                                        "value": "classification",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300435444"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -6360,7 +6211,22 @@
                     "alias": "match_status_data_assignment_type",
                     "config": {
                         "controlledList": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "language_id": "en",
+                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "value": "warrant assertion event",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
+                                "uri": "https://vocab.getty.edu/aat/300456597"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -6618,7 +6484,22 @@
                     "alias": "classification_status_data_assignment_type",
                     "config": {
                         "controlledList": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "language_id": "en",
+                                        "list_item_id": "14751cb1-f7af-45d9-b32a-59d150bdac0f",
+                                        "value": "warrant assertion event",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "6eaa2c6f-af83-464c-9200-051c4cfe7e8e",
+                                "uri": "https://vocab.getty.edu/aat/300456597"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -6857,7 +6738,22 @@
                     "alias": "statement_type",
                     "config": {
                         "controlledList": "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "4f8699ea-aca7-4e84-9243-f6c9158f7c11",
+                                        "language_id": "en",
+                                        "list_item_id": "52eb8678-485d-418c-9ad2-aa97d077ac56",
+                                        "value": "scopeNote",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a",
+                                "uri": "http://www.w3.org/2004/02/skos/core#scopeNote"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -6883,7 +6779,22 @@
                     "alias": "appellative_status_status_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "f8abdf58-1a22-43e1-86d9-d30a1d1466fb",
+                                        "language_id": "en",
+                                        "list_item_id": "7b873aed-1dbd-45e4-98e7-85143ee453c6",
+                                        "value": "informational status",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300456594"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,

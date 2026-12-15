@@ -84,7 +84,6 @@
                 {
                     "card_id": "de76ddf8-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -106,7 +105,6 @@
                 {
                     "card_id": "de76ddf8-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -131,12 +129,6 @@
                 {
                     "card_id": "de76ddf8-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -161,7 +153,6 @@
                 {
                     "card_id": "de76ddf8-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": null,
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -185,12 +176,6 @@
                 {
                     "card_id": "e39c2c98-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -215,12 +200,6 @@
                 {
                     "card_id": "e39c2c98-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -245,7 +224,6 @@
                 {
                     "card_id": "e39c2c98-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -267,7 +245,6 @@
                 {
                     "card_id": "e8365896-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": "",
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -289,21 +266,6 @@
                 {
                     "card_id": "e8365896-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "1cea8e22-2bc3-43aa-abfd-0d04719d99d1",
-                                        "language_id": "en",
-                                        "list_item_id": "9c93be63-b900-4f63-b0cf-7351e5129508",
-                                        "value": "classification",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300435444"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -325,21 +287,6 @@
                 {
                     "card_id": "ec6b836e-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "51ccf153-fa7b-4b22-8d0d-d1a57a6c84c2",
-                                        "language_id": "en",
-                                        "list_item_id": "02a0fc69-9f92-4bef-b657-af1ed37c1d3e",
-                                        "value": "brief texts",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                                "uri": "https://vocab.getty.edu/aat/300456598"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -361,21 +308,6 @@
                 {
                     "card_id": "ec6b836e-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": [
-                            {
-                                "labels": [
-                                    {
-                                        "id": "4f8699ea-aca7-4e84-9243-f6c9158f7c11",
-                                        "language_id": "en",
-                                        "list_item_id": "52eb8678-485d-418c-9ad2-aa97d077ac56",
-                                        "value": "scopeNote",
-                                        "valuetype_id": "prefLabel"
-                                    }
-                                ],
-                                "list_id": "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a",
-                                "uri": "http://www.w3.org/2004/02/skos/core#scopeNote"
-                            }
-                        ],
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -397,7 +329,6 @@
                 {
                     "card_id": "ec6b836e-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": null,
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -421,12 +352,6 @@
                 {
                     "card_id": "ec6b836e-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -451,12 +376,6 @@
                 {
                     "card_id": "ec6b836e-11e5-11ef-9493-0a58a9feac02",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -1002,7 +921,22 @@
                     "alias": "type_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "1cea8e22-2bc3-43aa-abfd-0d04719d99d1",
+                                        "language_id": "en",
+                                        "list_item_id": "9c93be63-b900-4f63-b0cf-7351e5129508",
+                                        "value": "classification",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300435444"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -1076,7 +1010,22 @@
                     "alias": "statement_type_metatype",
                     "config": {
                         "controlledList": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
-                        "multiValue": false
+                        "multiValue": false,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "51ccf153-fa7b-4b22-8d0d-d1a57a6c84c2",
+                                        "language_id": "en",
+                                        "list_item_id": "02a0fc69-9f92-4bef-b657-af1ed37c1d3e",
+                                        "value": "brief texts",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "ef69e772-de53-45fe-98d4-bf3e7b10eb57",
+                                "uri": "https://vocab.getty.edu/aat/300456598"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,
@@ -1102,7 +1051,22 @@
                     "alias": "statement_type",
                     "config": {
                         "controlledList": "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a",
-                        "multiValue": true
+                        "multiValue": true,
+                        "defaultValue": [
+                            {
+                                "labels": [
+                                    {
+                                        "id": "4f8699ea-aca7-4e84-9243-f6c9158f7c11",
+                                        "language_id": "en",
+                                        "list_item_id": "52eb8678-485d-418c-9ad2-aa97d077ac56",
+                                        "value": "scopeNote",
+                                        "valuetype_id": "prefLabel"
+                                    }
+                                ],
+                                "list_id": "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a",
+                                "uri": "http://www.w3.org/2004/02/skos/core#scopeNote"
+                            }
+                        ]
                     },
                     "datatype": "reference",
                     "description": null,

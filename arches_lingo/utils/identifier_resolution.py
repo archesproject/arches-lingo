@@ -3,14 +3,18 @@ import re
 from django.db import connection
 from django.utils.translation import gettext as _
 
-from arches.app.models.models import ResourceIdentifier, TileModel
+from arches.app.models.models import ResourceIdentifier, ResourceInstance, TileModel
 
 from arches_lingo.const import (
     CONCEPTS_GRAPH_ID,
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
     SCHEMES_GRAPH_ID,
     IDENTIFIER_SOURCE,
+    URI_CONTENT_NODE,
+    URI_NODEGROUP,
 )
+from arches_lingo.permissions import is_lingo_editor
+from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID
 
 SCHEME_IDENTIFIER_PATTERN = re.compile(r"^[-a-zA-Z0-9_]+$")  # matches Django's <slug:>
 
@@ -116,3 +120,23 @@ def resolve_identifier_route(scheme_identifier, concept_identifier=None):
     if concept_identifier:
         return resolve_concept_identifier(scheme_identifier, concept_identifier)
     return resolve_scheme_identifier(scheme_identifier)
+
+
+def resolve_concept_uri(uri):
+    return (
+        TileModel.objects.filter(
+            nodegroup_id=URI_NODEGROUP,
+            **{f"data__{URI_CONTENT_NODE}": uri},
+        )
+        .values_list("resourceinstance_id", flat=True)
+        .first()
+    )
+
+
+def is_resolvable_for_user(resource_id, user):
+    """Drafts are resolved only for users who can edit them."""
+    if is_lingo_editor(user):
+        return True
+    return not ResourceInstance.objects.filter(
+        pk=resource_id, resource_instance_lifecycle_state_id=DRAFT_STATE_ID
+    ).exists()
