@@ -101,7 +101,9 @@ const deleteChildrenDesc = computed(function () {
             "This concept and all its descendants will be permanently deleted.",
         );
     }
-    return $gettext("This concept and all its descendants will be deprecated.");
+    return $gettext(
+        "This concept and its descendants will be deprecated. Descendants that also have another parent that isn't deprecated keep their current state.",
+    );
 });
 
 const confirmButtonLabel = computed(function () {

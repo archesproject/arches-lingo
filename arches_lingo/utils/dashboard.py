@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import timedelta
 
 from django.core.paginator import Paginator
-from django.db.models import CharField, Count, Q, TextField
+from django.db.models import BooleanField, CharField, Count, Q, TextField
 from django.db.models.expressions import CombinedExpression, F, RawSQL, Value
 from django.db.models.functions import Cast
 from django.utils import timezone
@@ -171,7 +171,14 @@ def get_concept_type_breakdown(concept_qs, concept_count: int) -> list:
 
     uri_label_map = build_uri_label_map(controlled_list_id)
 
+    # A concept created without a type can have a type tile whose value is null,
+    # an empty list or another non-list value. It counts as untyped.
     type_tiles = models.TileModel.objects.filter(
+        RawSQL(
+            "jsonb_typeof(tiledata->%s) = 'array'" " AND tiledata->%s <> '[]'::jsonb",
+            [str(CONCEPT_TYPE_NODEID), str(CONCEPT_TYPE_NODEID)],
+            output_field=BooleanField(),
+        ),
         nodegroup_id=CONCEPT_TYPE_NODEGROUP,
         resourceinstance_id__in=concept_qs.values("pk"),
     )
@@ -226,7 +233,6 @@ def build_recent_activity(
     *,
     may_see_editor_personal_details: bool = False,
     max_items: int = 20,
-    fetch_limit: int = 100,
 ) -> list:
     """
     Return the *max_items* most recent edits, deduplicated by transaction.
@@ -234,11 +240,11 @@ def build_recent_activity(
     Editors' names are included only when *may_see_editor_personal_details*
     is set; everyone else sees the username, as in the edit log.
 
-    Uses DB subqueries for EditLog filtering rather than materialising all
+    Uses DB subqueries for EditLog filtering rather than materializing all
     resource IDs into Python, which would create a huge ``IN (…)`` clause.
     The resource-type lookup is deferred until after the small result set is
     known, so ``build_resource_type_map`` is only called with at most
-    ``fetch_limit`` IDs.
+    ``max_items`` IDs.
     """
     # Cast UUID PKs to text so the subquery is comparable against
     # EditLog.resourceinstanceid (a TextField storing UUID strings).
@@ -258,10 +264,17 @@ def build_recent_activity(
     edit_queryset = models.EditLog.objects.filter(
         Q(resourceinstanceid__in=concept_text_ids)
         | Q(resourceinstanceid__in=scheme_text_ids)
-    ).order_by("-timestamp")
+    )
     if since:
         edit_queryset = edit_queryset.filter(timestamp__gte=since)
-    edits = edit_queryset[:fetch_limit]
+    # Deduplicate in the query: a bulk operation writes one row per resource
+    # under a single transaction, which would otherwise fill the fetched rows.
+    latest_edit_per_transaction = edit_queryset.order_by(
+        "transactionid", "-timestamp"
+    ).distinct("transactionid")
+    edits = models.EditLog.objects.filter(
+        pk__in=latest_edit_per_transaction.values("pk")
+    ).order_by("-timestamp")[:max_items]
 
     # Determine resource types only for the small fetched set.
     fetched_resource_ids = list({str(edit.resourceinstanceid) for edit in edits})
@@ -273,16 +286,8 @@ def build_recent_activity(
         for card in Card.objects.filter(nodegroup_id__in=nodegroup_ids):
             card_lookup[str(card.nodegroup_id)] = card.name
 
-    seen_transactions: set = set()
     activity: list = []
     for edit in edits:
-        deduplication_key = (
-            str(edit.transactionid) if edit.transactionid else str(edit.editlogid)
-        )
-        if deduplication_key in seen_transactions:
-            continue
-        seen_transactions.add(deduplication_key)
-
         card_name = card_lookup.get(edit.nodegroupid) if edit.nodegroupid else None
         template = TILE_EDIT_TYPE_LABEL_TEMPLATES.get(edit.edittype)
         if card_name and template:
@@ -303,8 +308,6 @@ def build_recent_activity(
             activity_item["user_firstname"] = edit.user_firstname
             activity_item["user_lastname"] = edit.user_lastname
         activity.append(activity_item)
-        if len(activity) >= max_items:
-            break
 
     return activity
 
