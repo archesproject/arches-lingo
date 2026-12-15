@@ -55,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Match re-imported SKOS subjects through `owl:sameAs` and URIs, keep unchanged values and their provenance on Overwrite, and refuse to overwrite Published or Locked resources [#854](https://github.com/archesproject/arches-lingo/pull/854)
 -   Keep imports from changing the lifecycle state of existing schemes and concepts [#852](https://github.com/archesproject/arches-lingo/pull/852)
 -   Switch tile triggers off outside the import transaction, so Overwrite imports don't block other tile saves [#837](https://github.com/archesproject/arches-lingo/pull/837)
--   Require unique scheme identifiers [#847](https://github.com/archesproject/arches-lingo/pull/847)
+-   Require scheme identifiers to be unique, ignoring case, and to use only letters, numbers, hyphens and underscores; add `list_duplicate_scheme_identifiers` to find duplicates before upgrading [#847](https://github.com/archesproject/arches-lingo/pull/847)
 -   Default new concepts to the concept type and count untyped concepts on the dashboard; migration 0025 removes empty node default values from the package graphs [#841](https://github.com/archesproject/arches-lingo/pull/841)
 -   Translate the whole page in place when the interface language changes [#842](https://github.com/archesproject/arches-lingo/pull/842)
 -   Keep the search index and edit log in step with deletes, merges and lifecycle changes, and run lifecycle changes of large schemes on a Celery worker [#851](https://github.com/archesproject/arches-lingo/pull/851)
@@ -80,6 +80,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Fix saved searches, export downloads blocked as popups, merge history wording, match review paging and out-of-order search results [#850](https://github.com/archesproject/arches-lingo/pull/850)
 -   Fix the concept header's scheme name when a concept is opened directly [#840](https://github.com/archesproject/arches-lingo/pull/840)
 -   Fix the loaded concept set's name and selection in Advanced Search [#843](https://github.com/archesproject/arches-lingo/pull/843)
+-   Fix Remove from Set removing concepts from a set loaded earlier, and Select All removing only the visible page [#848](https://github.com/archesproject/arches-lingo/pull/848)
+-   Clear Advanced Search when the signed-in user changes, and re-run the latest search when the page remounts [#860](https://github.com/archesproject/arches-lingo/pull/860)
 -   Fix the dashboard's type names showing in another language [#844](https://github.com/archesproject/arches-lingo/pull/844)
 
 ## [1.1.2] - Not released

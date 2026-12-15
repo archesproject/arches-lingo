@@ -23,7 +23,7 @@ import HelpSection from "@/arches_lingo/components/header/PageHeader/components/
             >
                 {{
                     $gettext(
-                        "Each condition searches one facet, grouped as Labels and notes, Classification and Grouping, Relationships, Provenance, and Scheme and lifecycle. Long lists of values can be filtered by typing.",
+                        "Each condition searches one facet, grouped as Labels and notes, Classification and grouping, Scheme and lifecycle, Relationships, URIs and identifiers, and Provenance. Long lists of values can be filtered by typing.",
                     )
                 }}
             </HelpListItem>

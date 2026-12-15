@@ -31,7 +31,7 @@ const URI_PLACEHOLDER_CODE_VALUES = {
                 <HelpInterpolatedText
                     :message="
                         $gettext(
-                            'A short code for the scheme, such as %{exampleIdentifier}. It fills the %{schemePlaceholder} placeholder in the URI template, and no two schemes can share one.',
+                            'A short code for the scheme, such as %{exampleIdentifier}. It fills the %{schemePlaceholder} placeholder in the URI template, and no two schemes can share one, even with different capitalization. Use only letters, numbers, hyphens and underscores.',
                         )
                     "
                     :code-values="URI_PLACEHOLDER_CODE_VALUES"
