@@ -1,6 +1,8 @@
 """Resolve a user's concept set or advanced search query to the concepts it
 holds, for features that act on a whole set or search at once."""
 
+from http import HTTPStatus
+
 from django.utils.translation import gettext as _
 
 from arches_lingo.models import ConceptSet
@@ -11,12 +13,18 @@ class ConceptScopeError(Exception):
     """A concept set or search query that cannot be resolved; its message is
     safe to send back to the user."""
 
+    def __init__(self, message, http_status=HTTPStatus.BAD_REQUEST):
+        super().__init__(message)
+        self.http_status = http_status
+
 
 def get_user_concept_set(concept_set_id, user):
     try:
         return ConceptSet.objects.get(pk=concept_set_id, user=user)
     except (ConceptSet.DoesNotExist, TypeError, ValueError):
-        raise ConceptScopeError(_("That concept set was not found."))
+        raise ConceptScopeError(
+            _("That concept set was not found."), http_status=HTTPStatus.NOT_FOUND
+        )
 
 
 def is_empty_search_query(query):
