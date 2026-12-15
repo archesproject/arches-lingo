@@ -15,6 +15,7 @@ import LiveAnnouncer from "@/arches_lingo/components/generic/LiveAnnouncer.vue";
 import {
     HIERARCHY_PANEL_ID,
     MAIN_CONTENT_ID,
+    PRESERVED_QUERY_PARAMS,
 } from "@/arches_lingo/constants.ts";
 import {
     TOAST_MESSAGE_PASS_THROUGH,
@@ -28,8 +29,6 @@ import { getSplitterGutterPassThrough } from "@/arches_lingo/utils.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import PageHeader from "@/arches_lingo/components/header/PageHeader/PageHeader.vue";
 import SideNav from "@/arches_lingo/components/sidenav/SideNav.vue";
-
-const PRESERVED_QUERY_PARAMS = ["filter", "sort", "hierarchy", "lifecycle"];
 
 const conceptStore = useConceptStore();
 const languageStore = useLanguageStore();
