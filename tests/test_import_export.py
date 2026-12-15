@@ -9,7 +9,6 @@ from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core import management
 from django.core.files.uploadedfile import InMemoryUploadedFile
@@ -76,18 +75,8 @@ class ImportTests(TransactionTestCase):
     # looking up the default language.
     serialized_rollback = True
 
-    @classmethod
-    def register_etl_module(cls):
-        from arches.management.commands.etl_module import Command as ETLModuleCommand
-
-        etl_cmd = ETLModuleCommand()
-        etl_cmd.register(
-            source=str(Path(settings.APP_ROOT) / "etl_modules" / "migrate_to_lingo.py")
-        )
-
     def setUp(cls):
         """setUpClass doesn't work because the rollback fixture is applied after that."""
-        cls.register_etl_module()
         ViewTests.load_controlled_lists()
         ViewTests.load_ontology()
         ViewTests.load_graphs()
@@ -670,7 +659,6 @@ class SKOSConceptTypeTests(TestCase):
 class ImportCeleryThresholdTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        ImportTests.register_etl_module()
         cls.moduleid = ETLModule.objects.get(slug="migrate-to-lingo").pk
 
     @override_settings(LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT=10)
@@ -773,7 +761,6 @@ class SKOSImportReportTests(TestCase):
         self.assertIsNone(SkosImportReport().summary())
 
     def test_completed_import_notification_lists_what_was_not_imported(self):
-        ImportTests.register_etl_module()
         load_event = LoadEvent.objects.create(
             user_id=1,
             etl_module=ETLModule.objects.get(slug="migrate-to-lingo"),
@@ -808,22 +795,10 @@ class ExportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         ViewTests.setUpTestData()
-        cls.register_lingo_resource_exporter()
         cls.moduleid = ETLModule.objects.get(slug="export-lingo-resources").pk
         cls.test_scheme = ResourceInstance.objects.get(name="Test Scheme")
         cls.test_concept = ResourceInstance.objects.get(name="Concept 1")
         cls.tempfile_dir = os.path.join(PROJECT_TEST_ROOT, "data/archestemp")
-
-    @classmethod
-    def register_lingo_resource_exporter(cls):
-        from arches.management.commands.etl_module import Command as ETLModuleCommand
-
-        cmd = ETLModuleCommand()
-        cmd.register(
-            source=str(
-                Path(settings.APP_ROOT) / "etl_modules" / "lingo_resource_exporter.py"
-            )
-        )
 
     def tearDown(self):
         if hasattr(self, "file_path") and os.path.exists(self.file_path):
