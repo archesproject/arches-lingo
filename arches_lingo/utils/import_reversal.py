@@ -9,10 +9,17 @@ import logging
 import uuid
 
 from django.db import connection, transaction
+from django.db.models import Exists, OuterRef, UUIDField
+from django.db.models.functions import Cast
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from arches.app.models.models import EditLog, LoadEvent, TileModel
+from arches.app.models.models import (
+    EditLog,
+    LoadEvent,
+    ResourceInstance,
+    TileModel,
+)
 from arches.app.utils.transaction import reverse_edit_log_entries
 
 from arches_lingo.functions.reciprocal_relationship import (
@@ -48,9 +55,20 @@ def reverse_load_restoring_replaced_tiles(loadid):
             status=previous_status,
             error_message=_("Not undone: {error}").format(error=error),
         )
+        # Arches' reversal updates the search index as it goes, and the
+        # rollback does not bring those documents back.
+        index_resources(resource_ids_changed_by_load(loadid), log=logger.info)
         raise
     index_resources(
         restored_resource_ids, recalculate_descriptors=True, log=logger.info
+    )
+
+
+def resource_ids_changed_by_load(loadid):
+    return list(
+        EditLog.objects.filter(transactionid=loadid)
+        .values_list("resourceinstanceid", flat=True)
+        .distinct()
     )
 
 
@@ -74,10 +92,17 @@ def restore_tiles_deleted_by_load(loadid):
 
     Tiles keep their id, resource, nodegroup, data, parent and sort order. The
     tile triggers stay on, so a restored tile still has to fit its nodegroup's
-    cardinality. Returns the ids of the resources whose tiles were restored.
+    cardinality. Tiles of a resource deleted since the load stay deleted.
+    Returns the ids of the resources whose tiles were restored.
     """
     deletion_entries = EditLog.objects.filter(
-        transactionid=loadid, edittype="tile delete"
+        Exists(
+            ResourceInstance.objects.filter(
+                pk=Cast(OuterRef("resourceinstanceid"), UUIDField())
+            )
+        ),
+        transactionid=loadid,
+        edittype="tile delete",
     )
     restoration_transaction_id = uuid.uuid4()
     restored_at = timezone.now()

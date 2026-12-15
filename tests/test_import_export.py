@@ -64,7 +64,10 @@ from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.tasks import export_lingo_resources_task, reverse_lingo_load_task
 from arches_lingo.utils.concept_lifecycle import LOCKED_STATE_ID, PUBLISHED_STATE_ID
-from arches_lingo.utils.import_reversal import LoadReversalError
+from arches_lingo.utils.import_reversal import (
+    LoadReversalError,
+    restore_tiles_deleted_by_load,
+)
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSReader as LingoSKOSReader
 from arches_lingo.utils.skos import SKOSWriter, subject_uri_for
@@ -274,12 +277,26 @@ class ImportTests(TransactionTestCase):
 
         # Nothing is restored when Arches' reversal could not remove the
         # replacements, which it reports only by logging the error.
-        with patch(
-            "arches_lingo.utils.import_reversal.reverse_edit_log_entries",
-            return_value=0,
+        # The search documents Arches' reversal removed are rewritten.
+        with (
+            patch(
+                "arches_lingo.utils.import_reversal.reverse_edit_log_entries",
+                return_value=0,
+            ),
+            patch(
+                "arches_lingo.utils.import_reversal.index_resources"
+            ) as mock_index_resources,
         ):
             with self.assertRaises(LoadReversalError):
                 importer.reverse_load(load_event.loadid)
+        self.assertEqual(
+            set(map(str, mock_index_resources.call_args.args[0])),
+            set(
+                EditLog.objects.filter(transactionid=load_event.loadid).values_list(
+                    "resourceinstanceid", flat=True
+                )
+            ),
+        )
         self.assertEqual(self._tile_snapshot(), tiles_after_overwrite)
         load_event.refresh_from_db()
         self.assertEqual(load_event.status, status_after_overwrite)
@@ -822,9 +839,24 @@ class LoadReversalDispatchTests(TestCase):
         response = self.importer.reverse(self.request)
 
         self.assertTrue(response["success"])
-        mock_reverse_task.apply_async.assert_called_once_with([self.loadid])
-        reverse_lingo_load_task(self.loadid)
+        mock_reverse_task.apply_async.assert_called_once_with([self.loadid, 1])
+        reverse_lingo_load_task(self.loadid, 1)
         mock_reversal.assert_called_once_with(self.loadid)
+
+    @patch("arches_lingo.tasks.notify_completion")
+    @patch(
+        "arches_lingo.tasks.reverse_load_restoring_replaced_tiles",
+        side_effect=LoadReversalError("could not undo"),
+    )
+    def test_a_failed_undo_in_celery_notifies_the_user(
+        self, mock_reversal, mock_notify_completion
+    ):
+        with self.assertLogs("arches_lingo.tasks", level="ERROR"):
+            reverse_lingo_load_task(self.loadid, 1)
+
+        message, user = mock_notify_completion.call_args.args
+        self.assertEqual(message, "Import not undone: could not undo")
+        self.assertEqual(user.pk, 1)
 
     @patch(
         "arches_lingo.etl_modules.migrate_to_lingo.reverse_load_restoring_replaced_tiles",
@@ -840,7 +872,25 @@ class LoadReversalDispatchTests(TestCase):
         ):
             response = self.importer.reverse(self.request)
 
-        self.assertEqual(response, {"success": False, "data": "could not undo"})
+        self.assertEqual(
+            response,
+            {
+                "success": False,
+                "data": {"title": "Import not undone", "message": "could not undo"},
+            },
+        )
+
+    def test_tiles_of_a_resource_deleted_since_the_load_are_not_restored(self):
+        EditLog.objects.create(
+            resourceinstanceid=str(uuid.uuid4()),
+            nodegroupid=str(uuid.uuid4()),
+            tileinstanceid=str(uuid.uuid4()),
+            edittype="tile delete",
+            oldvalue={},
+            transactionid=self.loadid,
+        )
+
+        self.assertEqual(restore_tiles_deleted_by_load(self.loadid), [])
 
 
 class SKOSImportReportTests(TestCase):

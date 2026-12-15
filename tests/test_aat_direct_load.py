@@ -895,8 +895,36 @@ class PostImportIdentifierSetupTests(DirectWriteTestCase):
             1,
         )
 
-    def test_nothing_is_set_up_when_ignore_dropped_the_scheme(self):
+    def test_ignore_sets_up_new_concepts_and_leaves_the_existing_scheme_alone(self):
+        self.importer.imported_scheme_id = self.scheme_id
         self.importer.schemes = []
+        self.importer.concepts = [{"resourceinstanceid": self.new_concept_id}]
+
+        self.importer._post_import_identifier_setup()
+
+        self.assertEqual(self.lifecycle_state_of(self.scheme_id), DRAFT_STATE_ID)
+        self.assertEqual(
+            self.lifecycle_state_of(self.new_concept_id), PUBLISHED_STATE_ID
+        )
+        self.assertEqual(
+            list(
+                ResourceIdentifier.objects.filter(
+                    resourceid=self.new_concept_id
+                ).values_list("identifier", flat=True)
+            ),
+            ["300000002"],
+        )
+        self.assertFalse(
+            TileModel.objects.filter(
+                resourceinstance_id=self.scheme_id,
+                nodegroup_id=const.NAMESPACE_NODEGROUP,
+            ).exists()
+        )
+
+    def test_nothing_is_set_up_when_ignore_dropped_everything(self):
+        self.importer.imported_scheme_id = self.scheme_id
+        self.importer.schemes = []
+        self.importer.concepts = []
 
         self.importer._post_import_identifier_setup()
 

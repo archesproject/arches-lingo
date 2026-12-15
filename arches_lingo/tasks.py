@@ -92,8 +92,15 @@ def load_lingo_resources_task(loadid, userid, kwargs={}):
 
 
 @shared_task
-def reverse_lingo_load_task(loadid):
-    reverse_load_restoring_replaced_tiles(loadid)
+def reverse_lingo_load_task(loadid, userid):
+    logger = logging.getLogger(__name__)
+
+    try:
+        reverse_load_restoring_replaced_tiles(loadid)
+    except Exception as exception:
+        logger.error(exception, exc_info=True)
+        message = _("Import not undone: {}").format(exception)
+        notify_completion(message, User.objects.get(id=userid))
 
 
 @shared_task

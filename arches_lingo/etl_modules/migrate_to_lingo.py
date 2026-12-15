@@ -190,12 +190,15 @@ class LingoResourceImporter(BaseImportModule):
         loadid = self.loadid or request.POST.get("loadid")
         try:
             if task_management.check_if_celery_available():
-                tasks.reverse_lingo_load_task.apply_async([loadid])
+                tasks.reverse_lingo_load_task.apply_async([loadid, self.userid])
             else:
                 self.reverse_load(loadid)
         except Exception as error:
             logger.exception(error)
-            return {"success": False, "data": str(error)}
+            return {
+                "success": False,
+                "data": {"title": _("Import not undone"), "message": str(error)},
+            }
         return {"success": True, "data": ""}
 
     def get_schemes(self, request):
@@ -1041,22 +1044,23 @@ class LingoResourceImporter(BaseImportModule):
         """Record each concept's identifier and place the scheme in its state.
 
         Only resources this load created are touched: an existing scheme or
-        concept keeps the lifecycle state editors gave it. When Ignore dropped
-        an existing scheme from the load there is nothing to set up.
+        concept keeps the lifecycle state editors gave it, and a scheme Ignore
+        dropped from the load keeps its namespace.
 
         Expressed as set-based SQL rather than a pass over resource trees: the
         only thing needed per concept is the content of its identifier tile,
         and materialising every concept with all of its tiles to read one value
         dominated the load.
         """
-        if not self.schemes:
+        created_resource_ids = self._resource_ids_created_by_load()
+        if not created_resource_ids:
             return
         scheme_resourceid = str(
             self.imported_scheme_id or self.schemes[0]["resourceinstanceid"]
         )
         scheme_resource = models.ResourceInstance.objects.get(pk=scheme_resourceid)
 
-        if self.namespace_template:
+        if self.namespace_template and self.schemes:
             self._create_namespace_tile(scheme_resource)
 
         # Concepts carrying exactly one identifier tile, matching the previous
@@ -1079,7 +1083,7 @@ class LingoResourceImporter(BaseImportModule):
         """
         query_parameters = {
             "scheme_id": scheme_resourceid,
-            "created_resource_ids": self._resource_ids_created_by_load(),
+            "created_resource_ids": created_resource_ids,
         }
 
         with connection.cursor() as cursor:
