@@ -383,12 +383,14 @@ class SKOSReader(SKOSReader):
                                 }
                                 resourceinstanceid = related_concept_id
                             elif predicate == SKOS.related:
+                                # Saved on the concept that states the link, as
+                                # the related concept may not be in the file.
                                 relationship = {
-                                    "resourceId": concept_pk,
+                                    "resourceId": related_concept_id,
                                     "node_alias": "relation_status_ascribed_comparate",
                                     "nodegroup_alias": "relation_status",
                                 }
-                                resourceinstanceid = related_concept_id
+                                resourceinstanceid = concept_pk
                             mock_tile = LingoResourceImporter.create_mock_tile_from_relationship(
                                 relationship
                             )

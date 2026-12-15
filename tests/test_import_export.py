@@ -611,13 +611,10 @@ class SKOSLinkedConceptImportTests(TestCase):
         reader = LingoSKOSReader()
         reader.extract_concepts_from_skos_for_lingo_import(graph)
 
-        child_relations = next(
-            relations
-            for resource_id, relations in reader.relations.items()
-            if resource_id != related_concept.pk
-        )
-        self.assertIn(str(parent_concept.pk), json.dumps(child_relations, default=str))
-        self.assertIn(related_concept.pk, reader.relations)
+        [child] = reader.concepts
+        child_tile_data = json.dumps(child["tile_data"], default=str)
+        self.assertIn(str(parent_concept.pk), child_tile_data)
+        self.assertIn(str(related_concept.pk), child_tile_data)
 
 
 class SKOSConceptTypeTests(TestCase):
