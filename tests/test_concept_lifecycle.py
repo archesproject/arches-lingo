@@ -619,6 +619,33 @@ class SchemeUnretireConceptsViewTests(ViewTests):
             retired_concept.resource_instance_lifecycle_state_id, EDITING_STATE_ID
         )
 
+    @patch(
+        "arches_lingo.views.api.concept_lifecycle.task_management.check_if_celery_available",
+        return_value=False,
+    )
+    @patch(
+        "arches_lingo.views.api.concept_lifecycle.is_too_large_for_a_request",
+        return_value=True,
+    )
+    def test_large_unretire_without_celery_is_refused_before_any_change(
+        self, mock_is_too_large, mock_celery_available
+    ):
+        retired_concept = self.concepts[0]
+        retired_concept.resource_instance_lifecycle_state_id = RETIRED_STATE_ID
+        retired_concept.save(update_fields=["resource_instance_lifecycle_state"])
+
+        with self.assertLogs("django.request", level="ERROR"):
+            response = self.client.post(
+                reverse("api-scheme-unretire-concepts", kwargs={"pk": self.scheme.pk})
+            )
+
+        self.assertEqual(response.status_code, 503)
+        mock_is_too_large.assert_called_once_with(1)
+        retired_concept.refresh_from_db()
+        self.assertEqual(
+            retired_concept.resource_instance_lifecycle_state_id, RETIRED_STATE_ID
+        )
+
     def test_non_retired_concepts_are_not_affected(self):
         active_concept = self.concepts[1]
         active_concept.resource_instance_lifecycle_state_id = EDITING_STATE_ID

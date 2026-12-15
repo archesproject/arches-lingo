@@ -6,18 +6,25 @@ from django.utils.translation import gettext as _
 from django.views.generic import View
 
 from arches.app.models.models import ResourceInstance
+from arches.app.utils import task_management
 from arches.app.utils.response import JSONErrorResponse, JSONResponse
 
 from arches_lingo.mixins.permissions import LingoEditorMixin
 from arches_lingo.permissions import is_lingo_admin
+from arches_lingo.utils.celery_thresholds import (
+    CONCEPT_COUNT_THRESHOLD_SETTING,
+    celery_unavailable_message,
+)
 from arches_lingo.utils.concept_lifecycle import (
     VALID_STRATEGIES,
     get_narrower_ids,
+    get_retired_concepts_in_scheme,
     index_concepts_in_transaction,
     retire_concept,
     unretire_concept,
     unretire_concepts_in_scheme,
 )
+from arches_lingo.utils.scheme_lifecycle_cascade import is_too_large_for_a_request
 from arches_lingo.utils.scheme_lock import is_concept_in_locked_scheme, is_scheme_locked
 
 
@@ -113,6 +120,16 @@ class SchemeUnretireConceptsView(LingoEditorMixin, View):
                 title=_("Scheme is locked."),
                 message=_("This scheme is locked and cannot be edited."),
                 status=HTTPStatus.LOCKED,
+            )
+
+        if (
+            is_too_large_for_a_request(get_retired_concepts_in_scheme(pk).count())
+            and not task_management.check_if_celery_available()
+        ):
+            return JSONErrorResponse(
+                title=_("Celery worker required"),
+                message=celery_unavailable_message(CONCEPT_COUNT_THRESHOLD_SETTING),
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
             )
 
         edit_transaction_id = uuid.uuid4()

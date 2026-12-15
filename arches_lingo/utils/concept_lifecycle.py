@@ -515,7 +515,7 @@ def unretire_concept(
     change_concept_lifecycle_state(concept, EDITING_STATE_ID, user, edit_transaction_id)
 
 
-def unretire_concepts_in_scheme(scheme_id, user, edit_transaction_id):
+def get_retired_concepts_in_scheme(scheme_id):
     scheme_id = str(scheme_id)
     concepts_in_scheme = (
         TileModel.objects.filter(
@@ -539,11 +539,15 @@ def unretire_concepts_in_scheme(scheme_id, user, edit_transaction_id):
         .values("resourceinstance_id")
         .distinct()
     )
+    return ResourceInstance.objects.filter(
+        pk__in=concepts_in_scheme,
+        resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
+    )
+
+
+def unretire_concepts_in_scheme(scheme_id, user, edit_transaction_id):
     set_lifecycle_state(
-        ResourceInstance.objects.filter(
-            pk__in=concepts_in_scheme,
-            resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
-        ).values("pk"),
+        get_retired_concepts_in_scheme(scheme_id).values("pk"),
         EDITING_STATE_ID,
         user,
         edit_transaction_id,
