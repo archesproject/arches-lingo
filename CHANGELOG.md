@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Add database indexes for URI and scheme membership lookups [#804](https://github.com/archesproject/arches-lingo/pull/804)
 -   Add current translation templates for the interface (`messages.pot`) and server messages (`django.pot`), with CI checks that keep them current, and document how a project adds a language and how to contribute a translation [#838](https://github.com/archesproject/arches-lingo/pull/838) [#839](https://github.com/archesproject/arches-lingo/pull/839)
 -   Export concept sets and advanced search results in every format schemes export in [#856](https://github.com/archesproject/arches-lingo/pull/856)
--   Let Lingo Editors and Lingo Admins import from the Lingo interface without the core Resource Editor and Resource Reviewer groups [#849](https://github.com/archesproject/arches-lingo/pull/849)
+-   Let Lingo Editors import from the Lingo interface without the core Resource Editor and Resource Reviewer groups [#849](https://github.com/archesproject/arches-lingo/pull/849)
 -   Restore the values an Overwrite import replaced when the import is undone [#852](https://github.com/archesproject/arches-lingo/pull/852)
 -   Pre-fill new label and note entries with the interface language and label type [#845](https://github.com/archesproject/arches-lingo/pull/845)
 -   Show failed fetches inline with Retry [#846](https://github.com/archesproject/arches-lingo/pull/846)

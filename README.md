@@ -167,7 +167,7 @@ Lingo's permissions come from three groups, which Lingo's migrations create:
 | Group | Can |
 |---|---|
 | Lingo Editor | Create and edit schemes and concepts, change lifecycle states, import, export, merge concepts and find matches |
-| Lingo Admin | Lock and unlock schemes, add match links to and merge into concepts in locked schemes, import, export, see editors' names and email addresses in the edit log, and delete any match run. Admins are usually also Lingo Editors. |
+| Lingo Admin | Lock and unlock schemes, add match links to and merge into concepts in locked schemes, export, see editors' names and email addresses in the edit log, and delete any match run. Admins are usually also Lingo Editors. |
 | Lingo Exporter | Export schemes, concepts, concept sets and search results, without edit rights |
 
 Signed-in users in none of these groups get a read-only view, which includes Draft schemes and concepts. Superusers have the rights of every group.
@@ -331,7 +331,7 @@ Server messages work the same way, with `django.po` in place of `app.po`. Where 
 
 ## Loading Data
 
--   **SKOS files:** Lingo Editors and Lingo Admins import RDF/XML (`.xml`, `.rdf`), Turtle (`.ttl`) or N-Triples (`.nt`) files with "Import Thesauri" on the Schemes page. A subject matches an existing scheme or concept through `owl:sameAs` (which Lingo's own export writes), the legacy id an earlier import recorded, or one of the resource's URIs. Matched resources are either overwritten or ignored:
+-   **SKOS files:** Lingo Editors import RDF/XML (`.xml`, `.rdf`), Turtle (`.ttl`) or N-Triples (`.nt`) files with "Import Thesauri" on the Schemes page. A subject matches an existing scheme or concept through `owl:sameAs` (which Lingo's own export writes), the legacy id an earlier import recorded, or one of the resource's URIs. Matched resources are either overwritten or ignored:
     - **Overwrite** replaces labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates; changed or removed values are replaced without them. It refuses the whole import if any matched resource is Published, Retired or Locked.
     - **Ignore** skips matched resources and adds the rest.
     - An import can be undone from the Bulk Data Manager, which restores the values an Overwrite replaced, except for loads run with `--bypass-staging`.
