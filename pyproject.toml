@@ -47,5 +47,5 @@ dev = [
     "black==24.4.2",
 ]
 
-[tool.setuptools]
-packages = ["arches_lingo"]
+[tool.setuptools.packages.find]
+include = ["arches_lingo*"]
