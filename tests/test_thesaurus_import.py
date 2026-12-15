@@ -1,8 +1,6 @@
 from http import HTTPStatus
-from pathlib import Path
 from unittest.mock import patch
 
-from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -10,11 +8,11 @@ from django.urls import reverse
 
 from arches.app.etl_modules.base_import_module import FileValidationError
 from arches.app.models.models import LoadEvent
-from arches.management.commands.etl_module import Command as ETLModuleCommand
 
 from arches_lingo.const import LINGO_ADMIN_GROUP_NAME, LINGO_EDITOR_GROUP_NAME
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.utils.skos_reimport import IGNORE
+from tests import test_import_export
 
 IMPORT_COMPLETE_MESSAGE = "Schemes and Concept Migration to Lingo Models Complete"
 
@@ -24,9 +22,7 @@ class ThesaurusImportViewTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        ETLModuleCommand().register(
-            source=str(Path(settings.APP_ROOT) / "etl_modules" / "migrate_to_lingo.py")
-        )
+        test_import_export.ImportTests.register_etl_module()
         cls.lingo_editor = User.objects.create_user(username="lingo_editor_importer")
         cls.lingo_editor.groups.add(Group.objects.get(name=LINGO_EDITOR_GROUP_NAME))
         cls.lingo_admin_without_editor_group = User.objects.create_user(
