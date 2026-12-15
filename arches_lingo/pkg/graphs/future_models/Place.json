@@ -375,12 +375,6 @@
                 {
                     "card_id": "0deed992-b4b5-11ea-84f7-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -446,12 +440,6 @@
                 {
                     "card_id": "5f00c6e1-0650-11ee-8f04-cd21e680a247",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -475,12 +463,6 @@
                 {
                     "card_id": "5f00c6e1-0650-11ee-8f04-cd21e680a247",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -525,12 +507,6 @@
                 {
                     "card_id": "76b8dd2e-bb13-11ea-85a6-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -554,12 +530,6 @@
                 {
                     "card_id": "76b8dd2e-bb13-11ea-85a6-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -583,12 +553,6 @@
                 {
                     "card_id": "76b8e12a-bb13-11ea-85a6-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -612,12 +576,6 @@
                 {
                     "card_id": "76b8e12a-bb13-11ea-85a6-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -641,12 +599,6 @@
                 {
                     "card_id": "8612e4c2-bb13-11ea-85a6-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -670,12 +622,6 @@
                 {
                     "card_id": "8612e4c2-bb13-11ea-85a6-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": null
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
@@ -770,7 +716,6 @@
                         "bearing": null,
                         "centerX": 3,
                         "centerY": 8.5,
-                        "defaultValue": null,
                         "defaultValueType": null,
                         "featureColor": "#FF0000",
                         "featureLineWidth": 1,
@@ -813,12 +758,6 @@
                 {
                     "card_id": "98833b24-bb14-11ea-85a6-3af9d3b32b71",
                     "config": {
-                        "defaultValue": {
-                            "en": {
-                                "direction": "ltr",
-                                "value": ""
-                            }
-                        },
                         "i18n_properties": [
                             "placeholder"
                         ],
