@@ -1,12 +1,11 @@
-from django.http import Http404, HttpResponsePermanentRedirect
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import ensure_csrf_cookie
 
+from arches.app.utils.request import looks_like_api_call
 from arches.app.views.base import BaseManagerView
-
-from arches_lingo.utils.spa_fallback import get_slash_appended_path
+from arches.app.views.main import custom_404
 
 
 class LingoRootView(BaseManagerView):
@@ -17,17 +16,16 @@ class LingoRootView(BaseManagerView):
         return render(request, "arches_lingo/root.htm", context)
 
 
-class LingoNotFoundView(LingoRootView):
-    """Serves the app for a path nothing else matched, so that its own
+def lingo_not_found(request, exception=None):
+    """Serves the app for a page that does not exist, so that its own
     not-found page renders, with a 404 status."""
-
-    def get(self, request, *args, **kwargs):
-        slash_appended_path = get_slash_appended_path(request)
-        if slash_appended_path:
-            return HttpResponsePermanentRedirect(slash_appended_path)
-        response = super().get(request, *args, **kwargs)
-        response.status_code = 404
-        return response
-
-    def http_method_not_allowed(self, request, *args, **kwargs):
-        raise Http404
+    # Static files are served without middleware, so they have no user.
+    if (
+        request.method != "GET"
+        or looks_like_api_call(request)
+        or not hasattr(request, "user")
+    ):
+        return custom_404(request, exception)
+    response = LingoRootView.as_view()(request)
+    response.status_code = 404
+    return response

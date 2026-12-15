@@ -13,13 +13,8 @@ const { link } = defineProps<{
 }>();
 
 async function downloadZipFile(exportId: string) {
-    // Opened before the request: popup blockers allow a window only while
-    // the click is still being handled.
-    const downloadWindow = window.open("", "_blank");
-
     const exportFile = await getSearchExportFile(exportId).catch(() => ({}));
     if (!exportFile.url) {
-        downloadWindow?.close();
         toast.add({
             severity: ERROR,
             life: DEFAULT_ERROR_TOAST_LIFE,
@@ -31,11 +26,13 @@ async function downloadZipFile(exportId: string) {
         return;
     }
 
-    if (downloadWindow) {
-        downloadWindow.location.href = exportFile.url;
-    } else {
-        window.location.assign(exportFile.url);
-    }
+    // Following the link downloads the file without leaving the page.
+    const downloadLink = document.createElement("a");
+    downloadLink.href = exportFile.url;
+    downloadLink.download = "";
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
 }
 </script>
 

@@ -1,12 +1,8 @@
 from django.conf import settings
 from django.conf.urls.static import static
-from django.urls import include, path, re_path
+from django.urls import include, path
 
-from arches_lingo.utils.spa_fallback import (
-    SPA_FALLBACK_URL_NAME,
-    build_spa_fallback_pattern,
-)
-from arches_lingo.views.root import LingoNotFoundView, LingoRootView
+from arches_lingo.views.root import LingoRootView
 from arches_lingo.views.api.dereference import DereferenceableResourceView
 from arches_lingo.views.api.concepts import (
     ConceptAncestorsView,
@@ -98,7 +94,7 @@ from arches_lingo.views.api.user_profile import (
 
 handler400 = "arches.app.views.main.custom_400"
 handler403 = "arches.app.views.main.custom_403"
-handler404 = "arches.app.views.main.custom_404"
+handler404 = "arches_lingo.views.root.lingo_not_found"
 handler500 = "arches.app.views.main.custom_500"
 
 urlpatterns = [
@@ -469,14 +465,3 @@ if settings.ROOT_URLCONF == __name__:
     # conflicts with cookie-based switching and would break existing URL structures.
     # The i18n/ endpoint is still included to support Django's set_language view.
     urlpatterns.append(path("i18n/", include("django.conf.urls.i18n")))
-
-    # Last, so that it only sees paths nothing else matched. Only when Lingo is
-    # the project: in a host project that includes these urls, it would hide
-    # every route the host lists after them.
-    urlpatterns.append(
-        re_path(
-            build_spa_fallback_pattern(),
-            LingoNotFoundView.as_view(),
-            name=SPA_FALLBACK_URL_NAME,
-        )
-    )

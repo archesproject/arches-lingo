@@ -211,7 +211,11 @@ async function fetchData(searchTerm: string, pageNumber: number) {
         hasSearchResponse.value = true;
         announceSearchResults(pageNumber);
     } catch (error) {
-        if (searchTerm !== query.value || searchOrderMode !== orderMode.value) {
+        if (
+            searchRequest !== latestSearchRequest ||
+            searchTerm !== query.value ||
+            searchOrderMode !== orderMode.value
+        ) {
             return;
         }
         // A failed "load more" keeps the results already shown.
