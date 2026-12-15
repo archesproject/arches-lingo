@@ -5,6 +5,7 @@ import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from itertools import batched
 from datetime import datetime
 from slugify import slugify
 
@@ -53,6 +54,9 @@ logger = logging.getLogger(__name__)
 EXPORT_SCOPE_KEYS = ("resourceid", "concept_set_id", "query")
 SKOS_FORMATS = {"xml": "pretty-xml", "nt": "nt", "ttl": "turtle"}
 CORE_ARCHES_FORMATS = ("rdf", "csv", "jsonld")
+# Fetching more at once overflows the querysets resource instance cache, after
+# which every linked resource costs its own query.
+CONCEPT_FETCH_BATCH_SIZE = 100
 
 details = {
     "etlmoduleid": "4302e334-33ed-4e85-99f2-fdac7c7c32fa",
@@ -642,9 +646,13 @@ class LingoResourceExporter:
         """Return the concepts, and the schemes they belong to, so a concept
         set or search exports as valid SKOS. Only the concepts in the export
         are written as each scheme's top concepts."""
-        concepts = list(
-            ResourceTileTree.get_tiles(graph_slug="concept", resource_ids=concept_ids)
-        )
+        concepts = [
+            concept
+            for batch_of_ids in batched(concept_ids, CONCEPT_FETCH_BATCH_SIZE)
+            for concept in ResourceTileTree.get_tiles(
+                graph_slug="concept", resource_ids=batch_of_ids
+            )
+        ]
         scheme_ids = sorted(set(get_scheme_ids_for_concepts(concept_ids).values()))
         schemes = (
             list(

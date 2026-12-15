@@ -30,7 +30,7 @@ def get_celery_concept_count_threshold():
 
 def celery_unavailable_message(threshold_setting):
     return _(
-        "This thesaurus is too large to process without Celery, and no Celery "
+        "This is too large to process without Celery, and no Celery "
         "worker is available. Ask your system administrator to start a worker, "
         "or to raise {setting} so it can be processed without one."
     ).format(setting=threshold_setting)

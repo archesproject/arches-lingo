@@ -136,6 +136,16 @@ class SKOSReader(SKOSReader):
             return existing_id
         return super().generate_uuidv5_from_subject(baseuuid, subject)
 
+    @staticmethod
+    def _find_related_concept_uris(graph):
+        """Return the concepts the file links to, which it may not describe."""
+        return {
+            related_concept
+            for _concept, predicate, related_concept in graph
+            if predicate in (SKOS.broader, SKOS.narrower, SKOS.related)
+            or str(predicate).startswith(GVP_TYPED_RELATION_PREFIX)
+        }
+
     def _get_gvp_relation_type_lookup(self):
         """Return a {gvp_predicate_uri: list_item_id_str} mapping built from
         the related_properties controlled list.  The lookup is built lazily on
@@ -187,6 +197,7 @@ class SKOSReader(SKOSReader):
                     for subject in (
                         *graph.subjects(RDF.type, SKOS.ConceptScheme),
                         *graph.subjects(SKOS.inScheme, None),
+                        *self._find_related_concept_uris(graph),
                     )
                 }
             )

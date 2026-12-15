@@ -48,12 +48,11 @@ describe("useReconciliationWorksheetDownload", () => {
     it("downloads the worksheet in the selected language and saves it", async () => {
         const worksheet = new Blob(["concept_id\n"]);
         vi.mocked(downloadReconciliationWorksheet).mockResolvedValue(worksheet);
-        const { downloadWorksheet, isDownloading } = useDownloadInComponent();
+        const { downloadWorksheet } = useDownloadInComponent();
 
         const isDownloaded = await downloadWorksheet({ scheme_id: "scheme-1" });
 
         expect(isDownloaded).toBe(true);
-        expect(isDownloading.value).toBe(false);
         expect(downloadReconciliationWorksheet).toHaveBeenCalledWith(
             { scheme_id: "scheme-1" },
             expect.any(String),

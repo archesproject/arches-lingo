@@ -581,6 +581,45 @@ class SKOSMatchImportTests(TestCase):
         )
 
 
+class SKOSLinkedConceptImportTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        ViewTests.setUpTestData()
+
+    def test_links_to_concepts_outside_the_file_point_at_the_existing_concepts(
+        self,
+    ):
+        parent_concept = ResourceInstance.objects.get(name="Concept 1")
+        parent_concept.legacyid = "https://example.org/thesaurus/parent"
+        parent_concept.save()
+        related_concept = ResourceInstance.objects.get(name="Concept 2")
+        related_concept.legacyid = "https://example.org/thesaurus/related"
+        related_concept.save()
+        graph = Graph().parse(
+            format="turtle",
+            data="""
+                @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+                @prefix ex: <https://example.org/thesaurus/> .
+
+                ex:scheme a skos:ConceptScheme .
+                ex:child skos:inScheme ex:scheme ;
+                    skos:broader ex:parent ;
+                    skos:related ex:related .
+            """,
+        )
+
+        reader = LingoSKOSReader()
+        reader.extract_concepts_from_skos_for_lingo_import(graph)
+
+        child_relations = next(
+            relations
+            for resource_id, relations in reader.relations.items()
+            if resource_id != related_concept.pk
+        )
+        self.assertIn(str(parent_concept.pk), json.dumps(child_relations, default=str))
+        self.assertIn(related_concept.pk, reader.relations)
+
+
 class SKOSConceptTypeTests(TestCase):
     @classmethod
     def setUpTestData(cls):
