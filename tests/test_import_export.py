@@ -55,7 +55,10 @@ from arches_lingo.const import (
     LINGO_EXPORTER_GROUP_NAME,
     SCHEMES_GRAPH_ID,
 )
-from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
+from arches_lingo.etl_modules.migrate_to_lingo import (
+    LingoResourceImporter,
+    details as migrate_to_lingo_details,
+)
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.tasks import export_lingo_resources_task
 from arches_lingo.utils.concept_lifecycle import PUBLISHED_STATE_ID
@@ -74,6 +77,19 @@ class ImportTests(TransactionTestCase):
     # TransactionTestCase's flush has cleared them; without this, setUp fails
     # looking up the default language.
     serialized_rollback = True
+
+    @classmethod
+    def register_etl_module(cls):
+        """Migration 0026 registers the module; this only restores the row, for
+        tests on branches that predate it."""
+        ETLModule.objects.update_or_create(
+            etlmoduleid=migrate_to_lingo_details["etlmoduleid"],
+            defaults={
+                field: value
+                for field, value in migrate_to_lingo_details.items()
+                if field != "etlmoduleid"
+            },
+        )
 
     def setUp(cls):
         """setUpClass doesn't work because the rollback fixture is applied after that."""
