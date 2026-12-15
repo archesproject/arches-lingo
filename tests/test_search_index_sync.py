@@ -252,7 +252,7 @@ class SearchIndexSyncTests(SchemeWithConceptsTestCase):
         )
 
         self.assertEqual(core_response.status_code, HTTPStatus.BAD_REQUEST)
-        self.assertIn("Celery", json.loads(core_response.content)["title"])
+        self.assertIn("Celery", json.loads(core_response.content)["message"])
         self.assertEqual(lock_response.status_code, HTTPStatus.SERVICE_UNAVAILABLE)
         self.assertEqual(
             set(
