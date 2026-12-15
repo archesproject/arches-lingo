@@ -3,14 +3,15 @@ from http import HTTPStatus
 from django.utils.translation import gettext as _
 from django.views.generic import View
 
+from arches.app.etl_modules.base_import_module import FileValidationError
 from arches.app.utils.response import JSONErrorResponse, JSONResponse
 
-from arches_lingo.mixins.permissions import LingoImportMixin
+from arches_lingo.mixins.permissions import LingoEditorMixin
 from arches_lingo.utils.thesaurus_import import import_thesaurus_file
 
 
-class ThesaurusImportView(LingoImportMixin, View):
-    """Import a SKOS file for Lingo editors and admins.
+class ThesaurusImportView(LingoEditorMixin, View):
+    """Import a SKOS file for Lingo editors.
 
     Imports are also reachable through the core Arches ETL manager, but that
     view requires the core Resource Editor and Resource Reviewer permissions.
@@ -45,8 +46,13 @@ class ThesaurusImportView(LingoImportMixin, View):
             )
 
         if not import_result["success"]:
+            status = HTTPStatus.INTERNAL_SERVER_ERROR
+            if isinstance(import_result.get("data"), FileValidationError):
+                status = import_result["data"].code
             return JSONErrorResponse(
-                title=_("Import failed"), message=str(import_result["message"])
+                title=_("Import failed"),
+                message=str(import_result["message"]),
+                status=status,
             )
         return JSONResponse(
             {"result": import_result["data"], "load_id": import_result["load_id"]}

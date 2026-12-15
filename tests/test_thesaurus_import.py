@@ -8,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
+from arches.app.etl_modules.base_import_module import FileValidationError
 from arches.app.models.models import LoadEvent
 from arches.management.commands.etl_module import Command as ETLModuleCommand
 
@@ -19,7 +20,7 @@ IMPORT_COMPLETE_MESSAGE = "Schemes and Concept Migration to Lingo Models Complet
 
 
 class ThesaurusImportViewTests(TestCase):
-    """Lingo editors and admins import without the core Arches ETL permissions."""
+    """Lingo editors import without the core Arches ETL permissions."""
 
     @classmethod
     def setUpTestData(cls):
@@ -28,8 +29,12 @@ class ThesaurusImportViewTests(TestCase):
         )
         cls.lingo_editor = User.objects.create_user(username="lingo_editor_importer")
         cls.lingo_editor.groups.add(Group.objects.get(name=LINGO_EDITOR_GROUP_NAME))
-        cls.lingo_admin = User.objects.create_user(username="lingo_admin_importer")
-        cls.lingo_admin.groups.add(Group.objects.get(name=LINGO_ADMIN_GROUP_NAME))
+        cls.lingo_admin_without_editor_group = User.objects.create_user(
+            username="lingo_admin_importer"
+        )
+        cls.lingo_admin_without_editor_group.groups.add(
+            Group.objects.get(name=LINGO_ADMIN_GROUP_NAME)
+        )
         cls.user_without_lingo_group = User.objects.create_user(
             username="user_without_lingo_group"
         )
@@ -73,31 +78,35 @@ class ThesaurusImportViewTests(TestCase):
             {"result": IMPORT_COMPLETE_MESSAGE, "load_id": str(importer.loadid)},
         )
 
-    @patch.object(
-        LingoResourceImporter,
-        "write",
-        return_value={"success": True, "data": IMPORT_COMPLETE_MESSAGE},
-    )
-    def test_lingo_admin_can_import(self, mock_write):
-        self.client.force_login(self.lingo_admin)
-
-        response = self.post_import()
-
-        self.assertEqual(response.status_code, HTTPStatus.OK)
-        self.assertTrue(mock_write.called)
-
-    @patch.object(
-        LingoResourceImporter,
-        "write",
-        return_value={"success": False, "message": ValueError("Unreadable file")},
-    )
-    def test_failed_import_returns_its_message(self, mock_write):
+    def test_failed_import_returns_its_message(self):
+        file_validation_error = FileValidationError(message="Not a SKOS file")
+        failed_writes = (
+            (
+                {"success": False, "message": ValueError("Unreadable file")},
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                "Unreadable file",
+            ),
+            (
+                {
+                    "success": False,
+                    "data": file_validation_error,
+                    "message": file_validation_error.message,
+                },
+                HTTPStatus.BAD_REQUEST,
+                "Not a SKOS file",
+            ),
+        )
         self.client.force_login(self.lingo_editor)
 
-        response = self.post_import()
+        for write_result, expected_status, expected_message in failed_writes:
+            with self.subTest(expected_status=expected_status):
+                with patch.object(
+                    LingoResourceImporter, "write", return_value=write_result
+                ):
+                    response = self.post_import()
 
-        self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
-        self.assertEqual(response.json()["message"], "Unreadable file")
+                self.assertEqual(response.status_code, expected_status)
+                self.assertEqual(response.json()["message"], expected_message)
 
     def test_unknown_overwrite_option_is_rejected(self):
         self.client.force_login(self.lingo_editor)
@@ -131,13 +140,18 @@ class ThesaurusImportViewTests(TestCase):
         self.assertFalse(mock_write.called)
         self.assertFalse(LoadEvent.objects.exists())
 
-    def test_user_without_a_lingo_group_cannot_import(self):
-        self.client.force_login(self.user_without_lingo_group)
+    def test_user_without_the_lingo_editor_group_cannot_import(self):
+        for user in (
+            self.user_without_lingo_group,
+            self.lingo_admin_without_editor_group,
+        ):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
 
-        response = self.post_import()
+                response = self.post_import()
 
-        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
-        self.assertFalse(LoadEvent.objects.exists())
+                self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+                self.assertFalse(LoadEvent.objects.exists())
 
     def test_anonymous_user_cannot_import(self):
         response = self.post_import()
