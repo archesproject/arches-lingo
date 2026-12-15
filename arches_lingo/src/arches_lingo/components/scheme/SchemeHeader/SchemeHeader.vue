@@ -28,6 +28,7 @@ import ConceptIdentifierCounterField from "@/arches_lingo/components/scheme/Sche
 import GetAsMenu from "@/arches_lingo/components/generic/GetAsMenu.vue";
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
 import MatchLinkImportDialog from "@/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import {
     DANGER,
@@ -76,6 +77,7 @@ import type {
 } from "@/arches_lingo/types.ts";
 import type { Label, Labellable } from "@/arches_controlled_lists/types";
 import { routeNames } from "@/arches_lingo/routes.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 type ConceptIdentifierCounter = {
     scheme_resource_instance_id: string;
@@ -120,6 +122,7 @@ watch(() => label.value?.value, setPageTitleDetail);
 const data = ref<SchemeHeader>();
 const labelCounts = ref<LanguageLabelCount[]>([]);
 const labelCountsLoading = ref(false);
+const labelCountsFetchError = ref<unknown>();
 const showAllLanguages = ref(false);
 
 const LANGUAGE_CHIPS_TRUNCATE_COUNT = 8;
@@ -154,6 +157,19 @@ const showMoreLabel = computed(() =>
 );
 
 const isLoading = ref(true);
+// The scheme resource (shared store) and the header's own metadata fetch
+// separately, so each keeps its error and Retry re-runs only what failed. A
+// failed lifecycle state keeps the rest of the header on screen.
+const resourceFetchError = ref<unknown>();
+const { fetchError: metadataFetchError, trackFetch: trackMetadataFetch } =
+    useFetchState();
+const {
+    fetchError: lifecycleStateFetchError,
+    trackFetch: trackLifecycleStateFetch,
+} = useFetchState();
+const headerFetchError = computed(
+    () => resourceFetchError.value ?? metadataFetchError.value,
+);
 const showExportDialog = ref(false);
 const showMatchLinkImportDialog = ref(false);
 const exportDialogKey = ref(0);
@@ -225,16 +241,14 @@ watch(
     [() => store.resource.value, () => store.error.value],
     async ([resource, storeError]) => {
         if (storeError) {
-            toast.add({
-                severity: ERROR,
-                life: DEFAULT_ERROR_TOAST_LIFE,
-                summary: $gettext("Unable to fetch scheme"),
-                detail: storeError.message,
-            });
+            resourceFetchError.value = storeError;
             isLoading.value = false;
             return;
         }
         if (!resource || !props.resourceInstanceId) return;
+
+        // A section's Retry may have reloaded the shared resource.
+        resourceFetchError.value = undefined;
 
         try {
             scheme.value = resource;
@@ -251,21 +265,9 @@ watch(
 
             extractSchemeHeaderData(resource);
 
-            labelCountsLoading.value = true;
-            fetchSchemeLabelCounts(props.resourceInstanceId)
-                .then((counts) => {
-                    labelCounts.value = counts;
-                })
-                .finally(() => {
-                    labelCountsLoading.value = false;
-                });
+            fetchLabelCounts();
         } catch (error) {
-            toast.add({
-                severity: ERROR,
-                life: DEFAULT_ERROR_TOAST_LIFE,
-                summary: $gettext("Unable to fetch scheme"),
-                detail: error instanceof Error ? error.message : undefined,
-            });
+            resourceFetchError.value = error;
         } finally {
             isLoading.value = false;
         }
@@ -334,15 +336,36 @@ onMounted(async () => {
         return;
     }
 
-    try {
-        const resourceInstanceId = props.resourceInstanceId;
+    // Resource data is fetched via the store watch above
+    fetchLifecycleState();
+    await fetchSchemeMetadata();
+});
 
+function fetchLabelCounts() {
+    if (!props.resourceInstanceId) return;
+    labelCountsLoading.value = true;
+    labelCountsFetchError.value = undefined;
+    fetchSchemeLabelCounts(props.resourceInstanceId)
+        .then((counts) => {
+            labelCounts.value = counts;
+        })
+        .catch((error) => {
+            labelCountsFetchError.value = error;
+        })
+        .finally(() => {
+            labelCountsLoading.value = false;
+        });
+}
+
+async function fetchSchemeMetadata() {
+    const resourceInstanceId = props.resourceInstanceId;
+    if (!resourceInstanceId) return;
+    await trackMetadataFetch(async () => {
         const [
             fetchedResourceIdentifiers,
             fetchedConceptIdentifierCounter,
             fetchedSchemeURITemplate,
             fetchedSchemeAttribution,
-            fetchedLifecycleState,
         ] = await Promise.all([
             fetchResourceIdentifiers(resourceInstanceId),
             fetchConceptIdentifierCounter(resourceInstanceId).catch(
@@ -350,7 +373,6 @@ onMounted(async () => {
             ),
             fetchSchemeURITemplate(resourceInstanceId).catch(() => undefined),
             fetchSchemeAttribution(resourceInstanceId).catch(() => undefined),
-            fetchResourceInstanceLifecycleState(resourceInstanceId),
         ]);
 
         identifierValue.value = fetchedResourceIdentifiers?.[0]?.identifier;
@@ -359,19 +381,34 @@ onMounted(async () => {
         conceptIdentifierCounter.value = fetchedConceptIdentifierCounter;
         schemeURITemplate.value = fetchedSchemeURITemplate;
         schemeAttribution.value = fetchedSchemeAttribution;
+    });
+}
 
+async function fetchLifecycleState() {
+    const resourceInstanceId = props.resourceInstanceId;
+    if (!resourceInstanceId) return;
+    await trackLifecycleStateFetch(async () => {
         currentLifecycleState.value =
-            fetchedLifecycleState as ResourceInstanceLifecycleState;
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to fetch scheme"),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+            (await fetchResourceInstanceLifecycleState(
+                resourceInstanceId,
+            )) as ResourceInstanceLifecycleState;
+    });
+}
+
+function retryFetch() {
+    if (metadataFetchError.value) {
+        fetchSchemeMetadata();
     }
-    // Resource data is loaded via the store watch above
-});
+    // Its own message sits inside the header, hidden while the header errors.
+    if (labelCountsFetchError.value) {
+        fetchLabelCounts();
+    }
+    if (resourceFetchError.value) {
+        resourceFetchError.value = undefined;
+        isLoading.value = true;
+        store.refreshResource();
+    }
+}
 
 function handleLockToggle() {
     if (!props.resourceInstanceId) return;
@@ -738,6 +775,13 @@ async function onReinstateConfirmed(cascade: boolean) {
         height="9rem"
         class="loading-skeleton"
     />
+    <FetchErrorMessage
+        v-else-if="headerFetchError"
+        :subject="$gettext('scheme')"
+        :error="headerFetchError"
+        is-page-level
+        @retry="retryFetch"
+    />
 
     <div
         v-else
@@ -821,7 +865,9 @@ async function onReinstateConfirmed(cascade: boolean) {
                     />
 
                     <LifecycleButtons
-                        v-if="isEditor && !isLocked"
+                        v-if="
+                            isEditor && !isLocked && !lifecycleStateFetchError
+                        "
                         ref="lifecycleButtonsRef"
                         :resource-instance-id="props.resourceInstanceId"
                         @change="onLifecycleStateChange"
@@ -972,6 +1018,12 @@ async function onReinstateConfirmed(cascade: boolean) {
                                 width="12rem"
                                 height="2rem"
                             />
+                            <FetchErrorMessage
+                                v-else-if="labelCountsFetchError"
+                                :subject="$gettext('label languages')"
+                                :error="labelCountsFetchError"
+                                @retry="fetchLabelCounts"
+                            />
                             <span
                                 v-for="chip in visibleLabelChips"
                                 v-else
@@ -997,7 +1049,15 @@ async function onReinstateConfirmed(cascade: boolean) {
                                         currentLifecycleState?.name
                                     "
                                 />
-                                <span v-if="!currentLifecycleState">--</span>
+                                <FetchErrorMessage
+                                    v-if="lifecycleStateFetchError"
+                                    :subject="$gettext('lifecycle state')"
+                                    :error="lifecycleStateFetchError"
+                                    @retry="fetchLifecycleState"
+                                />
+                                <span v-else-if="!currentLifecycleState"
+                                    >--</span
+                                >
                             </span>
                         </div>
                         <div class="header-item">

@@ -7,16 +7,11 @@ import { useConfirm } from "openvue/useconfirm";
 
 import ConfirmDialog from "openvue/confirmdialog";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import ConceptSetList from "@/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue";
 import ConceptSetMemberList from "@/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue";
 
-import {
-    fetchConceptSetDetail,
-    createConceptSet,
-    deleteConceptSet,
-    addToConceptSet,
-    removeFromConceptSet,
-} from "@/arches_lingo/api.ts";
+import { fetchConceptSetDetail } from "@/arches_lingo/api.ts";
 import {
     DANGER,
     DEFAULT_ERROR_TOAST_LIFE,
@@ -28,6 +23,7 @@ import {
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 import { focusNeighborAfterRemoval } from "@/arches_lingo/utils.ts";
 import { useConceptSetStore } from "@/arches_lingo/stores/useConceptSetStore.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 
 import type { ConceptSetDetail, ConceptSetItem } from "@/arches_lingo/types.ts";
 
@@ -43,6 +39,10 @@ const DELETE_CONCEPT_SET_CONFIRM_GROUP = "delete-browser-concept-set";
 const conceptSetStore = useConceptSetStore();
 const { conceptSets } = storeToRefs(conceptSetStore);
 const activeSetDetail = ref<ConceptSetDetail | null>(null);
+const { fetchError: conceptSetsFetchError, trackFetch: trackConceptSetsFetch } =
+    useFetchState();
+const setDetailFetchError = ref<unknown>();
+const setItemThatFailedToFetch = ref<ConceptSetItem | null>(null);
 const conceptSetList =
     useTemplateRef<InstanceType<typeof ConceptSetList>>("conceptSetList");
 const conceptSetMemberList = useTemplateRef<
@@ -50,30 +50,27 @@ const conceptSetMemberList = useTemplateRef<
 >("conceptSetMemberList");
 
 async function loadConceptSets() {
-    try {
+    await trackConceptSetsFetch(async () => {
         await conceptSetStore.loadConceptSets();
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load concept sets."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 async function handleSelectSet(setItem: ConceptSetItem) {
+    setDetailFetchError.value = undefined;
+    setItemThatFailedToFetch.value = null;
     try {
         activeSetDetail.value = await fetchConceptSetDetail(setItem.id);
         await nextTick();
         conceptSetMemberList.value?.focusBackButton();
     } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load concept set."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
+        setDetailFetchError.value = error;
+        setItemThatFailedToFetch.value = setItem;
+    }
+}
+
+function retryFetchingSetDetail() {
+    if (setItemThatFailedToFetch.value) {
+        handleSelectSet(setItemThatFailedToFetch.value);
     }
 }
 
@@ -88,8 +85,7 @@ async function handleBackToList() {
 
 async function handleCreateSet(name: string, description: string) {
     try {
-        const created = await createConceptSet(name, description);
-        conceptSets.value.unshift(created);
+        await conceptSetStore.createSet(name, description);
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -129,13 +125,10 @@ function confirmDeleteSet(setItem: ConceptSetItem) {
 
 async function handleDeleteSet(setItem: ConceptSetItem) {
     try {
-        await deleteConceptSet(setItem.id);
         const deletedSetIndex = conceptSets.value.findIndex(
             (existingSet) => existingSet.id === setItem.id,
         );
-        conceptSets.value = conceptSets.value.filter(
-            (existingSet) => existingSet.id !== setItem.id,
-        );
+        await conceptSetStore.deleteSet(setItem.id);
         await focusNeighborAfterRemoval({
             remainingItems: conceptSets.value,
             removedIndex: deletedSetIndex,
@@ -162,14 +155,8 @@ async function handleAddCurrentConcept(conceptId: string) {
     if (!activeSetDetail.value) return;
     const setId = activeSetDetail.value.id;
     try {
-        const result = await addToConceptSet(setId, [conceptId]);
+        await conceptSetStore.addConcepts(setId, [conceptId]);
         activeSetDetail.value = await fetchConceptSetDetail(setId);
-        const matchingSetInList = conceptSets.value.find(
-            (existingSet) => existingSet.id === setId,
-        );
-        if (matchingSetInList) {
-            matchingSetInList.member_count = result.member_count;
-        }
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -189,14 +176,8 @@ async function handleRemoveMembers(conceptIds: string[]) {
     if (!activeSetDetail.value) return;
     const setId = activeSetDetail.value.id;
     try {
-        const result = await removeFromConceptSet(setId, conceptIds);
+        await conceptSetStore.removeConcepts(setId, conceptIds);
         activeSetDetail.value = await fetchConceptSetDetail(setId);
-        const matchingSetInList = conceptSets.value.find(
-            (existingSet) => existingSet.id === setId,
-        );
-        if (matchingSetInList) {
-            matchingSetInList.member_count = result.member_count;
-        }
         toast.add({
             severity: SUCCESS,
             life: DEFAULT_TOAST_LIFE,
@@ -235,14 +216,32 @@ watch(
             @remove-members="handleRemoveMembers"
             @add-current-concept="handleAddCurrentConcept"
         />
-        <ConceptSetList
-            v-else
-            ref="conceptSetList"
-            :concept-sets="conceptSets"
-            @select-set="handleSelectSet"
-            @create-set="handleCreateSet"
-            @delete-set="confirmDeleteSet"
-        />
+        <template v-else>
+            <FetchErrorMessage
+                v-if="setDetailFetchError"
+                :subject="$gettext('concept set')"
+                :error="setDetailFetchError"
+                @retry="retryFetchingSetDetail"
+            />
+            <ConceptSetList
+                ref="conceptSetList"
+                :concept-sets="conceptSets"
+                @select-set="handleSelectSet"
+                @create-set="handleCreateSet"
+                @delete-set="confirmDeleteSet"
+            >
+                <template
+                    v-if="conceptSetsFetchError"
+                    #fetch-error
+                >
+                    <FetchErrorMessage
+                        :subject="$gettext('concept sets')"
+                        :error="conceptSetsFetchError"
+                        @retry="loadConceptSets"
+                    />
+                </template>
+            </ConceptSetList>
+        </template>
         <ConfirmDialog :group="DELETE_CONCEPT_SET_CONFIRM_GROUP" />
     </div>
 </template>

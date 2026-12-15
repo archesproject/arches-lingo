@@ -6,6 +6,7 @@ import { useGettext } from "vue3-gettext";
 import Button from "openvue/button";
 import Skeleton from "openvue/skeleton";
 
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import ResourceListEditor from "@/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue";
 import ResourceNameCard from "@/arches_lingo/components/generic/ResourceNameCard/ResourceNameCard.vue";
 import { useResourceNameEditor } from "@/arches_lingo/composables/useResourceNameEditor.ts";
@@ -25,8 +26,10 @@ const {
     selectedResourceInstanceId,
     selectedTileId,
     isLoadingTile,
+    tileFetchError,
     editorKey,
     selectResource,
+    retrySelectResource,
     clearSelection,
     NAME_NODEGROUP_ALIAS,
 } = useResourceNameEditor();
@@ -71,6 +74,12 @@ function onSave(savedTileData: {
             <Skeleton
                 v-if="isLoadingTile"
                 height="10rem"
+            />
+            <FetchErrorMessage
+                v-else-if="tileFetchError && !isCreatingNew"
+                :subject="$gettext('name')"
+                :error="tileFetchError"
+                @retry="retrySelectResource"
             />
             <ResourceNameCard
                 v-else

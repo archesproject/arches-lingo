@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useGettext } from "vue3-gettext";
-import { useToast } from "openvue/usetoast";
 
 import Panel from "openvue/panel";
 import Splitter from "openvue/splitter";
@@ -11,23 +10,26 @@ import SearchQueryBuilder from "@/arches_lingo/components/advanced-search/Search
 import SearchResults from "@/arches_lingo/components/advanced-search/SearchResults.vue";
 import SavedSearches from "@/arches_lingo/components/advanced-search/SavedSearches.vue";
 import ConceptSets from "@/arches_lingo/components/advanced-search/ConceptSets.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 import PanelToggleHeader from "@/arches_lingo/components/generic/PanelToggleHeader.vue";
 
 import { useMediaQuery } from "@/arches_lingo/composables/useMediaQuery.ts";
 
 import {
-    executeAdvancedSearch,
     fetchAdvancedSearchOptions,
     fetchControlledListOptions,
 } from "@/arches_lingo/api.ts";
 import {
-    DEFAULT_ERROR_TOAST_LIFE,
-    ERROR,
     LABEL_TYPE_LIST_ID,
     NARROW_SCREEN_MEDIA_QUERY,
     NOTE_TYPE_LIST_ID,
     CONCEPT_TYPE_LIST_ID,
 } from "@/arches_lingo/constants.ts";
+import {
+    createEmptyQueryGroup,
+    useAdvancedSearchStore,
+} from "@/arches_lingo/stores/useAdvancedSearchStore.ts";
+import { useConceptSetStore } from "@/arches_lingo/stores/useConceptSetStore.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useUserStore } from "@/arches_lingo/stores/useUserStore.ts";
 
@@ -37,17 +39,15 @@ import {
     generateConditionId,
     getSplitterGutterPassThrough,
 } from "@/arches_lingo/utils.ts";
+import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 
 import type { Labellable } from "@/arches_controlled_lists/types.ts";
 import type {
     AdvancedSearchOptions,
     AdvancedSearchQuery,
-    AdvancedSearchResponse,
-    ConceptSetItem,
     ControlledListOption,
     SearchCondition,
-    SearchGroup,
 } from "@/arches_lingo/types.ts";
 
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
@@ -55,7 +55,6 @@ const userStore = useUserStore();
 const { isAnonymous, isEditor } = storeToRefs(userStore);
 
 const { $gettext } = useGettext();
-const toast = useToast();
 const isNarrowScreen = useMediaQuery(NARROW_SCREEN_MEDIA_QUERY);
 
 const conceptSetsRef =
@@ -70,40 +69,49 @@ const searchOptions = ref<AdvancedSearchOptions>({
     concept_types: [],
 });
 
-const conceptSets = ref<ConceptSetItem[]>([]);
+const conceptSetStore = useConceptSetStore();
+const { conceptSets } = storeToRefs(conceptSetStore);
 
-const queryGroup = ref<SearchGroup>({
-    id: generateConditionId(),
-    operator: "and",
-    conditions: [
-        {
-            id: generateConditionId(),
-            facet: "label",
-            value: "",
-        } as SearchCondition,
-    ],
-});
+const advancedSearchStore = useAdvancedSearchStore();
+const { runSearch } = advancedSearchStore;
+const {
+    queryGroup,
+    searchResults,
+    executedQuery,
+    requestedQuery,
+    searchError,
+    isSearching,
+    currentPage,
+    selectedConceptIds,
+    allResultsSelected,
+    activeConceptSetId,
+    showSidePanel,
+} = storeToRefs(advancedSearchStore);
 
-const searchResults = ref<AdvancedSearchResponse | null>(null);
-// The query behind searchResults, which edits to the form do not change until
-// the search runs again.
-const executedQuery = ref<AdvancedSearchQuery | null>(null);
 // A query with no conditions matches every concept, too broad for a worksheet.
 const worksheetQuery = computed(() =>
     isEditor.value && executedQuery.value?.conditions.length
         ? executedQuery.value
         : null,
 );
-const isSearching = ref(false);
-const currentPage = ref(1);
-const selectedConceptIds = ref<Set<string>>(new Set());
-const allResultsSelected = ref(false);
-const activeConceptSetId = ref<number | null>(null);
-const showSidePanel = ref(true);
+const { fetchError: searchOptionsError, trackFetch: trackSearchOptionsFetch } =
+    useFetchState();
 
 const currentQueryForSet = computed(() =>
-    allResultsSelected.value ? buildQuery() : null,
+    allResultsSelected.value ? executedQuery.value : null,
 );
+
+// Derived from the query that ran, so it can't drift from the results while a
+// set's search is still loading.
+const removableConceptSetId = computed(() => {
+    if (activeConceptSetId.value === null || executedQuery.value === null) {
+        return null;
+    }
+    if (!isQueryForConceptSet(executedQuery.value, activeConceptSetId.value)) {
+        return null;
+    }
+    return activeConceptSetId.value;
+});
 
 function flattenListItems(items: Labellable[]): ControlledListOption[] {
     const result: ControlledListOption[] = [];
@@ -129,7 +137,7 @@ function flattenListItems(items: Labellable[]): ControlledListOption[] {
 }
 
 async function loadSearchOptions() {
-    try {
+    await trackSearchOptionsFetch(async () => {
         const [options, labelList, noteList, conceptTypeList] =
             await Promise.all([
                 fetchAdvancedSearchOptions(),
@@ -156,14 +164,7 @@ async function loadSearchOptions() {
                 conceptTypeList.items,
             );
         }
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to load search options."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-    }
+    });
 }
 
 function buildQuery(): AdvancedSearchQuery {
@@ -173,41 +174,48 @@ function buildQuery(): AdvancedSearchQuery {
     };
 }
 
-async function executeSearch(page: number = 1) {
-    isSearching.value = true;
-    currentPage.value = page;
+// "Remove from Set" acts on the active set, so the set stays active only while
+// the query is exactly that set's condition.
+function isQueryForConceptSet(
+    query: AdvancedSearchQuery,
+    conceptSetId: number,
+): boolean {
+    const [onlyCondition, ...otherConditions] = query.conditions;
+    return (
+        otherConditions.length === 0 &&
+        onlyCondition !== undefined &&
+        "facet" in onlyCondition &&
+        onlyCondition.facet === "concept_set" &&
+        !onlyCondition.negated &&
+        String(onlyCondition.value) === String(conceptSetId)
+    );
+}
 
-    try {
-        const query = buildQuery();
-        searchResults.value = await executeAdvancedSearch(query, page, 25);
-        // A copy: the query shares its conditions array with the form.
-        executedQuery.value = JSON.parse(JSON.stringify(query));
-    } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Search failed."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-        searchResults.value = null;
-        executedQuery.value = null;
-    } finally {
-        isSearching.value = false;
+function clearActiveSetUnlessQueryIsForIt(query: AdvancedSearchQuery) {
+    if (
+        activeConceptSetId.value !== null &&
+        !isQueryForConceptSet(query, activeConceptSetId.value)
+    ) {
+        activeConceptSetId.value = null;
     }
 }
 
+async function executeSearch() {
+    const query = buildQuery();
+    clearActiveSetUnlessQueryIsForIt(query);
+    selectedConceptIds.value = new Set();
+    allResultsSelected.value = false;
+    await runSearch(query, 1);
+}
+
+async function changePage(page: number) {
+    if (executedQuery.value === null) return;
+    await runSearch(executedQuery.value, page);
+}
+
 function clearSearch() {
-    queryGroup.value = {
-        id: generateConditionId(),
-        operator: "and",
-        conditions: [
-            {
-                id: generateConditionId(),
-                facet: "label",
-                value: "",
-            } as SearchCondition,
-        ],
-    };
+    searchError.value = undefined;
+    queryGroup.value = createEmptyQueryGroup();
     searchResults.value = null;
     selectedConceptIds.value = new Set();
     allResultsSelected.value = false;
@@ -215,9 +223,19 @@ function clearSearch() {
     activeConceptSetId.value = null;
 }
 
+function currentPageConceptIds(): Set<string> {
+    return new Set(searchResults.value?.data.map((item) => item.id) ?? []);
+}
+
+// Unchecking one result leaves all-results mode. The rest of the page that
+// showed as selected stays selected; other pages are not kept.
 function toggleSelectConcept(id: string) {
+    const newSet = new Set(
+        allResultsSelected.value
+            ? currentPageConceptIds()
+            : selectedConceptIds.value,
+    );
     allResultsSelected.value = false;
-    const newSet = new Set(selectedConceptIds.value);
     if (newSet.has(id)) {
         newSet.delete(id);
     } else {
@@ -226,8 +244,22 @@ function toggleSelectConcept(id: string) {
     selectedConceptIds.value = newSet;
 }
 
+// In all-results mode, narrows the selection to this page.
+function selectPage() {
+    const pageConceptIds = currentPageConceptIds();
+    if (allResultsSelected.value) {
+        allResultsSelected.value = false;
+        selectedConceptIds.value = pageConceptIds;
+        return;
+    }
+    selectedConceptIds.value = new Set([
+        ...selectedConceptIds.value,
+        ...pageConceptIds,
+    ]);
+}
+
 function selectAll() {
-    if (!searchResults.value) return;
+    if (!searchResults.value?.total_results) return;
     allResultsSelected.value = true;
     const newSet = new Set(selectedConceptIds.value);
     for (const item of searchResults.value.data) {
@@ -242,6 +274,7 @@ function deselectAll() {
 }
 
 function loadSavedSearch(query: AdvancedSearchQuery) {
+    searchError.value = undefined;
     queryGroup.value = {
         id: generateConditionId(),
         operator: query.operator,
@@ -249,11 +282,18 @@ function loadSavedSearch(query: AdvancedSearchQuery) {
     };
     searchResults.value = null;
     selectedConceptIds.value = new Set();
+    allResultsSelected.value = false;
+    activeConceptSetId.value = null;
 }
 
-function onSetsUpdated(sets: ConceptSetItem[]) {
-    conceptSets.value = sets;
-}
+watch(conceptSets, (sets) => {
+    const activeSetWasDeleted =
+        activeConceptSetId.value !== null &&
+        !sets.some((setItem) => setItem.id === activeConceptSetId.value);
+    if (activeSetWasDeleted) {
+        activeConceptSetId.value = null;
+    }
+});
 
 function loadConceptSet(conceptSetId: number) {
     allResultsSelected.value = false;
@@ -270,14 +310,24 @@ function loadConceptSet(conceptSetId: number) {
             } as SearchCondition,
         ],
     };
-    executeSearch(1);
+    executeSearch();
 }
 
-function onConceptsRemoved() {
-    executeSearch(currentPage.value);
+async function onConceptsRemoved() {
+    selectedConceptIds.value = new Set();
+    allResultsSelected.value = false;
+    if (executedQuery.value !== null) {
+        await runSearch(executedQuery.value, currentPage.value);
+    }
 }
 
-onMounted(loadSearchOptions);
+onMounted(() => {
+    loadSearchOptions();
+    // Fetched again so the results follow a language change or edits made since.
+    if (searchResults.value && requestedQuery.value) {
+        runSearch(requestedQuery.value, currentPage.value);
+    }
+});
 </script>
 
 <template>
@@ -311,29 +361,45 @@ onMounted(loadSearchOptions);
                     id="advanced-search-content"
                     class="search-content"
                 >
+                    <FetchErrorMessage
+                        v-if="searchOptionsError"
+                        :subject="$gettext('search options')"
+                        :error="searchOptionsError"
+                        @retry="loadSearchOptions"
+                    />
                     <SearchQueryBuilder
+                        v-else
                         :query-group="queryGroup"
                         :options="searchOptions"
                         :concept-sets="conceptSets"
                         :is-searching="isSearching"
                         @update:query-group="queryGroup = $event"
-                        @search="executeSearch(1)"
+                        @search="executeSearch()"
                         @clear="clearSearch"
                     />
 
                     <!-- Search Results Section -->
                     <Panel
-                        v-if="searchResults || isSearching"
+                        v-if="searchResults || isSearching || searchError"
                         :header="$gettext('Results')"
                         class="results-panel"
                     >
+                        <FetchErrorMessage
+                            v-if="searchError && !isSearching"
+                            :subject="$gettext('search results')"
+                            :error="searchError"
+                            @retry="changePage(currentPage)"
+                        />
                         <SearchResults
+                            v-else
                             :results="searchResults"
                             :loading="isSearching"
                             :selected-ids="selectedConceptIds"
+                            :all-results-selected="allResultsSelected"
                             :worksheet-query="worksheetQuery"
-                            @page-change="executeSearch($event)"
+                            @page-change="changePage($event)"
                             @toggle-select="toggleSelectConcept"
+                            @select-page="selectPage"
                             @select-all="selectAll"
                             @deselect-all="deselectAll"
                         />
@@ -368,12 +434,11 @@ onMounted(loadSearchOptions);
                         <ConceptSets
                             ref="conceptSetsRef"
                             :selected-concept-ids="selectedConceptIds"
-                            :active-concept-set-id="activeConceptSetId"
+                            :active-concept-set-id="removableConceptSetId"
                             :all-results-selected="allResultsSelected"
                             :current-query-for-set="currentQueryForSet"
                             :total-results="searchResults?.total_results ?? 0"
                             @load-set="loadConceptSet"
-                            @sets-updated="onSetsUpdated"
                             @concepts-removed="onConceptsRemoved"
                         />
                     </Panel>
@@ -429,6 +494,13 @@ onMounted(loadSearchOptions);
     overflow: hidden;
     display: flex;
     flex-direction: column;
+}
+
+.results-panel :deep(.p-panel-content-wrapper) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .results-panel :deep(.p-panel-content) {

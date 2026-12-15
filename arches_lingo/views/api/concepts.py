@@ -2,6 +2,7 @@ import uuid
 from http import HTTPStatus
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.utils.translation import get_language, gettext as _
@@ -234,7 +235,14 @@ class ConceptRelationshipView(ConceptTreeView):
     def get(self, request):
         concept_id = request.GET.get("concept")
         Concept = ResourceTileTree.get_tiles("concept", as_representation=True)
-        concept = Concept.get(pk=concept_id)
+        try:
+            concept = Concept.get(pk=concept_id)
+        except (ResourceInstance.DoesNotExist, ValidationError):
+            return JSONErrorResponse(
+                title=_("Not found"),
+                message=_("Concept not found."),
+                status=HTTPStatus.NOT_FOUND,
+            )
         relationships = concept.aliased_data.relation_status
 
         return_data = {

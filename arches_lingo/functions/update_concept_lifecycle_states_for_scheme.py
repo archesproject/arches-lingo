@@ -5,8 +5,6 @@ from django.db import transaction
 
 from arches.app.functions.base import BaseFunction
 from arches.app.models.models import (
-    CardModel,
-    CardXNodeXWidget,
     GraphModel,
     Node,
     ResourceIdentifier,
@@ -32,12 +30,12 @@ from arches_lingo.utils.concept_identifier_allocator import (
     allocate_concept_identifier_number,
 )
 from arches_lingo.tasks import reindex_scheme_after_lifecycle_change_task
+from arches_lingo.utils.identifier_resolution import validated_scheme_identifier
 from arches_lingo.utils.resource_edit_log import record_lifecycle_state_changes
 from arches_lingo.utils.scheme_lifecycle_cascade import (
     is_too_large_for_a_request,
     reindex_scheme_after_lifecycle_change,
 )
-
 
 IDENTIFIER_TYPE_LIST_ITEM_ID = uuid.UUID("d8ba08f9-b265-4288-9412-857c77fe2581")
 
@@ -234,6 +232,9 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     SCHEME_IDENTIFIER_CONTENT_NODE
                 )
             if scheme_identifier_value:
+                scheme_identifier_value = validated_scheme_identifier(
+                    scheme_identifier_value, scheme_resource_instance_id
+                )
                 ResourceIdentifier.objects.create(
                     resourceid_id=scheme_resource_instance_id,
                     identifier=scheme_identifier_value,
@@ -271,7 +272,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     resourceid=scheme_resource_instance_id,
                     parenttile=None,
                 )
-                tile.data = self._get_nodegroup_data_with_widget_defaults(
+                tile.data = self._get_nodegroup_data_with_defaults(
                     nodegroup_id=uri_nodegroup_id,
                     resourceinstance_id=scheme_resource_instance_id,
                 )
@@ -320,7 +321,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
             count=len(draft_concept_resource_instance_ids),
         )
 
-        default_identifier_tile_data = self._get_nodegroup_data_with_widget_defaults(
+        default_identifier_tile_data = self._get_nodegroup_data_with_defaults(
             nodegroup_id=identifier_nodegroup_id,
             resourceinstance_id=draft_concept_resource_instance_ids[0],
         )
@@ -409,7 +410,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
             for existing_uri_tile in existing_uri_tiles
         }
 
-        default_uri_tile_data = self._get_nodegroup_data_with_widget_defaults(
+        default_uri_tile_data = self._get_nodegroup_data_with_defaults(
             nodegroup_id=uri_nodegroup_id,
             resourceinstance_id=concept_resource_instance_ids[0],
         )
@@ -461,7 +462,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
         if uri_tiles_to_update:
             TileModel.objects.bulk_update(uri_tiles_to_update, ["data"])
 
-    def _get_nodegroup_data_with_widget_defaults(
+    def _get_nodegroup_data_with_defaults(
         self,
         nodegroup_id,
         resourceinstance_id,
@@ -472,22 +473,14 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
             parenttile=None,
         )
 
-        card_model = (
-            CardModel.objects.filter(nodegroup_id=nodegroup_id).only("cardid").first()
-        )
-        if not card_model:
-            return blank_tile.data
-
-        for card_node_widget in CardXNodeXWidget.objects.filter(
-            card_id=card_model.cardid
-        ).only("node_id", "config"):
-            widget_configuration = card_node_widget.config
-            default_value = widget_configuration.get("defaultValue")
-
+        for node in Node.objects.filter(nodegroup_id=nodegroup_id).only(
+            "nodeid", "config"
+        ):
+            default_value = (node.config or {}).get("defaultValue")
             if default_value is None:
                 continue
 
-            node_id = str(card_node_widget.node_id)
+            node_id = str(node.nodeid)
             if node_id in blank_tile.data and blank_tile.data[node_id] is None:
                 blank_tile.data[node_id] = default_value
 

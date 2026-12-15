@@ -15,13 +15,12 @@ import { useRouter } from "vue-router";
 import Button from "openvue/button";
 import InputText from "openvue/inputtext";
 import ProgressBar from "openvue/progressbar";
-import { useToast } from "openvue/usetoast";
 
 import SortAndFilterControls from "@/arches_lingo/components/basic-search/SortAndFilterControls.vue";
 import SearchResult from "@/arches_lingo/components/basic-search/SearchResult.vue";
+import FetchErrorMessage from "@/arches_lingo/components/generic/FetchErrorMessage.vue";
 
 import { fetchSearchResults } from "@/arches_lingo/api.ts";
-import { DEFAULT_ERROR_TOAST_LIFE, ERROR } from "@/arches_lingo/constants.ts";
 import { scaleWithRootFontSize } from "@/arches_lingo/utils.ts";
 import { useLocalAnnouncer } from "@/arches_lingo/composables/useAnnouncer.ts";
 import { useRovingListFocus } from "@/arches_lingo/composables/useRovingListFocus.ts";
@@ -48,7 +47,6 @@ const LOAD_MORE_SCROLL_THRESHOLD = scaleWithRootFontSize(64);
 const { $gettext, $ngettext } = useGettext();
 const { localMessage, announceLocally } = useLocalAnnouncer();
 const router = useRouter();
-const toast = useToast();
 
 const rootRef = useTemplateRef<HTMLElement>("root");
 const resultsList = useTemplateRef<HTMLUListElement>("resultsList");
@@ -64,6 +62,7 @@ const resultsMaxHeight = ref("60vh");
 const isLoading = ref(false);
 const isLoadingAdditionalResults = ref(false);
 let pendingAdditionalResultsFetch: Promise<void> | null = null;
+let latestSearchRequest = 0;
 const loadMoreButtonIcon = computed(() => {
     if (isLoadingAdditionalResults.value) {
         return "pi pi-spin pi-spinner";
@@ -71,6 +70,8 @@ const loadMoreButtonIcon = computed(() => {
     return undefined;
 });
 const hasSearchResponse = ref(false);
+const searchError = ref<unknown>();
+const failedPageNumber = ref<number | null>(null);
 const isResultsPanelOpen = ref(false);
 
 let searchDelayTimeoutId: number | undefined;
@@ -93,7 +94,7 @@ const isResultsPanelVisible = computed(
     () =>
         isResultsPanelOpen.value &&
         Boolean(query.value) &&
-        hasSearchResponse.value,
+        (hasSearchResponse.value || Boolean(searchError.value)),
 );
 
 const hasMoreResults = computed(
@@ -137,6 +138,12 @@ function resetSearchResults() {
     searchResultsTotalCount.value = 0;
     searchResultsTotalPages.value = 0;
     hasSearchResponse.value = false;
+    searchError.value = undefined;
+    failedPageNumber.value = null;
+}
+
+function retryFailedSearch() {
+    void fetchData(query.value, failedPageNumber.value ?? 1);
 }
 
 function clearInput() {
@@ -163,9 +170,15 @@ function updateResultsMaxHeight() {
 }
 
 async function fetchData(searchTerm: string, pageNumber: number) {
+    const searchRequest = ++latestSearchRequest;
     const searchOrderMode = orderMode.value;
+    if (pageNumber === 1) {
+        pendingAdditionalResultsFetch = null;
+    }
     isLoading.value = true;
     isLoadingAdditionalResults.value = pageNumber > 1;
+    searchError.value = undefined;
+    failedPageNumber.value = null;
 
     try {
         const parsedResponse = await fetchSearchResults(
@@ -175,7 +188,11 @@ async function fetchData(searchTerm: string, pageNumber: number) {
             searchOrderMode,
         );
 
-        if (searchTerm !== query.value || searchOrderMode !== orderMode.value) {
+        if (
+            searchRequest !== latestSearchRequest ||
+            searchTerm !== query.value ||
+            searchOrderMode !== orderMode.value
+        ) {
             return;
         }
 
@@ -194,17 +211,25 @@ async function fetchData(searchTerm: string, pageNumber: number) {
         hasSearchResponse.value = true;
         announceSearchResults(pageNumber);
     } catch (error) {
-        toast.add({
-            severity: ERROR,
-            life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Failed to fetch data."),
-            detail: error instanceof Error ? error.message : undefined,
-        });
-
-        resetSearchResults();
+        if (
+            searchRequest !== latestSearchRequest ||
+            searchTerm !== query.value ||
+            searchOrderMode !== orderMode.value
+        ) {
+            return;
+        }
+        // A failed "load more" keeps the results already shown.
+        if (pageNumber === 1) {
+            resetSearchResults();
+            openResultsPanel();
+        }
+        searchError.value = error;
+        failedPageNumber.value = pageNumber;
     } finally {
-        isLoading.value = false;
-        isLoadingAdditionalResults.value = false;
+        if (searchRequest === latestSearchRequest) {
+            isLoading.value = false;
+            isLoadingAdditionalResults.value = false;
+        }
     }
 }
 
@@ -246,13 +271,16 @@ function loadMoreResults() {
         return Promise.resolve();
     }
 
-    pendingAdditionalResultsFetch = fetchData(
+    const additionalResultsFetch = fetchData(
         query.value,
         searchResultsPage.value + 1,
     ).finally(() => {
-        pendingAdditionalResultsFetch = null;
+        if (pendingAdditionalResultsFetch === additionalResultsFetch) {
+            pendingAdditionalResultsFetch = null;
+        }
     });
-    return pendingAdditionalResultsFetch;
+    pendingAdditionalResultsFetch = additionalResultsFetch;
+    return additionalResultsFetch;
 }
 
 function loadMoreIfScrolledToEnd() {
@@ -424,8 +452,14 @@ watch(orderMode, (newOrderMode, previousOrderMode) => {
             v-if="isResultsPanelVisible"
             :class="resultsHostClass"
         >
+            <FetchErrorMessage
+                v-if="searchError && failedPageNumber === 1"
+                :subject="$gettext('search results')"
+                :error="searchError"
+                @retry="retryFailedSearch"
+            />
             <p
-                v-if="!searchResults.length"
+                v-else-if="!searchResults.length"
                 class="no-results"
             >
                 {{ $gettext("No search results found") }}
@@ -469,8 +503,14 @@ watch(orderMode, (newOrderMode, previousOrderMode) => {
                 :aria-label="$gettext('Loading more results')"
             />
 
+            <FetchErrorMessage
+                v-if="searchError && failedPageNumber !== 1"
+                :subject="$gettext('search results')"
+                :error="searchError"
+                @retry="retryFailedSearch"
+            />
             <Button
-                v-if="hasMoreResults"
+                v-else-if="hasMoreResults"
                 class="load-more-button"
                 :icon="loadMoreButtonIcon"
                 :aria-busy="isLoadingAdditionalResults"
