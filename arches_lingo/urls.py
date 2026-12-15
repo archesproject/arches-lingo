@@ -94,7 +94,7 @@ from arches_lingo.views.api.user_profile import (
 
 handler400 = "arches.app.views.main.custom_400"
 handler403 = "arches.app.views.main.custom_403"
-handler404 = "arches.app.views.main.custom_404"
+handler404 = "arches_lingo.views.root.lingo_not_found"
 handler500 = "arches.app.views.main.custom_500"
 
 urlpatterns = [

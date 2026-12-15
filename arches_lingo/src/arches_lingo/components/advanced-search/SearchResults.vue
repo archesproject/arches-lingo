@@ -24,7 +24,7 @@ import type {
     AdvancedSearchResponse,
 } from "@/arches_lingo/types.ts";
 
-const { $gettext, interpolate } = useGettext();
+const { $gettext } = useGettext();
 const router = useRouter();
 const { announce } = useAnnouncer();
 
@@ -299,9 +299,11 @@ function onPageChange(event: { page: number }) {
                         class="view-concept-button"
                         :tabindex="getResultTabIndex(resultIndex)"
                         :aria-label="
-                            interpolate('View concept %{label}', {
-                                label: getResultLabel(item),
-                            })
+                            $gettext(
+                                'View concept %{label}',
+                                { label: getResultLabel(item) },
+                                true,
+                            )
                         "
                         @click="navigateToConcept(item.id)"
                     />

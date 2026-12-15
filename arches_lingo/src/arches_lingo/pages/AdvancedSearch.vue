@@ -78,6 +78,7 @@ const {
     queryGroup,
     searchResults,
     executedQuery,
+    requestedQuery,
     searchError,
     isSearching,
     currentPage,
@@ -323,8 +324,8 @@ async function onConceptsRemoved() {
 onMounted(() => {
     loadSearchOptions();
     // Fetched again so the results follow a language change or edits made since.
-    if (searchResults.value && executedQuery.value) {
-        runSearch(executedQuery.value, currentPage.value);
+    if (searchResults.value && requestedQuery.value) {
+        runSearch(requestedQuery.value, currentPage.value);
     }
 });
 </script>
