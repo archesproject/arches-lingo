@@ -34,6 +34,7 @@ from arches_lingo.utils.identifier_resolution import validated_scheme_identifier
 from arches_lingo.utils.resource_edit_log import record_lifecycle_state_changes
 from arches_lingo.utils.scheme_lifecycle_cascade import (
     is_too_large_for_a_request,
+    refuse_lifecycle_change_without_celery,
     reindex_scheme_after_lifecycle_change,
 )
 
@@ -97,6 +98,9 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                 concept_graph_id=concept_graph_id,
                 scheme_resource_instance_id=scheme_resource_instance_id,
             )
+        )
+        refuse_lifecycle_change_without_celery(
+            related_non_retired_concepts_queryset.count()
         )
 
         is_scheme_promoting_to_active = (

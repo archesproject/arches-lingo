@@ -1,5 +1,6 @@
 from http import HTTPStatus
 
+from django.db import transaction
 from django.utils.translation import gettext as _
 from django.views.generic import View
 
@@ -74,11 +75,14 @@ def change_scheme_lifecycle_state(request, scheme, new_state_id, success_respons
         ResourceInstanceLifecycleState.objects.get(pk=new_state_id)
     )
     try:
-        scheme.save(
-            request=request,
-            should_update_resource_instance_lifecycle_state=True,
-            current_resource_instance_lifecycle_state=current_state,
-        )
+        # The lifecycle handler can refuse after the scheme's new state is
+        # saved; the transaction rolls that save back with it.
+        with transaction.atomic():
+            scheme.save(
+                request=request,
+                should_update_resource_instance_lifecycle_state=True,
+                current_resource_instance_lifecycle_state=current_state,
+            )
     except SchemeLifecycleChangeNeedsCeleryError as error:
         return JSONErrorResponse(
             title=_("Celery worker required"),
