@@ -539,20 +539,22 @@ class SKOSReader(SKOSReader):
 
             return self.schemes, self.concepts
 
-    @staticmethod
-    def resolve_match_comparate(graph, matched_resource):
+    def resolve_match_comparate(self, graph, matched_resource):
         """Return the URI a match predicate points to, or None to skip it.
 
         Arches RDM exports describe the matched concept and give its URI as a
-        dcterms:identifier, so that wins when it is a URI. Otherwise a plain
+        dcterms:identifier wrapped in a JSON value, so that wins when it is a
+        URI. Otherwise a plain
         reference such as <skos:closeMatch rdf:resource="..."/> is its own URI:
         Lingo's export gives a concept the number Publish assigned it as its
         dcterms:identifier, which must not replace the URI of a concept matched
         in the same file.
         """
         identifier = graph.value(matched_resource, DCTERMS.identifier)
-        if identifier is not None and is_absolute_uri(identifier):
-            return str(identifier)
+        if identifier is not None:
+            identifier = self.unwrapJsonLiteral(identifier)["value"]
+            if is_absolute_uri(identifier):
+                return str(identifier)
         if isinstance(matched_resource, URIRef):
             return str(matched_resource)
         logger.warning("Skipping match whose target is not a URI: %s", matched_resource)

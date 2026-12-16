@@ -237,16 +237,18 @@ def prepare_resources_for_reimport(resources, overwrite_option):
     (`has_stated_type`) replaces the existing one.
     """
     replacement_plan = TileReplacementPlan()
-    existing_resource_ids = set(
+    graph_id_by_existing_resource_id = dict(
         ResourceInstance.objects.filter(
             graph_id__in=LINGO_GRAPH_IDS,
             resourceinstanceid__in=[
                 resource["resourceinstanceid"] for resource in resources
             ],
-        ).values_list("resourceinstanceid", flat=True)
+        ).values_list("resourceinstanceid", "graph_id")
     )
-    if not existing_resource_ids:
+    if not graph_id_by_existing_resource_id:
         return resources, replacement_plan
+    raise_if_any_resource_is_the_other_kind(resources, graph_id_by_existing_resource_id)
+    existing_resource_ids = set(graph_id_by_existing_resource_id)
 
     if normalize_overwrite_option(overwrite_option) == IGNORE:
         resources_to_load = [
@@ -323,6 +325,44 @@ def fail_load_reusing_another_resources_legacy_ids(loadid):
                 loadid,
             ),
         )
+
+
+def raise_if_any_resource_is_the_other_kind(
+    resources, graph_id_by_existing_resource_id
+):
+    """Refuse a file that describes an existing concept as a scheme, or the
+    reverse, as a concept's own export does with the concept at its root."""
+    expected_graph_id_by_type = {
+        "Scheme": str(SCHEMES_GRAPH_ID),
+        "Concept": str(CONCEPTS_GRAPH_ID),
+    }
+    existing_graph_id_by_resource_id = {
+        str(resource_id): str(graph_id)
+        for resource_id, graph_id in graph_id_by_existing_resource_id.items()
+    }
+    mismatched_resources = [
+        resource
+        for resource in resources
+        if existing_graph_id_by_resource_id.get(
+            str(resource["resourceinstanceid"]),
+            expected_graph_id_by_type[resource["type"]],
+        )
+        != expected_graph_id_by_type[resource["type"]]
+    ]
+    if not mismatched_resources:
+        return
+    shown_resources = ", ".join(
+        str(resource.get("legacyid") or resource["resourceinstanceid"])
+        for resource in mismatched_resources[:UNEDITABLE_RESOURCES_SHOWN_IN_ERROR]
+    )
+    raise ReimportBlockedError(
+        _(
+            "{count} subjects in the file are already in Lingo as the other kind "
+            "of resource, such as a concept the file describes as a scheme, as a "
+            "concept's own export does. Import the export of its scheme instead: "
+            "{resources}"
+        ).format(count=len(mismatched_resources), resources=shown_resources)
+    )
 
 
 def raise_if_any_resource_is_uneditable(resource_ids):

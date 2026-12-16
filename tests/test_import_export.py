@@ -91,7 +91,9 @@ from arches_lingo.utils.skos_serializer import (
 )
 from arches_lingo.utils.skos_import_report import SkosImportReport
 from arches_lingo.utils.skos_reimport import (
+    ReimportBlockedError,
     find_resource_ids_by_subject_uri,
+    prepare_resources_for_reimport,
     tiles_hold_same_imported_values,
 )
 from tests.tests import ViewTests
@@ -747,6 +749,26 @@ class SubjectResolutionTests(TestCase):
             },
         )
 
+    def test_a_subject_that_is_the_other_kind_of_resource_is_refused(self):
+        # A concept's own export describes that concept as a scheme.
+        concept = ResourceInstance.objects.filter(graph_id=CONCEPTS_GRAPH_ID).first()
+        resources = [
+            {
+                "resourceinstanceid": concept.pk,
+                "type": "Scheme",
+                "legacyid": "https://example.org/branch",
+            }
+        ]
+
+        for overwrite_option in ("overwrite", "ignore"):
+            with (
+                self.subTest(overwrite_option),
+                self.assertRaisesMessage(
+                    ReimportBlockedError, "https://example.org/branch"
+                ),
+            ):
+                prepare_resources_for_reimport(resources, overwrite_option)
+
 
 class ReimportMatchingTests(SimpleTestCase):
     def test_same_as_names_resources_only_through_arches_uuid_uris(self):
@@ -861,7 +883,10 @@ class SKOSMatchImportTests(TestCase):
                     dcterms:identifier "1", "https://example.org/rdm/first" ;
                     skos:closeMatch ex:second .
                 ex:second skos:inScheme ex:scheme ;
-                    dcterms:identifier "2" .
+                    dcterms:identifier "2" ;
+                    skos:relatedMatch ex:rdm-concept .
+                ex:rdm-concept dcterms:identifier
+                    '{"id": "6a1d0b4c-5e2f-4d3a-9b8c-7e6f5a4b3c2d", "value": "http://vocab.getty.edu/aat/300000003"}' .
             """,
         )
 
@@ -887,7 +912,10 @@ class SKOSMatchImportTests(TestCase):
                     ("exactMatch", "https://example.org/rdm/first"),
                     ("closeMatch", "https://example.org/thesaurus/second"),
                 },
-                "https://example.org/thesaurus/second": set(),
+                # RDM exports wrap the matched concept's URI in JSON.
+                "https://example.org/thesaurus/second": {
+                    ("relatedMatch", "http://vocab.getty.edu/aat/300000003"),
+                },
             },
         )
 
