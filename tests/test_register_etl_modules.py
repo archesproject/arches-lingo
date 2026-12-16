@@ -32,6 +32,9 @@ class RegisterEtlModulesTests(TestCase):
         )
 
     def test_modules_are_registered_and_visible_to_lingo_editors_once(self):
+        # The test database got these by running the migration.
+        self.assertEqual(self.lingo_editor_view_permissions().count(), 2)
+
         # A host project's database: the modules were never registered.
         GroupObjectPermission.objects.filter(
             object_pk__in=[
@@ -53,4 +56,3 @@ class RegisterEtlModulesTests(TestCase):
             ["LingoResourceImporter", "LingoResourceExporter"],
         )
         self.assertEqual(self.lingo_editor_view_permissions().count(), 2)
-        self.assertIsNotNone(apps.get_app_config("models").models_module)

@@ -1,4 +1,3 @@
-from django.contrib.auth.management import create_permissions
 from django.db import migrations
 
 # Copies of the `details` in etl_modules/migrate_to_lingo.py and
@@ -75,20 +74,7 @@ def register_lingo_etl_modules(apps, schema_editor):
 
 
 def grant_lingo_editor_view_permission(apps, schema_editor):
-    """Grant what migration 0007 meant to: it ran before the modules existed.
-
-    Django creates model permissions in post_migrate, after every migration,
-    so on a new database view_etlmodule has to be created here first.
-    """
-    models_app_config = apps.get_app_config("models")
-    original_models_module = getattr(models_app_config, "models_module", None)
-    # create_permissions skips an app config without a models module, which
-    # every app config of the historical app registry lacks.
-    models_app_config.models_module = original_models_module or True
-    try:
-        create_permissions(models_app_config, apps=apps, verbosity=0)
-    finally:
-        models_app_config.models_module = original_models_module
+    """Grant what migration 0007 meant to: it ran before the modules existed."""
     schema_editor.execute(GRANT_LINGO_EDITOR_VIEW_PERMISSION)
 
 
