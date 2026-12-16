@@ -58,6 +58,7 @@ from arches_lingo.utils.skos_reimport import (
     prepare_resources_for_reimport,
     save_to_tiles_replacing_skos_sourced_tiles,
 )
+from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 logger = logging.getLogger(__name__)
 
@@ -667,29 +668,20 @@ class LingoResourceImporter(BaseImportModule):
     def get_blank_tile_lookup(self, nodegroupid):
         if nodegroupid not in self.blank_tile_lookup.keys():
             blank_tile = {}
-            nodes = (
-                models.Node.objects.filter(nodegroup_id=nodegroupid)
-                .exclude(datatype="semantic")
-                .prefetch_related("cardxnodexwidget_set")
+            nodes = models.Node.objects.filter(nodegroup_id=nodegroupid).exclude(
+                datatype="semantic"
             )
             for node in nodes:
-                # TODO: get default value from cardxnodexwidget if exists
+                default_value = (node.config or {}).get("defaultValue")
                 blank_tile[str(node.nodeid)] = {
-                    "value": None,
+                    "value": None if default_value == "" else default_value,
                     "valid": True,
                     "source": "",
                     "notes": "",
                     "datatype": node.datatype,
                 }
-                for cross_record in node.cardxnodexwidget_set.all():
-                    default_value = cross_record.config.get("defaultValue", None)
-                    if default_value != "" and default_value is not None:
-                        blank_tile[str(node.nodeid)]["value"] = default_value
             self.blank_tile_lookup[nodegroupid] = blank_tile
-        return {
-            node_id: dict(node_template)
-            for node_id, node_template in self.blank_tile_lookup[nodegroupid].items()
-        }
+        return copy.deepcopy(self.blank_tile_lookup[nodegroupid])
 
     def build_concept_hierarchy(self, cursor, scheme_conceptid):
         cursor.execute(
@@ -1336,7 +1328,7 @@ class LingoResourceImporter(BaseImportModule):
                 # failure partway through the concepts does not leave a scheme
                 # behind with nothing in it.
                 with report_elapsed("write schemes + concepts", log=self.log):
-                    with transaction.atomic():
+                    with tile_triggers_disabled(self.loadid), transaction.atomic():
                         delete_skos_sourced_tiles(self.replaced_resource_ids)
                         self.load_directly(
                             cursor,

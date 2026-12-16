@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId, watch } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import SelectButton from "openvue/selectbutton";
@@ -27,7 +27,7 @@ watch(
     { immediate: true },
 );
 
-const options = ref([
+const options = computed(() => [
     {
         icon: "pi pi-sun",
         label: $gettext("Bright"),
@@ -47,7 +47,7 @@ const isHighContrastEnabled = ref(
 );
 watch(isHighContrastEnabled, setHighContrast);
 
-const contrastOptions = ref([
+const contrastOptions = computed(() => [
     { label: $gettext("Off"), value: false },
     { label: $gettext("On"), value: true },
 ]);

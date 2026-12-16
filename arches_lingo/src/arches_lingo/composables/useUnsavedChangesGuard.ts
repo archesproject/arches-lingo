@@ -5,7 +5,11 @@ import {
     useEditorDirtyState,
 } from "@/arches_lingo/composables/useEditorDirtyState.ts";
 
-import type { Router, RouteLocationNormalized } from "vue-router";
+import type {
+    Router,
+    RouteLocation,
+    RouteLocationNormalized,
+} from "vue-router";
 
 /**
  * Composable that installs:
@@ -23,6 +27,8 @@ export function useUnsavedChangesGuard(router: Router) {
     const { isEditorDirty } = useEditorDirtyState();
     const { confirmDiscard } = useConfirmDiscard();
 
+    let navigationApprovedToDiscard: RouteLocation | null = null;
+
     const removeGuard = router.beforeEach((to, from) => {
         if (!isEditorDirty.value) {
             return true;
@@ -32,11 +38,25 @@ export function useUnsavedChangesGuard(router: Router) {
             return true;
         }
 
+        // A later guard may redirect a navigation the user already approved,
+        // for example to carry the Explore panel's query along, and vue-router
+        // runs every guard again for the redirect. Every redirect in a chain
+        // has the chain's first location as `redirectedFrom`.
+        if (
+            navigationApprovedToDiscard &&
+            to.redirectedFrom === navigationApprovedToDiscard
+        ) {
+            return true;
+        }
+
         // Dismissing the confirm (Escape or its close button) cancels the
         // navigation, so the guard always settles.
         return new Promise<boolean>((resolve) => {
             confirmDiscard({
-                onDiscard: () => resolve(true),
+                onDiscard: () => {
+                    navigationApprovedToDiscard = to.redirectedFrom ?? to;
+                    resolve(true);
+                },
                 onKeepEditing: () => resolve(false),
             });
         });

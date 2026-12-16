@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watchEffect } from "vue";
+import { computed } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import { routeNames } from "@/arches_lingo/routes.ts";
@@ -16,9 +16,7 @@ const props = defineProps<{
 
 const userStore = useUserStore();
 
-const navSection = ref<SideNavMenuItem>(props.item);
-
-watchEffect(() => {
+const navSection = computed<SideNavMenuItem>(() => {
     const items = <SideNavMenuItem[]>[
         {
             key: "dashboard",
@@ -53,7 +51,7 @@ watchEffect(() => {
         });
     }
 
-    navSection.value.items = items;
+    return { ...props.item, items };
 });
 </script>
 

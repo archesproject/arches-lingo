@@ -1,5 +1,6 @@
 from http import HTTPStatus
 
+from django.db import transaction
 from django.utils.translation import gettext as _
 from django.views.generic import View
 
@@ -12,6 +13,9 @@ from arches_lingo.utils.concept_lifecycle import (
     EDITING_STATE_ID,
     LOCKED_STATE_ID,
     RETIRED_STATE_ID,
+)
+from arches_lingo.utils.scheme_lifecycle_cascade import (
+    SchemeLifecycleChangeNeedsCeleryError,
 )
 
 
@@ -35,16 +39,9 @@ class SchemeLockView(LingoAdminMixin, View):
                 status=HTTPStatus.BAD_REQUEST,
             )
 
-        current_state = scheme.resource_instance_lifecycle_state
-        scheme.resource_instance_lifecycle_state = (
-            ResourceInstanceLifecycleState.objects.get(pk=LOCKED_STATE_ID)
+        return change_scheme_lifecycle_state(
+            request, scheme, LOCKED_STATE_ID, JSONResponse({"locked": True})
         )
-        scheme.save(
-            request=request,
-            should_update_resource_instance_lifecycle_state=True,
-            current_resource_instance_lifecycle_state=current_state,
-        )
-        return JSONResponse({"locked": True})
 
 
 class SchemeUnlockView(LingoAdminMixin, View):
@@ -67,13 +64,29 @@ class SchemeUnlockView(LingoAdminMixin, View):
                 status=HTTPStatus.BAD_REQUEST,
             )
 
-        current_state = scheme.resource_instance_lifecycle_state
-        scheme.resource_instance_lifecycle_state = (
-            ResourceInstanceLifecycleState.objects.get(pk=EDITING_STATE_ID)
+        return change_scheme_lifecycle_state(
+            request, scheme, EDITING_STATE_ID, JSONResponse({"locked": False})
         )
-        scheme.save(
-            request=request,
-            should_update_resource_instance_lifecycle_state=True,
-            current_resource_instance_lifecycle_state=current_state,
+
+
+def change_scheme_lifecycle_state(request, scheme, new_state_id, success_response):
+    current_state = scheme.resource_instance_lifecycle_state
+    scheme.resource_instance_lifecycle_state = (
+        ResourceInstanceLifecycleState.objects.get(pk=new_state_id)
+    )
+    try:
+        # The lifecycle handler can refuse after the scheme's new state is
+        # saved; the transaction rolls that save back with it.
+        with transaction.atomic():
+            scheme.save(
+                request=request,
+                should_update_resource_instance_lifecycle_state=True,
+                current_resource_instance_lifecycle_state=current_state,
+            )
+    except SchemeLifecycleChangeNeedsCeleryError as error:
+        return JSONErrorResponse(
+            title=_("Celery worker required"),
+            message=str(error),
+            status=HTTPStatus.SERVICE_UNAVAILABLE,
         )
-        return JSONResponse({"locked": False})
+    return success_response
