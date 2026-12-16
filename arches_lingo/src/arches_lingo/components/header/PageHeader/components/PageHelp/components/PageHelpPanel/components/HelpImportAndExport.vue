@@ -48,7 +48,7 @@ const SKOS_TERM_CODE_VALUES = {
             >
                 {{
                     $gettext(
-                        "Overwrite refuses the whole file if any scheme or concept it matches is Published, Retired or Locked, so move the scheme back to Editing first. To update content imported before Lingo 1.2, export it from Lingo, edit the export and import that.",
+                        "Overwrite refuses the whole file if any scheme or concept it matches is Published or Locked, so move the scheme back to Editing first. Retired concepts are left as they are. To update content imported before Lingo 1.2, export it from Lingo, edit the export and import that.",
                     )
                 }}
             </HelpListItem>
