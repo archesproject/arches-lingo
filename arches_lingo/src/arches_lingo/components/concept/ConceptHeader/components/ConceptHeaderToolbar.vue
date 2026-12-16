@@ -456,8 +456,7 @@ function onMergeCancelled() {
     <ExportThesauri
         v-if="concept && showExportDialog"
         :key="exportDialogKey"
-        :resource-id="concept.resourceinstanceid"
-        :resource-name="label?.value"
+        :scope="{ concept_id: concept.resourceinstanceid }"
     />
     <div class="concept-header-toolbar">
         <div class="concept-details">

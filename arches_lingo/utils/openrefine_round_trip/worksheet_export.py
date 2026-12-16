@@ -35,15 +35,18 @@ from arches_lingo.const import (
     PREF_LABEL_URI,
     RELATED_MATCH_LIST_ITEM_ID,
 )
-from arches_lingo.models import ConceptSet
 from arches_lingo.permissions import is_lingo_admin
-from arches_lingo.utils.advanced_search import AdvancedSearchEvaluator
 from arches_lingo.utils.concept_lifecycle import (
     RETIRED_STATE_ID,
     reasons_concepts_cannot_receive_data,
 )
 from arches_lingo.utils.concept_matching import get_scheme_ids_for_concepts
 from arches_lingo.utils.concept_merge.tiles import get_list_item_tile_value
+from arches_lingo.utils.concept_scope import (
+    ConceptScopeError,
+    get_search_query_concept_ids,
+    get_user_concept_set,
+)
 from arches_lingo.utils.openrefine_round_trip.exceptions import (
     RoundTripRequestError,
 )
@@ -121,10 +124,6 @@ def parse_worksheet_scope(request_body):
     return given_scopes[0]
 
 
-def is_empty_search_query(query):
-    return "facet" not in query and not query.get("conditions")
-
-
 def resolve_worksheet_concept_ids(scope_key, scope_value, user):
     """Return the ids of the non-retired concepts in scope, in a stable order."""
     if scope_key == "scheme_id":
@@ -140,18 +139,15 @@ def resolve_worksheet_concept_ids(scope_key, scope_value, user):
                 ]
             },
         ).values("resourceinstance_id")
-    elif scope_key == "concept_set_id":
-        try:
-            concept_set = ConceptSet.objects.get(pk=scope_value, user=user)
-        except (ConceptSet.DoesNotExist, TypeError, ValueError):
-            raise RoundTripRequestError(_("That concept set was not found."))
-        candidate_ids = concept_set.members.values("concept_id")
     else:
-        if not isinstance(scope_value, dict):
-            raise RoundTripRequestError(_("The search query must be an object."))
-        if is_empty_search_query(scope_value):
-            raise RoundTripRequestError(_("Add at least one search condition."))
-        candidate_ids = AdvancedSearchEvaluator(user=user).evaluate(scope_value)
+        try:
+            if scope_key == "concept_set_id":
+                concept_set = get_user_concept_set(scope_value, user)
+                candidate_ids = concept_set.members.values("concept_id")
+            else:
+                candidate_ids = get_search_query_concept_ids(scope_value, user)
+        except ConceptScopeError as scope_error:
+            raise RoundTripRequestError(str(scope_error))
 
     concept_ids = [
         str(concept_id)

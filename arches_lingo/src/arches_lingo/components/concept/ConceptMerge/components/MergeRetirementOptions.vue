@@ -95,7 +95,9 @@ const removeChildrenDescription = computed(function () {
             "This concept and all its descendants will be deleted. Only possible while every descendant is still a draft.",
         );
     }
-    return $gettext("This concept and all its descendants will be retired.");
+    return $gettext(
+        "This concept and its descendants will be retired. Descendants that also have another parent that isn't retired keep their current state.",
+    );
 });
 
 const reparentToParentsDescription = computed(function () {

@@ -2,28 +2,29 @@ import uuid
 from http import HTTPStatus
 
 from django.db import transaction
-from django.db.models import Q
 from django.utils.translation import gettext as _
 from django.views.generic import View
 
-from arches.app.models.models import ResourceInstance, TileModel
+from arches.app.models.models import ResourceInstance
+from arches.app.utils import task_management
 from arches.app.utils.response import JSONErrorResponse, JSONResponse
 
-from arches_lingo.const import (
-    CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
-    TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
-)
 from arches_lingo.mixins.permissions import LingoEditorMixin
 from arches_lingo.permissions import is_lingo_admin
+from arches_lingo.utils.celery_thresholds import (
+    CONCEPT_COUNT_THRESHOLD_SETTING,
+    celery_unavailable_message,
+)
 from arches_lingo.utils.concept_lifecycle import (
-    EDITING_STATE_ID,
-    RETIRED_STATE_ID,
     VALID_STRATEGIES,
     get_narrower_ids,
+    get_retired_concepts_in_scheme,
     index_concepts_in_transaction,
     retire_concept,
     unretire_concept,
+    unretire_concepts_in_scheme,
 )
+from arches_lingo.utils.scheme_lifecycle_cascade import is_too_large_for_a_request
 from arches_lingo.utils.scheme_lock import is_concept_in_locked_scheme, is_scheme_locked
 
 
@@ -59,11 +60,14 @@ class ConceptRetireView(LingoEditorMixin, View):
 
         edit_transaction_id = uuid.uuid4()
         with transaction.atomic():
-            retire_concept(concept, strategy, edit_transaction_id=edit_transaction_id)
+            retire_concept(
+                concept,
+                strategy,
+                edit_transaction_id=edit_transaction_id,
+                user=request.user,
+            )
 
-        index_concepts_in_transaction(
-            edit_transaction_id, additional_concept_ids=(concept.pk,)
-        )
+        index_concepts_in_transaction(edit_transaction_id)
         return JSONResponse({"retired": True})
 
 
@@ -87,9 +91,16 @@ class ConceptUnretireView(LingoEditorMixin, View):
 
         cascade = request.GET.get("cascade", "").lower() == "true"
 
+        edit_transaction_id = uuid.uuid4()
         with transaction.atomic():
-            unretire_concept(concept, cascade)
+            unretire_concept(
+                concept,
+                cascade,
+                user=request.user,
+                edit_transaction_id=edit_transaction_id,
+            )
 
+        index_concepts_in_transaction(edit_transaction_id)
         return JSONResponse({"unretired": True})
 
 
@@ -111,35 +122,19 @@ class SchemeUnretireConceptsView(LingoEditorMixin, View):
                 status=HTTPStatus.LOCKED,
             )
 
-        scheme_id = str(pk)
-
-        concept_ids = set(
-            TileModel.objects.filter(
-                Q(
-                    nodegroup_id=CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
-                    **{
-                        f"data__{CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID}__contains": [
-                            {"resourceId": scheme_id}
-                        ]
-                    },
-                )
-                | Q(
-                    nodegroup_id=TOP_CONCEPT_OF_NODE_AND_NODEGROUP,
-                    **{
-                        f"data__{TOP_CONCEPT_OF_NODE_AND_NODEGROUP}__contains": [
-                            {"resourceId": scheme_id}
-                        ]
-                    },
-                )
+        if (
+            is_too_large_for_a_request(get_retired_concepts_in_scheme(pk).count())
+            and not task_management.check_if_celery_available()
+        ):
+            return JSONErrorResponse(
+                title=_("Celery worker required"),
+                message=celery_unavailable_message(CONCEPT_COUNT_THRESHOLD_SETTING),
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
             )
-            .values_list("resourceinstance_id", flat=True)
-            .distinct()
-        )
 
+        edit_transaction_id = uuid.uuid4()
         with transaction.atomic():
-            ResourceInstance.objects.filter(
-                pk__in=concept_ids,
-                resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
-            ).update(resource_instance_lifecycle_state_id=EDITING_STATE_ID)
+            unretire_concepts_in_scheme(pk, request.user, edit_transaction_id)
 
+        index_concepts_in_transaction(edit_transaction_id)
         return JSONResponse({"unretired": True})

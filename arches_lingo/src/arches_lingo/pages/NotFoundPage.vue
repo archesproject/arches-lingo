@@ -21,7 +21,14 @@ const intendedRouteName = computed(() =>
     String(router.resolve(route.fullPath).name ?? ""),
 );
 
+const hasLookupFailed = computed(
+    () => route.name === routeNames.identifierLookupFailed,
+);
+
 const notFoundHeading = computed(() => {
+    if (hasLookupFailed.value) {
+        return $gettext("Unable to open this page");
+    }
     if (CONCEPT_ROUTE_NAMES.has(intendedRouteName.value)) {
         return $gettext("Concept not found");
     }
@@ -32,6 +39,13 @@ const notFoundHeading = computed(() => {
 });
 
 const notFoundDescription = computed(() => {
+    if (hasLookupFailed.value) {
+        return $gettext(
+            "Lingo could not look up %{path}. Check your connection and try again.",
+            { path: route.path },
+            true,
+        );
+    }
     if (CONCEPT_ROUTE_NAMES.has(intendedRouteName.value)) {
         return $gettext(
             "No concept matches %{path}. It may have been deleted, or the address may be mistyped.",
@@ -52,6 +66,15 @@ const notFoundDescription = computed(() => {
         true,
     );
 });
+
+function retryLookup() {
+    router.replace({
+        path: route.path,
+        query: route.query,
+        hash: route.hash,
+        force: true,
+    });
+}
 </script>
 
 <template>
@@ -59,6 +82,13 @@ const notFoundDescription = computed(() => {
         <h1 class="page-title">{{ notFoundHeading }}</h1>
         <p class="page-description">{{ notFoundDescription }}</p>
         <div class="not-found-actions">
+            <Button
+                v-if="hasLookupFailed"
+                :label="$gettext('Try again')"
+                icon="pi pi-refresh"
+                class="not-found-action"
+                @click="retryLookup"
+            />
             <Button
                 :as="RouterLink"
                 :to="{ name: routeNames.schemes }"

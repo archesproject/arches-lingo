@@ -24,6 +24,8 @@ from arches_lingo.const import (
     CONCEPT_NAME_TYPE_NODE,
     CONCEPTS_GRAPH_ID,
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
+    CONCEPT_TYPE_NODEGROUP,
+    CONCEPT_TYPE_NODEID,
     LABEL_LIST_ID,
     LINGO_EDITOR_GROUP_NAME,
     PREF_LABEL_URI,
@@ -79,6 +81,25 @@ class DashboardStatsViewTests(DashboardTestMixin, ViewTests):
 
         self.assertEqual(data["concept_count"], 5)
         self.assertEqual(data["scheme_count"], 1)
+
+    def test_concepts_with_an_empty_or_malformed_type_count_as_untyped(self):
+        empty_or_malformed_types = (None, [], "concept", {"uri": "concept"})
+        for concept, empty_type in zip(self.concepts, empty_or_malformed_types):
+            TileModel.objects.create(
+                resourceinstance=concept,
+                nodegroup_id=CONCEPT_TYPE_NODEGROUP,
+                data={CONCEPT_TYPE_NODEID: empty_type},
+            )
+
+        response = self.client.get(reverse("api-lingo-dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        untyped_entry = next(
+            entry
+            for entry in json.loads(response.content)["concepts_by_type"]
+            if entry["uri"] is None
+        )
+        self.assertEqual(untyped_entry["count"], 5)
 
     def test_concept_count_filtered_by_unknown_scheme(self):
         other_scheme_id = str(uuid.uuid4())
@@ -148,6 +169,29 @@ class DashboardStatsViewTests(DashboardTestMixin, ViewTests):
         ]
         # At most one entry per transaction
         self.assertLessEqual(len(txn_entries), 1)
+
+    def test_large_transaction_does_not_crowd_out_older_activity(self):
+        bulk_timestamp = datetime(2025, 6, 2, 12, 0, 0, tzinfo=timezone.utc)
+        bulk_transaction_id = uuid.uuid4()
+        for edit_number in range(150):
+            self._create_edit(
+                self.concepts[edit_number % 5],
+                "update_resource_instance_lifecycle_state",
+                bulk_timestamp,
+                transactionid=bulk_transaction_id,
+            )
+        older_timestamp = datetime(2025, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
+        older_edits = [
+            self._create_edit(self.concepts[index], "tile edit", older_timestamp)
+            for index in range(2)
+        ]
+
+        response = self.client.get(reverse("api-lingo-dashboard"))
+        data = json.loads(response.content)
+
+        activity_edit_ids = [item["editlogid"] for item in data["recent_activity"]]
+        for older_edit in older_edits:
+            self.assertIn(str(older_edit.editlogid), activity_edit_ids)
 
     def test_recent_activity_capped_at_20(self):
         base_timestamp = datetime(2025, 7, 1, 0, 0, 0, tzinfo=timezone.utc)

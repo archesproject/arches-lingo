@@ -378,4 +378,31 @@ describe("AdvancedSearch executed query and selection", () => {
         ).toBe(0);
         wrapper.unmount();
     });
+
+    it("clears the selection and the set's query when a saved search loads", async () => {
+        const wrapper = mountPage();
+        vi.mocked(executeAdvancedSearch).mockResolvedValueOnce(
+            searchResultsOf(["member-of-a"]),
+        );
+        await loadSetA(wrapper);
+        wrapper.findComponent(SearchResults).vm.$emit("select-all");
+        await flushPromises();
+
+        const conceptSets = wrapper.findComponent(ConceptSets);
+        expect(conceptSets.props("allResultsSelected")).toBe(true);
+
+        const savedQuery: AdvancedSearchQuery = {
+            operator: "or",
+            conditions: [labelCondition("amphora")],
+        };
+        wrapper
+            .findComponent(SavedSearches)
+            .vm.$emit("load-search", savedQuery);
+        await flushPromises();
+
+        expect(conceptSets.props("allResultsSelected")).toBe(false);
+        expect(conceptSets.props("currentQueryForSet")).toBeNull();
+        expect(conceptSets.props("selectedConceptIds").size).toBe(0);
+        wrapper.unmount();
+    });
 });
