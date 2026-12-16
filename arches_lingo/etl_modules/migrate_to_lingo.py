@@ -1034,18 +1034,21 @@ class LingoResourceImporter(BaseImportModule):
     def _post_import_identifier_setup(self):
         """Record each concept's identifier and place the scheme in its state.
 
-        Only resources that have never been published are touched: those this
-        load created, and those it replaced while they were still Draft. An
-        existing scheme or concept past Draft keeps the lifecycle state editors
-        gave it, and a scheme Ignore dropped from the load keeps its namespace.
+        Every loaded concept without a recorded identifier gets one, since a
+        scheme can leave Draft without being published (locked, then unlocked
+        into Editing) and so without being numbered. Only resources that have
+        never been published change lifecycle state: those this load created,
+        and those it replaced while they were still Draft. An existing scheme
+        or concept past Draft keeps the state editors gave it, and a scheme
+        Ignore dropped from the load keeps its namespace.
 
         Expressed as set-based SQL rather than a pass over resource trees: the
         only thing needed per concept is the content of its identifier tile,
         and materialising every concept with all of its tiles to read one value
         dominated the load.
         """
-        resource_ids_to_set_up = self._resource_ids_to_set_up()
-        if not resource_ids_to_set_up:
+        loaded_resource_ids = self._loaded_resource_ids()
+        if not loaded_resource_ids:
             return
         scheme_resourceid = str(
             self.imported_scheme_id or self.schemes[0]["resourceinstanceid"]
@@ -1075,7 +1078,8 @@ class LingoResourceImporter(BaseImportModule):
         """
         query_parameters = {
             "scheme_id": scheme_resourceid,
-            "resource_ids_to_set_up": resource_ids_to_set_up,
+            "loaded_resource_ids": list(loaded_resource_ids),
+            "resource_ids_to_set_up": self._resource_ids_to_set_up(),
         }
 
         with connection.cursor() as cursor:
@@ -1086,12 +1090,11 @@ class LingoResourceImporter(BaseImportModule):
                 SELECT concept_id, identifier, 'arches-lingo', 'identifier'
                   FROM ({concepts_with_one_identifier}) identified
                  WHERE identifier IS NOT NULL
-                   AND concept_id = ANY(%(resource_ids_to_set_up)s::uuid[])
+                   AND concept_id = ANY(%(loaded_resource_ids)s::uuid[])
                    AND NOT EXISTS (
                            SELECT 1
                              FROM resource_identifiers existing
                             WHERE existing.resourceid_id = identified.concept_id
-                              AND existing.identifier = identified.identifier
                               AND existing.source = 'arches-lingo'
                        )
                 """,
@@ -1137,10 +1140,16 @@ class LingoResourceImporter(BaseImportModule):
         )
         self.log(f"  recorded {identifier_count:,} concept identifiers")
 
+    def _loaded_resource_ids(self):
+        return {
+            str(resource["resourceinstanceid"])
+            for resource in self.schemes + self.concepts
+        }
+
     def _resource_ids_to_set_up(self):
         # Nothing moves a resource back to Draft, so one the load replaced
         # while still Draft has never been published: set it up like a new one.
-        published_before_resource_ids = {
+        past_draft_resource_ids = {
             str(resource_id)
             for resource_id in models.ResourceInstance.objects.filter(
                 pk__in=self.replaced_resource_ids
@@ -1148,11 +1157,7 @@ class LingoResourceImporter(BaseImportModule):
             .exclude(resource_instance_lifecycle_state_id=DRAFT_STATE_ID)
             .values_list("pk", flat=True)
         }
-        loaded_resource_ids = {
-            str(resource["resourceinstanceid"])
-            for resource in self.schemes + self.concepts
-        }
-        return list(loaded_resource_ids - published_before_resource_ids)
+        return list(self._loaded_resource_ids() - past_draft_resource_ids)
 
     def _create_namespace_tile(self, scheme_resource):
         SchemeURITemplate.objects.update_or_create(

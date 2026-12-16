@@ -864,7 +864,11 @@ class PostImportIdentifierSetupTests(DirectWriteTestCase):
             pk=resource_id
         ).resource_instance_lifecycle_state_id
 
-    def test_only_resources_the_load_created_are_published_and_identified(self):
+    def test_replaced_resources_past_draft_keep_their_state_and_get_identifiers(
+        self,
+    ):
+        # A Draft scheme locked and unlocked again is in Editing but was never
+        # published, so its concepts have no recorded identifiers yet.
         self.importer.replaced_resource_ids = {
             self.scheme_id,
             self.existing_concept_id,
@@ -880,13 +884,18 @@ class PostImportIdentifierSetupTests(DirectWriteTestCase):
         self.assertEqual(
             self.lifecycle_state_of(self.new_concept_id), PUBLISHED_STATE_ID
         )
+        self.assertCountEqual(
+            ResourceIdentifier.objects.filter(
+                resourceid__in=[self.existing_concept_id, self.new_concept_id]
+            ).values_list("resourceid", "identifier"),
+            [
+                (self.existing_concept_id, "300000001"),
+                (self.new_concept_id, "300000002"),
+            ],
+        )
         self.assertEqual(
-            list(
-                ResourceIdentifier.objects.filter(
-                    resourceid__in=[self.existing_concept_id, self.new_concept_id]
-                ).values_list("resourceid", "identifier")
-            ),
-            [(self.new_concept_id, "300000002")],
+            ConceptIdentifierCounter.objects.get(scheme_id=self.scheme_id).next_number,
+            300000003,
         )
         self.assertEqual(
             TileModel.objects.filter(
@@ -899,6 +908,12 @@ class PostImportIdentifierSetupTests(DirectWriteTestCase):
     def test_replaced_resources_still_draft_are_set_up_like_new_ones(self):
         ResourceInstance.objects.filter(pk=self.scheme_id).update(
             resource_instance_lifecycle_state_id=DRAFT_STATE_ID
+        )
+        ResourceIdentifier.objects.create(
+            resourceid_id=self.existing_concept_id,
+            identifier="41",
+            source="arches-lingo",
+            identifier_type="identifier",
         )
         self.importer.replaced_resource_ids = {
             self.scheme_id,
@@ -915,13 +930,11 @@ class PostImportIdentifierSetupTests(DirectWriteTestCase):
         self.assertEqual(
             self.lifecycle_state_of(self.new_concept_id), PUBLISHED_STATE_ID
         )
-        self.assertEqual(
-            list(
-                ResourceIdentifier.objects.filter(
-                    resourceid__in=[self.existing_concept_id, self.new_concept_id]
-                ).values_list("resourceid", "identifier")
-            ),
-            [(self.new_concept_id, "300000002")],
+        self.assertCountEqual(
+            ResourceIdentifier.objects.filter(
+                resourceid__in=[self.existing_concept_id, self.new_concept_id]
+            ).values_list("resourceid", "identifier"),
+            [(self.existing_concept_id, "41"), (self.new_concept_id, "300000002")],
         )
         self.assertEqual(
             ConceptIdentifierCounter.objects.get(scheme_id=self.scheme_id).next_number,
