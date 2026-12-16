@@ -52,7 +52,7 @@ import type {
 
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 const userStore = useUserStore();
-const { isAnonymous, isEditor } = storeToRefs(userStore);
+const { isAnonymous, canExport } = storeToRefs(userStore);
 
 const { $gettext } = useGettext();
 const isNarrowScreen = useMediaQuery(NARROW_SCREEN_MEDIA_QUERY);
@@ -88,9 +88,9 @@ const {
     showSidePanel,
 } = storeToRefs(advancedSearchStore);
 
-// A query with no conditions matches every concept, too broad for a worksheet.
-const worksheetQuery = computed(() =>
-    isEditor.value && executedQuery.value?.conditions.length
+// A query with no conditions matches every concept, too broad to export.
+const exportQuery = computed(() =>
+    canExport.value && executedQuery.value?.conditions.length
         ? executedQuery.value
         : null,
 );
@@ -396,7 +396,7 @@ onMounted(() => {
                             :loading="isSearching"
                             :selected-ids="selectedConceptIds"
                             :all-results-selected="allResultsSelected"
-                            :worksheet-query="worksheetQuery"
+                            :export-query="exportQuery"
                             @page-change="changePage($event)"
                             @toggle-select="toggleSelectConcept"
                             @select-page="selectPage"
