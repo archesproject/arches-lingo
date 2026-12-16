@@ -1270,6 +1270,11 @@ class ExportTests(TestCase):
                 "unsupported_format",
                 HTTPStatus.BAD_REQUEST,
             ),
+            "unsupported format for a scheme": (
+                {"resourceid": str(self.test_scheme.pk)},
+                "unsupported_format",
+                HTTPStatus.BAD_REQUEST,
+            ),
         }
         for description, (
             scope_parameters,

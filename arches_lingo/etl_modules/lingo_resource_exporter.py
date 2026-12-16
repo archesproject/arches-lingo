@@ -203,6 +203,11 @@ class LingoResourceExporter:
         ]
 
     def run_export_task(self, export_scope, filename=None, format="xml"):
+        if format not in SKOS_FORMATS and format not in CORE_ARCHES_FORMATS:
+            return self._handle_error(
+                _("The requested export format is not supported."),
+                http_status=HTTPStatus.BAD_REQUEST,
+            )
         if "resourceid" in export_scope:
             return self._run_resource_export(
                 export_scope["resourceid"], filename, format
@@ -221,19 +226,14 @@ class LingoResourceExporter:
         if format in SKOS_FORMATS:
             schemes, concepts = self.gather_concepts_for_export(concept_ids)
             output_files = self._serialize_as_skos(schemes, concepts, format)
-        elif format in CORE_ARCHES_FORMATS:
-            output_files = self._export_in_core_format([], concept_ids, format)
         else:
-            return self._handle_error(
-                _("The requested export format is not supported."),
-                http_status=HTTPStatus.BAD_REQUEST,
-            )
+            output_files = self._export_in_core_format([], concept_ids, format)
         return self._save_and_finalize(output_files, filename)
 
     def _run_resource_export(self, resourceid, filename, format):
         if format in SKOS_FORMATS:
             output_files = self._export_as_skos(resourceid, format)
-        elif format in CORE_ARCHES_FORMATS:
+        else:
             scheme_ids, concept_ids = self._get_resource_ids_for_export(resourceid)
             if not scheme_ids and not concept_ids:
                 return {
@@ -241,9 +241,6 @@ class LingoResourceExporter:
                     "data": {"message": self.load_event.error_message},
                 }
             output_files = self._export_in_core_format(scheme_ids, concept_ids, format)
-        else:
-            error = _("The requested export format is not supported.")
-            return self._handle_error(error)
 
         return self._save_and_finalize(output_files, filename)
 
