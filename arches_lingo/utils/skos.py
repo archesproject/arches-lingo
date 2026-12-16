@@ -48,10 +48,57 @@ def normalize_concept_type_uri(uri):
 
 # Statements the reader acts on without turning them into a tile of their own,
 # so they are not reported as skipped. owl:sameAs comes from Lingo's own export,
-# linking a public URI to the resource id the import already uses.
+# linking a public URI to the resource it was minted for.
 IMPLICITLY_IMPORTED_PREDICATES = frozenset(
     {RDF.type, SKOS.inScheme, SKOS.topConceptOf, OWL.sameAs}
 )
+
+# Objects that name another scheme or concept, which may be one that exists
+# already rather than one in the file.
+RESOURCE_REFERENCE_PREDICATES = (
+    SKOS.hasTopConcept,
+    SKOS.topConceptOf,
+    SKOS.broader,
+    SKOS.narrower,
+    SKOS.related,
+)
+
+
+def find_subject_uris_to_resolve(graph):
+    """Return every scheme and concept URI the file describes or refers to."""
+    subject_uris = {
+        str(subject)
+        for subject in (
+            *graph.subjects(RDF.type, SKOS.ConceptScheme),
+            *graph.subjects(SKOS.inScheme, None),
+        )
+    }
+    subject_uris.update(
+        str(referenced_resource)
+        for _subject, predicate, referenced_resource in graph
+        if isinstance(referenced_resource, URIRef)
+        and (
+            predicate in RESOURCE_REFERENCE_PREDICATES
+            or str(predicate).startswith(GVP_TYPED_RELATION_PREFIX)
+        )
+    )
+    return subject_uris
+
+
+def find_same_as_resource_ids(graph):
+    """Return {subject URI: resource id} for each `owl:sameAs <ARCHES/uuid>`."""
+    arches_namespace = str(ARCHES)
+    same_as_resource_ids = {}
+    for subject, same_as in graph.subject_objects(OWL.sameAs):
+        if not str(same_as).startswith(arches_namespace):
+            continue
+        try:
+            same_as_resource_ids[str(subject)] = uuid.UUID(
+                str(same_as).removeprefix(arches_namespace)
+            )
+        except ValueError:
+            continue
+    return same_as_resource_ids
 
 
 def subject_uri_for(resource_id, resource_uri_map=None):
@@ -65,6 +112,11 @@ def subject_uri_for(resource_id, resource_uri_map=None):
         if public_uri:
             return URIRef(public_uri)
     return ARCHES[str(resource_id)]
+
+
+def is_absolute_uri(value):
+    parsed = urlsplit(str(value).strip())
+    return bool(parsed.scheme and (parsed.netloc or parsed.path))
 
 
 def load_pinned_resource_ids(csv_path):
@@ -120,11 +172,12 @@ class SKOSReader(SKOSReader):
     def generate_uuidv5_from_subject(self, baseuuid, subject):
         """Reuse a previously assigned resource id when one is known.
 
-        A pinned id wins, then the id of a resource an earlier import loaded
-        from the same subject URI, so re-importing a file updates what it
-        loaded before rather than duplicating it. Otherwise falls back to the
-        inherited derivation, which extracts an embedded UUID if the subject
-        URI contains one, else derives a uuid5.
+        A pinned id wins, then the id of the existing resource the subject
+        describes (see find_resource_ids_by_subject_uri), so re-importing a
+        file, or Lingo's own export, updates those resources rather than
+        duplicating them. Otherwise falls back to the inherited derivation,
+        which extracts an embedded UUID if the subject URI contains one, else
+        derives a uuid5.
         """
         pinned_id = getattr(self, "pinned_resource_ids", {}).get(str(subject))
         if pinned_id is not None:
@@ -135,16 +188,6 @@ class SKOSReader(SKOSReader):
         if existing_id is not None:
             return existing_id
         return super().generate_uuidv5_from_subject(baseuuid, subject)
-
-    @staticmethod
-    def _find_related_concept_uris(graph):
-        """Return the concepts the file links to, which it may not describe."""
-        return {
-            related_concept
-            for _concept, predicate, related_concept in graph
-            if predicate in (SKOS.broader, SKOS.narrower, SKOS.related)
-            or str(predicate).startswith(GVP_TYPED_RELATION_PREFIX)
-        }
 
     def _get_gvp_relation_type_lookup(self):
         """Return a {gvp_predicate_uri: list_item_id_str} mapping built from
@@ -192,14 +235,8 @@ class SKOSReader(SKOSReader):
         self.pinned_resource_ids = pinned_resource_ids or {}
         self.existing_resource_ids_by_subject = (
             find_resource_ids_by_subject_uri(
-                {
-                    str(subject)
-                    for subject in (
-                        *graph.subjects(RDF.type, SKOS.ConceptScheme),
-                        *graph.subjects(SKOS.inScheme, None),
-                        *self._find_related_concept_uris(graph),
-                    )
-                }
+                find_subject_uris_to_resolve(graph),
+                same_as_resource_ids_by_subject_uri=find_same_as_resource_ids(graph),
             )
             if isinstance(graph, Graph)
             else {}
@@ -451,11 +488,16 @@ class SKOSReader(SKOSReader):
                         elif predicate == DCTERMS.type:
                             # The type node holds one term type, so the first
                             # one the term types list recognizes wins.
-                            concept_type = concept_type or (
+                            recognized_concept_type = (
                                 self._get_concept_type_lookup().get(
                                     normalize_concept_type_uri(object)
                                 )
                             )
+                            if recognized_concept_type is None:
+                                self.import_report.unrecognized_concept_type_counts[
+                                    str(object)
+                                ] += 1
+                            concept_type = concept_type or recognized_concept_type
                         else:
                             mock_tile = self.map_predicate_object_to_mock_tile(
                                 object, predicate_str, isScheme
@@ -474,6 +516,7 @@ class SKOSReader(SKOSReader):
                         }
                     }
                     new_concept["tile_data"].append(type_tile)
+                    new_concept["has_stated_type"] = concept_type is not None
 
                     self.concepts.append(new_concept)
 
@@ -496,17 +539,22 @@ class SKOSReader(SKOSReader):
 
             return self.schemes, self.concepts
 
-    @staticmethod
-    def resolve_match_comparate(graph, matched_resource):
+    def resolve_match_comparate(self, graph, matched_resource):
         """Return the URI a match predicate points to, or None to skip it.
 
         Arches RDM exports describe the matched concept and give its URI as a
-        dcterms:identifier, so that wins when present. Otherwise a plain
-        reference such as <skos:closeMatch rdf:resource="..."/> is its own URI.
+        dcterms:identifier wrapped in a JSON value, so that wins when it is a
+        URI. Otherwise a plain
+        reference such as <skos:closeMatch rdf:resource="..."/> is its own URI:
+        Lingo's export gives a concept the number Publish assigned it as its
+        dcterms:identifier, which must not replace the URI of a concept matched
+        in the same file.
         """
         identifier = graph.value(matched_resource, DCTERMS.identifier)
         if identifier is not None:
-            return identifier
+            identifier = self.unwrapJsonLiteral(identifier)["value"]
+            if is_absolute_uri(identifier):
+                return str(identifier)
         if isinstance(matched_resource, URIRef):
             return str(matched_resource)
         logger.warning("Skipping match whose target is not a URI: %s", matched_resource)
@@ -601,9 +649,19 @@ class SKOSReader(SKOSReader):
             )
 
         val = self.unwrapJsonLiteral(object)
+        # A concept identifier is read as an exact match only when it is a URI:
+        # Lingo's export writes the number Publish assigned each concept there.
+        if (
+            predicate == "identifier"
+            and not self.import_identifiers
+            and not is_absolute_uri(val["value"])
+        ):
+            return None
         mock_tile = {
             "id": val["value_id"],
-            "value": val["value"],
+            # An rdflib Literal never equals the str an existing tile holds, so
+            # an unchanged value would read as changed and lose its sources.
+            "value": str(val["value"]),
             "language_id": object_lang or self.default_lang,
             "valuetype_id": predicate,
         }
@@ -698,8 +756,7 @@ class SKOSWriter:
         if not object:
             return None
         object_string = str(object).strip()
-        parsed = urlsplit(object_string)
-        if not parsed.scheme or not (parsed.netloc or parsed.path):
+        if not is_absolute_uri(object_string):
             logger.warning("Skipping non-URI match comparate: %s", object_string)
             return None
         return URIRef(object_string)
