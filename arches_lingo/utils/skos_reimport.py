@@ -32,6 +32,7 @@ from arches_lingo.const import (
     URI_CONTENT_NODE,
     URI_NODEGROUP,
 )
+from arches_lingo.utils.concept_lifecycle import RETIRED_STATE_ID
 from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 logger = logging.getLogger(__name__)
@@ -118,10 +119,11 @@ class TileReplacementPlan:
 
     Every SKOS-sourced tile of `replaced_resource_ids` is replaced, and the
     type tile of `retyped_resource_ids`, except the `kept_tile_ids`: existing
-    tiles an incoming tile repeats.
+    tiles an incoming tile repeats. `retired_concept_ids` are left as they are.
     """
 
     replaced_resource_ids: set = field(default_factory=set)
+    retired_concept_ids: set = field(default_factory=set)
     retyped_resource_ids: set = field(default_factory=set)
     kept_tile_ids: set = field(default_factory=set)
 
@@ -228,7 +230,8 @@ def prepare_resources_for_reimport(resources, overwrite_option):
     """Return the resources to load and what Overwrite replaces on existing ones.
 
     Ignore drops every resource that already exists. Overwrite keeps them but
-    refuses resources whose lifecycle state does not allow editing, and drops
+    leaves retired concepts as they are, refuses other resources whose
+    lifecycle state does not allow editing, and drops
     incoming tiles outside the SKOS-sourced nodegroups wherever the resource
     already has a tile in that nodegroup. A concept type the file states
     (`has_stated_type`) replaces the existing one.
@@ -253,6 +256,21 @@ def prepare_resources_for_reimport(resources, overwrite_option):
         ]
         return resources_to_load, replacement_plan
 
+    # Lingo's export includes retired concepts, so one would otherwise block
+    # the re-import of any scheme that has one.
+    replacement_plan.retired_concept_ids = set(
+        ResourceInstance.objects.filter(
+            pk__in=existing_resource_ids,
+            graph_id=CONCEPTS_GRAPH_ID,
+            resource_instance_lifecycle_state_id=RETIRED_STATE_ID,
+        ).values_list("pk", flat=True)
+    )
+    existing_resource_ids -= replacement_plan.retired_concept_ids
+    resources = [
+        resource
+        for resource in resources
+        if resource["resourceinstanceid"] not in replacement_plan.retired_concept_ids
+    ]
     raise_if_any_resource_is_uneditable(existing_resource_ids)
 
     replacement_plan.replaced_resource_ids = existing_resource_ids
@@ -279,8 +297,8 @@ def prepare_resources_for_reimport(resources, overwrite_option):
 
 
 def fail_load_reusing_another_resources_legacy_ids(loadid):
-    """Arches' check that staged legacy ids are new, less the resources an
-    overwrite updates, which keep the legacy id they were loaded with."""
+    """Arches' check that staged legacy ids are new, made only for the
+    resources the load creates: one it updates keeps the legacy id it has."""
     with connection.cursor() as cursor:
         cursor.execute(
             """
@@ -292,7 +310,11 @@ def fail_load_reusing_another_resources_legacy_ids(loadid):
                      JOIN resource_instances existing
                        ON existing.legacyid = staged.legacyid
                     WHERE staged.loadid = %s::uuid
-                      AND existing.resourceinstanceid <> staged.resourceid
+                      AND NOT EXISTS (
+                          SELECT 1
+                            FROM resource_instances
+                           WHERE resourceinstanceid = staged.resourceid
+                      )
                )
             """,
             (

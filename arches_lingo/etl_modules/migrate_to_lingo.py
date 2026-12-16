@@ -1491,6 +1491,10 @@ class LingoResourceImporter(BaseImportModule):
         resources_to_load, self.tile_replacement_plan = prepare_resources_for_reimport(
             self.schemes + self.concepts, self.overwrite_option
         )
+        if self.import_report is not None:
+            self.import_report.retired_concept_count = len(
+                self.tile_replacement_plan.retired_concept_ids
+            )
         self.schemes = [
             resource for resource in resources_to_load if resource["type"] == "Scheme"
         ]

@@ -15,6 +15,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
+from rdflib import Graph
 
 from arches.app.models.models import (
     ETLModule,
@@ -34,6 +35,7 @@ from arches_lingo.utils.aat.direct_tile_load import (
     tiledata_for_copy,
 )
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, LOCKED_STATE_ID
+from arches_lingo.utils.skos import SKOSReader
 from arches_lingo.utils.skos_reimport import TileReplacementPlan
 from arches_lingo.utils.tile_triggers import (
     TILE_TRIGGER_LOCK_KEY,
@@ -721,12 +723,39 @@ class LoadDirectlyTests(DirectWriteTestCase):
             ).exists()
         )
 
+    def read_concept_labels_from_skos(self, resource_id, *label_values):
+        """Read the labels from a parsed file, as `load_aat` does, rather than
+        building them from plain strings: rdflib gives a label as a Literal."""
+        concept_uri = "https://example.org/thesaurus/trumpets"
+        graph = Graph().parse(
+            format="turtle",
+            data=f"""
+                @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+                <https://example.org/thesaurus> a skos:ConceptScheme .
+                <{concept_uri}> skos:inScheme <https://example.org/thesaurus> ;
+                    skos:prefLabel {", ".join(f'"{label}"@en' for label in label_values)} .
+            """,
+        )
+        _, (concept,) = SKOSReader().extract_concepts_from_skos_for_lingo_import(
+            graph, pinned_resource_ids={concept_uri: resource_id}
+        )
+        concept["tile_data"] = [
+            mock_tile
+            for mock_tile in concept["tile_data"]
+            if "appellative_status" in mock_tile
+        ]
+        return concept
+
     def test_overwrite_keeps_unchanged_tiles_with_their_provenance(self):
         resource_id = uuid.uuid4()
         with connection.cursor() as cursor:
             self.importer.load_directly(
                 cursor,
-                [self.make_concept(resource_id, "trumpets", "clarions")],
+                [
+                    self.read_concept_labels_from_skos(
+                        resource_id, "trumpets", "clarions"
+                    )
+                ],
                 self.nodegroup_lookup,
                 self.node_lookup,
             )
@@ -746,7 +775,7 @@ class LoadDirectlyTests(DirectWriteTestCase):
         with connection.cursor() as cursor:
             self.importer.load_directly(
                 cursor,
-                [self.make_concept(resource_id, "trumpets", "horns")],
+                [self.read_concept_labels_from_skos(resource_id, "trumpets", "horns")],
                 self.nodegroup_lookup,
                 self.node_lookup,
             )

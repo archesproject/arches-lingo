@@ -73,12 +73,15 @@ def find_subject_uris_to_resolve(graph):
             *graph.subjects(SKOS.inScheme, None),
         )
     }
-    for predicate in RESOURCE_REFERENCE_PREDICATES:
-        subject_uris.update(
-            str(referenced_resource)
-            for referenced_resource in graph.objects(None, predicate)
-            if isinstance(referenced_resource, URIRef)
+    subject_uris.update(
+        str(referenced_resource)
+        for _subject, predicate, referenced_resource in graph
+        if isinstance(referenced_resource, URIRef)
+        and (
+            predicate in RESOURCE_REFERENCE_PREDICATES
+            or str(predicate).startswith(GVP_TYPED_RELATION_PREFIX)
         )
+    )
     return subject_uris
 
 
@@ -109,6 +112,11 @@ def subject_uri_for(resource_id, resource_uri_map=None):
         if public_uri:
             return URIRef(public_uri)
     return ARCHES[str(resource_id)]
+
+
+def is_absolute_uri(value):
+    parsed = urlsplit(str(value).strip())
+    return bool(parsed.scheme and (parsed.netloc or parsed.path))
 
 
 def load_pinned_resource_ids(csv_path):
@@ -534,12 +542,15 @@ class SKOSReader(SKOSReader):
         """Return the URI a match predicate points to, or None to skip it.
 
         Arches RDM exports describe the matched concept and give its URI as a
-        dcterms:identifier, so that wins when present. Otherwise a plain
-        reference such as <skos:closeMatch rdf:resource="..."/> is its own URI.
+        dcterms:identifier, so that wins when it is a URI. Otherwise a plain
+        reference such as <skos:closeMatch rdf:resource="..."/> is its own URI:
+        Lingo's export gives a concept the number Publish assigned it as its
+        dcterms:identifier, which must not replace the URI of a concept matched
+        in the same file.
         """
         identifier = graph.value(matched_resource, DCTERMS.identifier)
-        if identifier is not None:
-            return identifier
+        if identifier is not None and is_absolute_uri(identifier):
+            return str(identifier)
         if isinstance(matched_resource, URIRef):
             return str(matched_resource)
         logger.warning("Skipping match whose target is not a URI: %s", matched_resource)
@@ -634,9 +645,19 @@ class SKOSReader(SKOSReader):
             )
 
         val = self.unwrapJsonLiteral(object)
+        # A concept identifier is read as an exact match only when it is a URI:
+        # Lingo's export writes the number Publish assigned each concept there.
+        if (
+            predicate == "identifier"
+            and not self.import_identifiers
+            and not is_absolute_uri(val["value"])
+        ):
+            return None
         mock_tile = {
             "id": val["value_id"],
-            "value": val["value"],
+            # An rdflib Literal never equals the str an existing tile holds, so
+            # an unchanged value would read as changed and lose its sources.
+            "value": str(val["value"]),
             "language_id": object_lang or self.default_lang,
             "valuetype_id": predicate,
         }
@@ -731,8 +752,7 @@ class SKOSWriter:
         if not object:
             return None
         object_string = str(object).strip()
-        parsed = urlsplit(object_string)
-        if not parsed.scheme or not (parsed.netloc or parsed.path):
+        if not is_absolute_uri(object_string):
             logger.warning("Skipping non-URI match comparate: %s", object_string)
             return None
         return URIRef(object_string)

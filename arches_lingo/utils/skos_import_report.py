@@ -18,6 +18,7 @@ class SkosImportReport:
     collection_member_count: int = 0
     concepts_outside_schemes_count: int = 0
     unresolved_match_count: int = 0
+    retired_concept_count: int = 0
     skipped_predicate_counts: Counter = field(default_factory=Counter)
     unrecognized_concept_type_counts: Counter = field(default_factory=Counter)
 
@@ -28,6 +29,7 @@ class SkosImportReport:
                 self.collection_member_count,
                 self.concepts_outside_schemes_count,
                 self.unresolved_match_count,
+                self.retired_concept_count,
                 self.skipped_predicate_counts,
                 self.unrecognized_concept_type_counts,
             )
@@ -82,6 +84,14 @@ class SkosImportReport:
                     "{count} matches with no target URI",
                     self.unresolved_match_count,
                 ).format(count=self.unresolved_match_count)
+            )
+        if self.retired_concept_count:
+            items.append(
+                ngettext(
+                    "{count} retired concept, which was left as it is",
+                    "{count} retired concepts, which were left as they are",
+                    self.retired_concept_count,
+                ).format(count=self.retired_concept_count)
             )
         if self.unrecognized_concept_type_counts:
             unrecognized_type_statement_count = sum(

@@ -70,7 +70,11 @@ from arches_lingo.const import (
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.tasks import export_lingo_resources_task
-from arches_lingo.utils.concept_lifecycle import EDITING_STATE_ID, PUBLISHED_STATE_ID
+from arches_lingo.utils.concept_lifecycle import (
+    EDITING_STATE_ID,
+    PUBLISHED_STATE_ID,
+    RETIRED_STATE_ID,
+)
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSReader as LingoSKOSReader
 from arches_lingo.utils.skos import (
@@ -614,12 +618,42 @@ class ImportTests(TransactionTestCase):
         )
 
         # 8b. Overwrite of editable concepts updates them in place, keeping the
-        # provenance of unchanged labels and taking the type the file states
+        # provenance of unchanged labels and taking the type the file states.
+        # A retired concept is left as it is. It also holds another concept's
+        # URI as legacy id, as a copy an earlier import made would, which must
+        # not fail the load.
         lingo_resources.update(resource_instance_lifecycle_state_id=EDITING_STATE_ID)
-        _, _, response = self._upload_thesaurus_file(
+        retired_concept_id, copied_concept_id = [
+            concept_id
+            for concept_id in minted_uris_by_concept_id
+            if concept_id != junk_sculpture_label.resourceinstance_id
+        ][:2]
+        lingo_resources.filter(pk=retired_concept_id).update(
+            resource_instance_lifecycle_state_id=RETIRED_STATE_ID
+        )
+        lingo_resources.filter(pk=retired_concept_id).update(
+            legacyid=minted_uris_by_concept_id[copied_concept_id]
+        )
+        retired_concept_tiles = dict(
+            TileModel.objects.filter(
+                resourceinstance_id=retired_concept_id
+            ).values_list("pk", "data")
+        )
+        importer, load_event, response = self._upload_thesaurus_file(
             self._serialize_to_bytes(exported_graph, "xml"), "export.xml"
         )
         self.assertTrue(response["success"], response.get("message"))
+        load_event.refresh_from_db()
+        self.assertIsNone(load_event.error_message)
+        self.assertEqual(importer.import_report.retired_concept_count, 1)
+        self.assertEqual(
+            dict(
+                TileModel.objects.filter(
+                    resourceinstance_id=retired_concept_id
+                ).values_list("pk", "data")
+            ),
+            retired_concept_tiles,
+        )
         self.assertEqual(
             set(lingo_resources.values_list("pk", flat=True)), resource_ids
         )
@@ -805,6 +839,50 @@ class SKOSMatchImportTests(TestCase):
                 ("narrowMatch", "http://vocab.getty.edu/aat/300000004"),
                 ("relatedMatch", "http://vocab.getty.edu/aat/300000005"),
                 ("relatedMatch", "https://example.org/identifier"),
+            },
+        )
+
+    def test_identifiers_that_are_not_uris_are_not_read_as_matches(self):
+        # Lingo's export gives each concept the number Publish assigned it
+        graph = Graph().parse(
+            format="turtle",
+            data="""
+                @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+                @prefix dcterms: <http://purl.org/dc/terms/> .
+                @prefix ex: <https://example.org/thesaurus/> .
+
+                ex:scheme a skos:ConceptScheme .
+                ex:first skos:inScheme ex:scheme ;
+                    dcterms:identifier "1", "https://example.org/rdm/first" ;
+                    skos:closeMatch ex:second .
+                ex:second skos:inScheme ex:scheme ;
+                    dcterms:identifier "2" .
+            """,
+        )
+
+        _, concepts = LingoSKOSReader().extract_concepts_from_skos_for_lingo_import(
+            graph
+        )
+
+        matches_by_subject = {
+            concept["legacyid"]: {
+                (
+                    tile["match_status"]["match_status_ascribed_relation"],
+                    tile["match_status"]["match_status_ascribed_comparate"],
+                )
+                for tile in concept["tile_data"]
+                if "match_status" in tile
+            }
+            for concept in concepts
+        }
+        self.assertEqual(
+            matches_by_subject,
+            {
+                "https://example.org/thesaurus/first": {
+                    ("exactMatch", "https://example.org/rdm/first"),
+                    ("closeMatch", "https://example.org/thesaurus/second"),
+                },
+                "https://example.org/thesaurus/second": set(),
             },
         )
 
@@ -1000,6 +1078,7 @@ class SKOSImportReportTests(TestCase):
                     "https://other.example/vocabulary#rank": 1,
                 },
                 "unrecognized_concept_type_counts": {},
+                "retired_concept_count": 0,
             },
         )
 
