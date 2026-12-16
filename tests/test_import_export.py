@@ -1156,6 +1156,16 @@ class ExportTests(TestCase):
 
         self.assertFalse(response["success"])
         self.assertIn("LINGO_CELERY_CONCEPT_COUNT_THRESHOLD", response["message"])
+        self.assertEqual(response["http_status"], HTTPStatus.SERVICE_UNAVAILABLE)
+
+    def test_export_of_an_unknown_resource_is_not_found(self):
+        with self.assertLogs(
+            "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+        ):
+            response = self._run_export(uuid.uuid4(), "ttl")
+
+        self.assertFalse(response["success"])
+        self.assertEqual(response["http_status"], HTTPStatus.NOT_FOUND)
 
     @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
     @patch("arches_lingo.tasks.export_lingo_resources_task.apply_async")
@@ -1244,26 +1254,47 @@ class ExportTests(TestCase):
             "someone else's set": (
                 {"concept_set_id": str(someone_elses_set.pk)},
                 "ttl",
+                HTTPStatus.NOT_FOUND,
             ),
-            "empty set": ({"concept_set_id": str(empty_set.pk)}, "ttl"),
+            "empty set": (
+                {"concept_set_id": str(empty_set.pk)},
+                "ttl",
+                HTTPStatus.BAD_REQUEST,
+            ),
             "empty query": (
                 {"query": json.dumps({"operator": "and", "conditions": []})},
                 "ttl",
+                HTTPStatus.BAD_REQUEST,
             ),
-            "unreadable query": ({"query": "not json"}, "ttl"),
+            "unreadable query": (
+                {"query": "not json"},
+                "ttl",
+                HTTPStatus.BAD_REQUEST,
+            ),
             "two scopes": (
                 {
                     "resourceid": str(self.test_scheme.pk),
                     "concept_set_id": str(empty_set.pk),
                 },
                 "ttl",
+                HTTPStatus.BAD_REQUEST,
             ),
             "unsupported format": (
                 {"concept_set_id": str(own_set.pk)},
                 "unsupported_format",
+                HTTPStatus.BAD_REQUEST,
+            ),
+            "unsupported format for a scheme": (
+                {"resourceid": str(self.test_scheme.pk)},
+                "unsupported_format",
+                HTTPStatus.BAD_REQUEST,
             ),
         }
-        for description, (scope_parameters, format) in invalid_exports.items():
+        for description, (
+            scope_parameters,
+            format,
+            expected_http_status,
+        ) in invalid_exports.items():
             with (
                 self.subTest(description),
                 self.assertLogs(
@@ -1272,6 +1303,7 @@ class ExportTests(TestCase):
             ):
                 response = self._start_export(scope_parameters, format)
                 self.assertFalse(response["success"])
+                self.assertEqual(response["http_status"], expected_http_status)
 
     @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
     @patch("arches_lingo.tasks.export_lingo_resources_task.apply_async")
@@ -1492,6 +1524,24 @@ class ExportViewTests(TestCase):
 
         self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
         self.assertFalse(response.json()["success"])
+
+    @patch.object(
+        LingoResourceExporter,
+        "start",
+        return_value={
+            "success": False,
+            "message": "needs a worker",
+            "http_status": HTTPStatus.SERVICE_UNAVAILABLE,
+        },
+    )
+    def test_refused_export_returns_the_exporters_status(self, mock_start):
+        self.client.force_login(self.lingo_editor)
+
+        response = self.client.post(self.export_url, self.export_payload)
+
+        self.assertEqual(response.status_code, HTTPStatus.SERVICE_UNAVAILABLE)
+        self.assertEqual(response.json()["message"], "needs a worker")
+        self.assertNotIn("http_status", response.json())
 
     @patch.object(
         LingoResourceExporter,
