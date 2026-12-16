@@ -144,13 +144,10 @@ class LingoResourceExporter:
             }
 
         try:
-            response = self.run_export_task(export_scope, filename, format)
-            return response
+            return self.run_export_task(export_scope, filename, format)
         except Exception:
             logger.exception("Unexpected error during export (loadid=%s)", self.loadid)
-            error = _("An unexpected error occurred during export.")
-            self._handle_error(error)
-            raise
+            return self._handle_error(_("An unexpected error occurred during export."))
 
     @staticmethod
     def _parse_export_scope(parameters):
