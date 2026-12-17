@@ -8,10 +8,8 @@ module's responsibility rather than core's.
 
 import threading
 import uuid
-from pathlib import Path
 from unittest.mock import patch
 
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection, transaction
 from django.http import HttpRequest
@@ -56,15 +54,6 @@ def silent(message):
     """Stand in for the `log` callable the loaders print through."""
 
 
-def register_migrate_to_lingo_etl_module():
-    """`LingoResourceImporter` looks its ETLModule row up by slug on init."""
-    from arches.management.commands.etl_module import Command as ETLModuleCommand
-
-    ETLModuleCommand().register(
-        source=str(Path(settings.APP_ROOT) / "etl_modules" / "migrate_to_lingo.py")
-    )
-
-
 class TiledataBuildTests(TestCase):
     def test_resource_references_get_a_cross_reference_id(self):
         """resource_x_resource is keyed on resourceXresourceId, so a reference
@@ -90,7 +79,6 @@ class DirectWriteTestCase(TestCase):
         ViewTests.load_controlled_lists()
         ViewTests.load_ontology()
         ViewTests.load_graphs()
-        register_migrate_to_lingo_etl_module()
 
     def make_resource_row(self, resource_id, graph_id, lifecycle_state_id):
         return (
