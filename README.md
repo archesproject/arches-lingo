@@ -334,6 +334,7 @@ Server messages work the same way, with `django.po` in place of `app.po`. Where 
 -   **SKOS files:** Lingo Editors import RDF/XML (`.xml`, `.rdf`), Turtle (`.ttl`) or N-Triples (`.nt`) files with "Import Thesauri" on the Schemes page. A subject matches an existing scheme or concept through `owl:sameAs` (which Lingo's own export writes), the legacy id an earlier import recorded, or one of the resource's URIs. Matched resources are either overwritten or ignored:
     - **Overwrite** replaces labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates; changed or removed values are replaced without them. It refuses the whole import if any matched resource is Published or Locked. Retired concepts are left as they are and the rest of the file still loads.
     - **Ignore** skips matched resources and adds the rest.
+    - A concept's own export describes that concept as a scheme, so importing it is refused under either option. To update a branch, export and import its scheme.
     - An import can be undone from the Bulk Data Manager, which restores the values an Overwrite replaced, except for loads run with `--bypass-staging`.
     - To update resources imported through the interface before Lingo 1.2, which recorded no legacy id, export them from Lingo, edit the export and import it with Overwrite.
 
