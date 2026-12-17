@@ -10,7 +10,7 @@
             {% blocktrans %}Migrates concepts and schemes from the Reference Data Manager to Arches-Lingo Scheme and Concept instances{% endblocktrans %}
         </p>
         <p class="pad-btm">
-            {% blocktrans %}Click the start button to initiate the process for migrating concepts and schemes from the existing RDM to the Lingo resource instances. You will need to have Celery running if your instance has more than 500 concepts.{% endblocktrans %}
+            {% blocktrans %}Click the start button to initiate the process for migrating concepts and schemes from the existing RDM to the Lingo resource instances. You will need to have Celery running if the thesaurus has more concepts than the LINGO_CELERY_CONCEPT_COUNT_THRESHOLD setting (1000 by default).{% endblocktrans %}
         </p>
         <div class="etl-module-component-block">
             <div class="h4">

@@ -3,10 +3,34 @@
 
 <div class="ep-help-content">
     <div>
-        <a href="javascript:void(0)" class="ep-help-topic-toggle"><h4>{% trans "RDM Migration" %}</h4></a>
+        <a href="javascript:void(0)" class="ep-help-topic-toggle"><h4>{% trans "Migrate to Lingo" %}</h4></a>
         <div class="ep-help-topic-content">
             <p>
-                {% blocktrans %}Insert plugin help content here.{% endblocktrans %}<br>
+                {% blocktrans %}Copies one thesaurus from the Reference Data Manager (RDM) into Lingo
+                as a scheme and its concepts. Choose the thesaurus and click <strong>Start</strong>.
+                The RDM thesaurus is read, not changed, so it stays available to anything that still
+                uses it.{% endblocktrans %}
+            </p>
+            <p>
+                {% blocktrans %}Labels, notes, identifiers, the broader and narrower hierarchy, related
+                concepts and matches to other vocabularies are migrated. Each new scheme and concept keeps
+                the id of the RDM concept it came from, so a thesaurus can only be migrated once: undo a
+                migration before running it again.{% endblocktrans %}
+            </p>
+            <p>
+                {% blocktrans %}The scheme, and every concept with an identifier from the source
+                vocabulary, are migrated as Published. Concepts whose only identifier is the one Arches
+                generated from their id stay in Draft.{% endblocktrans %}
+            </p>
+            <p>
+                {% blocktrans %}A thesaurus with more concepts than the
+                <code>LINGO_CELERY_CONCEPT_COUNT_THRESHOLD</code> setting (1000 by default) is migrated by
+                a Celery worker, and is refused when no worker is running.{% endblocktrans %}
+            </p>
+            <p>
+                {% blocktrans %}Migrating needs the Resource Editor and Resource Reviewer groups, in
+                addition to access to the Bulk Data Manager. To import a SKOS file instead, use Import in
+                the Lingo interface.{% endblocktrans %}
             </p>
         </div>
     </div>
