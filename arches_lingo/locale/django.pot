@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 16:11-0600\n"
+"POT-Creation-Date: 2026-12-21 13:59-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,120 +18,162 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: const.py:219 const.py:224
+#: const.py:220 const.py:225
 msgid "Resource Created"
 msgstr ""
 
-#: const.py:220
+#: const.py:221
 msgid "Resource Deleted"
 msgstr ""
 
-#: const.py:221
+#: const.py:222
 msgid "Tile Deleted"
 msgstr ""
 
-#: const.py:222
+#: const.py:223
 msgid "Tile Created"
 msgstr ""
 
-#: const.py:223
+#: const.py:224
 msgid "Tile Updated"
 msgstr ""
 
-#: const.py:225
+#: const.py:226
 msgid "Resource Lifecycle State Updated"
-msgstr ""
-
-#: const.py:229
-#, python-format
-msgid "%(name)s Deleted"
 msgstr ""
 
 #: const.py:230
 #, python-format
-msgid "%(name)s Created"
+msgid "%(name)s Deleted"
 msgstr ""
 
 #: const.py:231
 #, python-format
+msgid "%(name)s Created"
+msgstr ""
+
+#: const.py:232
+#, python-format
 msgid "%(name)s Updated"
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:105
-#: etl_modules/lingo_resource_exporter.py:300
-#: etl_modules/lingo_resource_exporter.py:493
+#: etl_modules/lingo_resource_exporter.py:121
+#: etl_modules/lingo_resource_exporter.py:386
+#: etl_modules/lingo_resource_exporter.py:579
 msgid "The selected resource could not be found and cannot be exported."
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:136
+#: etl_modules/lingo_resource_exporter.py:152
 msgid "An unexpected error occurred during export."
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:157
+#: etl_modules/lingo_resource_exporter.py:165
+msgid "Choose one scheme, concept, concept set or search to export."
+msgstr ""
+
+#: etl_modules/lingo_resource_exporter.py:171 utils/concept_scope.py:40
+msgid "The search query must be an object."
+msgstr ""
+
+#: etl_modules/lingo_resource_exporter.py:189
+msgid "Search results"
+msgstr ""
+
+#: etl_modules/lingo_resource_exporter.py:205
 msgid "The requested export format is not supported."
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:161
+#: etl_modules/lingo_resource_exporter.py:219
+msgid "There are no concepts to export."
+msgstr ""
+
+#: etl_modules/lingo_resource_exporter.py:253
 msgid "The thesaurus could not be exported in the requested format."
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:195
+#: etl_modules/lingo_resource_exporter.py:281
 msgid "The thesaurus could not be mapped to triples for export."
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:307
-#: etl_modules/lingo_resource_exporter.py:499
+#: etl_modules/lingo_resource_exporter.py:393
+#: etl_modules/lingo_resource_exporter.py:585
 msgid "The selected concept is not part of a Scheme and cannot be exported."
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:453
+#: etl_modules/lingo_resource_exporter.py:539
 #, python-brace-format
 msgid "{name} export completed"
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:467
+#: etl_modules/lingo_resource_exporter.py:553
 msgid "File could not be saved."
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:567
+#: etl_modules/lingo_resource_exporter.py:674
 #, python-brace-format
 msgid "{name} export failed"
 msgstr ""
 
-#: etl_modules/lingo_resource_exporter.py:569 tasks.py:57
+#: etl_modules/lingo_resource_exporter.py:676 tasks.py:61
 msgid "Export failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:975
+#: etl_modules/migrate_to_lingo.py:209
+msgid "Import not undone"
+msgstr ""
+
+#: etl_modules/migrate_to_lingo.py:1035
 #, python-brace-format
 msgid ""
 "Concept {conceptid} cannot have multiple schemes: {current_scheme} and "
 "{existing_scheme}"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1267
+#: etl_modules/migrate_to_lingo.py:1313
+#, python-brace-format
+msgid ""
+"File extension {extension} is not supported. Supported formats: "
+"{supported_extensions}"
+msgstr ""
+
+#: etl_modules/migrate_to_lingo.py:1324
+#, python-brace-format
+msgid ""
+"File content appears to be {file_type}, not a text-based RDF serialization"
+msgstr ""
+
+#: etl_modules/migrate_to_lingo.py:1382
 msgid ""
 "No file uploaded or Scheme selected. Please provide a SKOS file or select a "
 "Scheme to migrate."
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1473
+#: etl_modules/migrate_to_lingo.py:1393
+#, python-brace-format
+msgid ""
+"{file_name} could not be read. Check that it is a complete RDF file in the "
+"format its extension names."
+msgstr ""
+
+#: etl_modules/migrate_to_lingo.py:1612
 #, python-brace-format
 msgid "{} import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1475
+#: etl_modules/migrate_to_lingo.py:1614
 msgid "Import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1482 etl_modules/migrate_to_lingo.py:1534
-#: tasks.py:86
+#: etl_modules/migrate_to_lingo.py:1621 etl_modules/migrate_to_lingo.py:1685
+#: tasks.py:90
 #, python-brace-format
 msgid "{} import failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1484 etl_modules/migrate_to_lingo.py:1536
-#: tasks.py:88
+#: etl_modules/migrate_to_lingo.py:1623 etl_modules/migrate_to_lingo.py:1687
+#: tasks.py:92 views/api/thesaurus_import.py:24
+#: views/api/thesaurus_import.py:31 views/api/thesaurus_import.py:43
+#: views/api/thesaurus_import.py:53
 msgid "Import failed"
 msgstr ""
 
@@ -398,17 +440,22 @@ msgstr ""
 msgid "References"
 msgstr ""
 
-#: tasks.py:55
+#: tasks.py:59
 #, python-brace-format
 msgid "{} export failed"
 msgstr ""
 
-#: tasks.py:120
+#: tasks.py:105
+#, python-brace-format
+msgid "Import not undone: {}"
+msgstr ""
+
+#: tasks.py:136
 #, python-brace-format
 msgid "Match detection found {} candidate pair(s)"
 msgstr ""
 
-#: tasks.py:133
+#: tasks.py:149
 msgid "Match detection failed"
 msgstr ""
 
@@ -424,16 +471,104 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: templates/arches_lingo/root.htm:5 views/root.py:13
+#: templates/arches_lingo/root.htm:5 views/root.py:15
 msgid "Lingo"
 msgstr ""
 
+#: templates/help/export-lingo-resources-help.htm:6
+msgid "Lingo Thesaurus Exporter"
+msgstr ""
+
+#: templates/help/export-lingo-resources-help.htm:9
+msgid ""
+"Exports one Lingo scheme with its concepts. Choose the scheme and a\n"
+"                format, optionally name the file, and click <strong>Start</"
+"strong>."
+msgstr ""
+
+#: templates/help/export-lingo-resources-help.htm:13
+msgid ""
+"<strong>SKOS/RDF XML</strong>, <strong>Turtle</strong> and\n"
+"                    <strong>N-Triples</strong> write SKOS, which Lingo and "
+"other thesaurus tools can\n"
+"                    import. Re-importing Lingo's own SKOS export updates the "
+"same schemes and concepts\n"
+"                    rather than duplicating them."
+msgstr ""
+
+#: templates/help/export-lingo-resources-help.htm:17
+msgid ""
+"<strong>JSON-LD</strong> and <strong>Arches RDF/XML</strong> write the\n"
+"                    resources in the Arches ontology."
+msgstr ""
+
+#: templates/help/export-lingo-resources-help.htm:19
+msgid ""
+"<strong>TileCSV</strong> writes the data as CSV, for\n"
+"                    spreadsheets."
+msgstr ""
+
+#: templates/help/export-lingo-resources-help.htm:23
+msgid ""
+"The export is saved as a zip file, and a notification links to it when it\n"
+"                is ready. A scheme with more concepts than the\n"
+"                <code>LINGO_CELERY_CONCEPT_COUNT_THRESHOLD</code> setting "
+"(1000 by default) is exported by\n"
+"                a Celery worker, and is refused when no worker is running."
+msgstr ""
+
+#: templates/help/export-lingo-resources-help.htm:29
+msgid ""
+"Schemes and concepts can also be exported from their pages in the Lingo\n"
+"                interface."
+msgstr ""
+
 #: templates/help/migrate-to-lingo-help.htm:6
-msgid "RDM Migration"
+msgid "Migrate to Lingo"
 msgstr ""
 
 #: templates/help/migrate-to-lingo-help.htm:9
-msgid "Insert plugin help content here."
+msgid ""
+"Copies one thesaurus from the Reference Data Manager (RDM) into Lingo\n"
+"                as a scheme and its concepts. Choose the thesaurus and click "
+"<strong>Start</strong>.\n"
+"                The RDM thesaurus is read, not changed, so it stays "
+"available to anything that still\n"
+"                uses it."
+msgstr ""
+
+#: templates/help/migrate-to-lingo-help.htm:15
+msgid ""
+"Labels, notes, identifiers, the broader and narrower hierarchy, related\n"
+"                concepts and matches to other vocabularies are migrated. "
+"Each new scheme and concept keeps\n"
+"                the id of the RDM concept it came from, so a thesaurus can "
+"only be migrated once: undo a\n"
+"                migration before running it again."
+msgstr ""
+
+#: templates/help/migrate-to-lingo-help.htm:21
+msgid ""
+"The scheme, and every concept with an identifier from the source\n"
+"                vocabulary, are migrated as Published. Concepts whose only "
+"identifier is the one Arches\n"
+"                generated from their id stay in Draft."
+msgstr ""
+
+#: templates/help/migrate-to-lingo-help.htm:26
+msgid ""
+"A thesaurus with more concepts than the\n"
+"                <code>LINGO_CELERY_CONCEPT_COUNT_THRESHOLD</code> setting "
+"(1000 by default) is migrated by\n"
+"                a Celery worker, and is refused when no worker is running."
+msgstr ""
+
+#: templates/help/migrate-to-lingo-help.htm:31
+msgid ""
+"Migrating needs the Resource Editor and Resource Reviewer groups, in\n"
+"                addition to access to the Bulk Data Manager. To import a "
+"SKOS file instead, use Import in\n"
+"                the Lingo interface."
 msgstr ""
 
 #: templates/javascript.htm:10
@@ -483,7 +618,8 @@ msgstr ""
 msgid ""
 "Click the start button to initiate the process for migrating concepts and "
 "schemes from the existing RDM to the Lingo resource instances. You will need "
-"to have Celery running if your instance has more than 500 concepts."
+"to have Celery running if the thesaurus has more concepts than the "
+"LINGO_CELERY_CONCEPT_COUNT_THRESHOLD setting (1000 by default)."
 msgstr ""
 
 #: templates/views/components/etl_modules/migrate-to-lingo.htm:53
@@ -493,8 +629,8 @@ msgstr ""
 #: utils/celery_thresholds.py:33
 #, python-brace-format
 msgid ""
-"This thesaurus is too large to process without Celery, and no Celery worker "
-"is available. Ask your system administrator to start a worker, or to raise "
+"This is too large to process without Celery, and no Celery worker is "
+"available. Ask your system administrator to start a worker, or to raise "
 "{setting} so it can be processed without one."
 msgstr ""
 
@@ -606,6 +742,20 @@ msgid ""
 "detect_concept_matches."
 msgstr ""
 
+#: utils/concept_merge/service.py:51 views/api/concept_lifecycle.py:37
+#: views/api/concept_lifecycle.py:80 views/api/concept_lifecycle.py:113
+#: views/api/concept_merge.py:33 views/api/concepts.py:242
+#: views/api/concepts.py:268 views/api/scheme_lock.py:30
+#: views/api/scheme_lock.py:55 views/api/schemes.py:100
+msgid "Not found"
+msgstr ""
+
+#: utils/concept_merge/service.py:51 views/api/concept_lifecycle.py:38
+#: views/api/concept_lifecycle.py:81 views/api/concept_merge.py:34
+#: views/api/concepts.py:243 views/api/concepts.py:269
+msgid "Concept not found."
+msgstr ""
+
 #: utils/concept_merge/validation.py:98 utils/concept_merge/validation.py:105
 #: utils/concept_merge/validation.py:113 utils/concept_merge/validation.py:131
 #: utils/concept_merge/validation.py:140 utils/concept_merge/validation.py:181
@@ -630,15 +780,15 @@ msgstr ""
 msgid "Both concepts must belong to a scheme."
 msgstr ""
 
-#: utils/concept_merge/validation.py:124 views/api/concept_lifecycle.py:43
-#: views/api/concept_lifecycle.py:83 views/api/concept_lifecycle.py:109
-#: views/api/concepts.py:267 views/api/scheme_identifier.py:31
+#: utils/concept_merge/validation.py:124 views/api/concept_lifecycle.py:44
+#: views/api/concept_lifecycle.py:87 views/api/concept_lifecycle.py:120
+#: views/api/concepts.py:275 views/api/scheme_identifier.py:38
 #: views/api/scheme_uri_template.py:43
 msgid "Scheme is locked."
 msgstr ""
 
-#: utils/concept_merge/validation.py:125 views/api/concept_lifecycle.py:44
-#: views/api/concept_lifecycle.py:84 views/api/concepts.py:268
+#: utils/concept_merge/validation.py:125 views/api/concept_lifecycle.py:45
+#: views/api/concept_lifecycle.py:88 views/api/concepts.py:276
 msgid "This concept's scheme is locked and cannot be edited."
 msgstr ""
 
@@ -681,8 +831,8 @@ msgstr ""
 msgid "A draft concept is deleted by a merge rather than retired."
 msgstr ""
 
-#: utils/concept_merge/validation.py:216 views/api/concept_lifecycle.py:52
-#: views/api/concepts.py:283
+#: utils/concept_merge/validation.py:216 views/api/concept_lifecycle.py:53
+#: views/api/concepts.py:291
 msgid "Strategy required"
 msgstr ""
 
@@ -733,6 +883,14 @@ msgid ""
 "concepts in different schemes."
 msgstr ""
 
+#: utils/concept_scope.py:26
+msgid "That concept set was not found."
+msgstr ""
+
+#: utils/concept_scope.py:42
+msgid "Add at least one search condition."
+msgstr ""
+
 #: utils/dashboard.py:51
 msgid "scheme must be a valid UUID"
 msgstr ""
@@ -741,25 +899,49 @@ msgstr ""
 msgid "days must be an integer"
 msgstr ""
 
-#: utils/dashboard.py:205
+#: utils/dashboard.py:212
 msgid "Untyped"
 msgstr ""
 
-#: utils/edit_log.py:174
+#: utils/edit_log.py:179
 #, python-format
 msgid "Failed to update tile %(tileid)s: %(error)s"
 msgstr ""
 
-#: utils/edit_log.py:201
+#: utils/edit_log.py:206
 #, python-format
 msgid ""
 "Cannot restore nested tile %(tileid)s: no parent tile exists for nodegroup "
 "%(nodegroupid)s."
 msgstr ""
 
-#: utils/edit_log.py:217
+#: utils/edit_log.py:222
 #, python-format
 msgid "Failed to restore tile %(tileid)s: %(error)s"
+msgstr ""
+
+#: utils/identifier_resolution.py:58
+msgid "An identifier is required."
+msgstr ""
+
+#: utils/identifier_resolution.py:61
+msgid "Use only letters, numbers, hyphens and underscores."
+msgstr ""
+
+#: utils/identifier_resolution.py:75
+#, python-format
+msgid ""
+"Another scheme already uses the identifier %(identifier)s. Please choose a "
+"different identifier."
+msgstr ""
+
+#: utils/import_reversal.py:56
+#, python-brace-format
+msgid "Not undone: {error}"
+msgstr ""
+
+#: utils/import_reversal.py:86
+msgid "Some of the tiles this load created could not be removed."
 msgstr ""
 
 #: utils/openrefine_round_trip/match_link_csv.py:53
@@ -818,18 +1000,18 @@ msgstr[1] ""
 msgid "Match link import failed"
 msgstr ""
 
-#: utils/openrefine_round_trip/match_link_import_service.py:59
-#: utils/openrefine_round_trip/worksheet_export.py:134
+#: utils/openrefine_round_trip/match_link_import_service.py:60
+#: utils/openrefine_round_trip/worksheet_export.py:133
 msgid "The scheme id is not valid."
 msgstr ""
 
-#: utils/openrefine_round_trip/match_link_import_service.py:118
+#: utils/openrefine_round_trip/match_link_import_service.py:119
 msgid ""
 "That import was not found, or has already been started. Upload the file "
 "again."
 msgstr ""
 
-#: utils/openrefine_round_trip/match_link_import_service.py:130
+#: utils/openrefine_round_trip/match_link_import_service.py:132
 #, python-format
 msgid ""
 "Without a background worker, at most %(limit)s links can be imported at "
@@ -837,53 +1019,41 @@ msgid ""
 "Celery worker."
 msgstr ""
 
-#: utils/openrefine_round_trip/match_link_import_service.py:184
+#: utils/openrefine_round_trip/match_link_import_service.py:187
 msgid ""
 "The links could not be added. Nothing was changed; check the file and try "
 "again, or ask an administrator to look at the server log."
 msgstr ""
 
-#: utils/openrefine_round_trip/match_link_import_service.py:188
+#: utils/openrefine_round_trip/match_link_import_service.py:191
 msgid ""
 "This import did not finish in the expected time, so nothing was changed. The "
 "server may have been restarted while it was working; upload the file again "
 "to retry."
 msgstr ""
 
-#: utils/openrefine_round_trip/match_link_import_service.py:193
+#: utils/openrefine_round_trip/match_link_import_service.py:196
 msgid ""
 "The links were added, but the search index could not be updated. Reindex the "
 "affected concepts to find them by their new links."
 msgstr ""
 
-#: utils/openrefine_round_trip/worksheet_export.py:111
+#: utils/openrefine_round_trip/worksheet_export.py:114
 msgid "The request needs a \"scope\" object."
 msgstr ""
 
-#: utils/openrefine_round_trip/worksheet_export.py:119
+#: utils/openrefine_round_trip/worksheet_export.py:122
 msgid "Give exactly one of scheme_id, concept_set_id or query."
 msgstr ""
 
-#: utils/openrefine_round_trip/worksheet_export.py:147
-msgid "That concept set was not found."
-msgstr ""
-
-#: utils/openrefine_round_trip/worksheet_export.py:151
-msgid "The search query must be an object."
-msgstr ""
-
-#: utils/openrefine_round_trip/worksheet_export.py:153
-msgid "Add at least one search condition."
-msgstr ""
-
-#: utils/openrefine_round_trip/worksheet_export.py:168
+#: utils/openrefine_round_trip/worksheet_export.py:166
 #, python-format
 msgid ""
 "A worksheet can hold at most %(limit)s concepts. Narrow the scheme, set or "
 "search and try again."
 msgstr ""
 
-#: utils/openrefine_round_trip/worksheet_export.py:345
+#: utils/openrefine_round_trip/worksheet_export.py:343
 msgid "The request body must be JSON."
 msgstr ""
 
@@ -1082,90 +1252,120 @@ msgstr ""
 msgid "Suggest prefixes cannot exceed %(limit)s characters."
 msgstr ""
 
-#: utils/scheme_deletion.py:72
+#: utils/scheme_deletion.py:67
 msgid "Only schemes in Draft can be deleted."
 msgstr ""
 
-#: utils/scheme_deletion.py:82
+#: utils/scheme_deletion.py:77
 msgid "The scheme has concepts that are not in Draft, so it cannot be deleted."
 msgstr ""
 
-#: utils/scheme_deletion.py:112 views/api/concept_lifecycle.py:103
-#: views/api/scheme_lock.py:27 views/api/scheme_lock.py:59
+#: utils/scheme_deletion.py:106 views/api/concept_lifecycle.py:114
+#: views/api/scheme_lock.py:31 views/api/scheme_lock.py:56
 #: views/api/schemes.py:35
 msgid "Scheme not found."
 msgstr ""
 
-#: utils/skos_import_report.py:43
+#: utils/skos_import_report.py:50
 #, python-brace-format
 msgid "Not imported: {items}."
 msgstr ""
 
-#: utils/skos_import_report.py:52
+#: utils/skos_import_report.py:59
 #, python-brace-format
 msgid "{count} skos:Collection"
 msgid_plural "{count} skos:Collection resources"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:60
+#: utils/skos_import_report.py:67
 #, python-brace-format
 msgid "{count} skos:member statement"
 msgid_plural "{count} skos:member statements"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:68
+#: utils/skos_import_report.py:75
 #, python-brace-format
 msgid "{count} concept that is not in any scheme in the file"
 msgid_plural "{count} concepts that are not in any scheme in the file"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:76
+#: utils/skos_import_report.py:83
 #, python-brace-format
 msgid "{count} match with no target URI"
 msgid_plural "{count} matches with no target URI"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:86
+#: utils/skos_import_report.py:91
+#, python-brace-format
+msgid "{count} retired concept, which was left as it is"
+msgid_plural "{count} retired concepts, which were left as they are"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:107
+#, python-brace-format
+msgid ""
+"{count} dcterms:type statement naming a term type that is not in the term "
+"types list ({types})"
+msgid_plural ""
+"{count} dcterms:type statements naming term types that are not in the term "
+"types list ({types})"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:125
 #, python-brace-format
 msgid "{count} {predicate} statement"
 msgid_plural "{count} {predicate} statements"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:97
+#: utils/skos_import_report.py:136
 #, python-brace-format
 msgid "{count} statement with another unsupported property"
 msgid_plural "{count} statements with other unsupported properties"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_reimport.py:83
+#: utils/skos_reimport.py:138
 #, python-brace-format
 msgid ""
 "Unknown overwrite option \"{option}\". Use \"{overwrite}\" or \"{ignore}\"."
 msgstr ""
 
-#: utils/skos_reimport.py:171
+#: utils/skos_reimport.py:323
+msgid "Legacy id(s) already exist. Legacy ids must be unique"
+msgstr ""
+
+#: utils/skos_reimport.py:360
+#, python-brace-format
+msgid ""
+"{count} subjects in the file are already in Lingo as the other kind of "
+"resource, such as a concept the file describes as a scheme, as a concept's "
+"own export does. Import the export of its scheme instead: {resources}"
+msgstr ""
+
+#: utils/skos_reimport.py:385
 #, python-brace-format
 msgid ""
 "{count} existing Schemes or Concepts cannot be overwritten because their "
 "lifecycle state does not allow editing: {resources}"
 msgstr ""
 
-#: utils/skos_reimport.py:281
+#: utils/skos_reimport.py:653
 msgid "Failed to complete load"
 msgstr ""
 
-#: utils/skos_reimport.py:282
+#: utils/skos_reimport.py:654
 #, python-brace-format
 msgid "Unable to replace the existing tiles: {error}"
 msgstr ""
 
-#: utils/skos_serializer.py:362
+#: utils/skos_serializer.py:369
 #, python-format
 msgid "No SKOS triples could be built for resource %s"
 msgstr ""
@@ -1176,8 +1376,8 @@ msgid ""
 "it finishes."
 msgstr ""
 
-#: views/api/advanced_search.py:32 views/api/concept_merge.py:47
-#: views/api/user_profile.py:99 views/api/user_profile.py:155
+#: views/api/advanced_search.py:32 views/api/user_profile.py:99
+#: views/api/user_profile.py:155
 msgid "Request body must be valid JSON."
 msgstr ""
 
@@ -1201,30 +1401,22 @@ msgstr ""
 msgid "concept_ids is required."
 msgstr ""
 
-#: views/api/concept_lifecycle.py:36 views/api/concept_lifecycle.py:76
-#: views/api/concept_lifecycle.py:102 views/api/concept_merge.py:34
-#: views/api/concepts.py:260 views/api/scheme_lock.py:26
-#: views/api/scheme_lock.py:58 views/api/schemes.py:100
-msgid "Not found"
-msgstr ""
-
-#: views/api/concept_lifecycle.py:37 views/api/concept_lifecycle.py:77
-#: views/api/concept_merge.py:35 views/api/concepts.py:261
-msgid "Concept not found."
-msgstr ""
-
-#: views/api/concept_lifecycle.py:54 views/api/concepts.py:285
+#: views/api/concept_lifecycle.py:55 views/api/concepts.py:293
 msgid ""
 "This concept has children. Provide a strategy: reparent, delete_children, or "
 "orphan."
 msgstr ""
 
-#: views/api/concept_lifecycle.py:110 views/api/scheme_identifier.py:32
+#: views/api/concept_lifecycle.py:121 views/api/scheme_identifier.py:39
 #: views/api/scheme_uri_template.py:44
 msgid "This scheme is locked and cannot be edited."
 msgstr ""
 
-#: views/api/concept_matching.py:39
+#: views/api/concept_lifecycle.py:130 views/api/scheme_lock.py:88
+msgid "Celery worker required"
+msgstr ""
+
+#: views/api/concept_matching.py:39 views/api/concept_merge.py:48
 msgid "Request body must be a JSON object."
 msgstr ""
 
@@ -1232,40 +1424,40 @@ msgstr ""
 msgid "Cannot detect matches"
 msgstr ""
 
-#: views/api/concept_merge.py:46 views/api/concept_merge.py:54
+#: views/api/concept_merge.py:47 views/api/concept_merge.py:55
 #: views/api/user_profile.py:98 views/api/user_profile.py:154
 msgid "Invalid request"
 msgstr ""
 
-#: views/api/concept_merge.py:55
+#: views/api/concept_merge.py:56
 msgid "An absorbed_concept_id is required."
 msgstr ""
 
-#: views/api/concepts.py:129 views/api/concepts.py:197
+#: views/api/concepts.py:130 views/api/concepts.py:198
 msgid "Unable to perform search."
 msgstr ""
 
-#: views/api/concepts.py:274 views/api/concepts.py:299 views/api/schemes.py:106
+#: views/api/concepts.py:282 views/api/concepts.py:310 views/api/schemes.py:106
 msgid "Cannot delete"
 msgstr ""
 
-#: views/api/concepts.py:275
+#: views/api/concepts.py:283
 msgid "Only concepts in Draft state can be deleted."
 msgstr ""
 
-#: views/api/concepts.py:313
+#: views/api/concepts.py:324
 msgid "Missing parameter"
 msgstr ""
 
-#: views/api/concepts.py:314
+#: views/api/concepts.py:325
 msgid "language parameter is required"
 msgstr ""
 
-#: views/api/concepts.py:322 views/api/dashboard.py:27
+#: views/api/concepts.py:333 views/api/dashboard.py:28
 msgid "Invalid scheme"
 msgstr ""
 
-#: views/api/dashboard.py:50
+#: views/api/dashboard.py:51
 msgid "Invalid parameter"
 msgstr ""
 
@@ -1289,25 +1481,43 @@ msgstr ""
 msgid "Expected a queries or extend parameter."
 msgstr ""
 
-#: views/api/scheme_lock.py:33
+#: views/api/scheme_identifier.py:51
+msgid "Identifier is already in use."
+msgstr ""
+
+#: views/api/scheme_identifier.py:57
+msgid "Invalid identifier."
+msgstr ""
+
+#: views/api/scheme_lock.py:37
 msgid "Cannot lock"
 msgstr ""
 
-#: views/api/scheme_lock.py:34
+#: views/api/scheme_lock.py:38
 msgid "Retired schemes cannot be locked."
 msgstr ""
 
-#: views/api/scheme_lock.py:65
+#: views/api/scheme_lock.py:62
 msgid "Not locked"
 msgstr ""
 
-#: views/api/scheme_lock.py:66
+#: views/api/scheme_lock.py:63
 msgid "This scheme is not currently locked."
 msgstr ""
 
 #: views/api/schemes.py:36
 #, python-format
 msgid "No scheme found with id %(scheme_id)s."
+msgstr ""
+
+#: views/api/thesaurus_import.py:25
+msgid "No file uploaded. Please provide a SKOS file."
+msgstr ""
+
+#: views/api/thesaurus_import.py:33
+msgid ""
+"No overwrite option provided. Choose whether to overwrite or ignore existing "
+"schemes and concepts."
 msgstr ""
 
 #: views/api/user_profile.py:77 views/api/user_profile.py:89
