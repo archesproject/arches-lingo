@@ -667,6 +667,7 @@ class ImportTests(TransactionTestCase):
         _, _, response = self._upload_thesaurus_file(file_data, self.file_name)
         self.assertFalse(response["success"])
         self.assertIn("cannot be overwritten", str(response["message"]))
+        self.assertEqual(response["http_status"], HTTPStatus.CONFLICT)
         self.assertEqual(set(TileModel.objects.values_list("pk", flat=True)), tile_ids)
 
         # 7g. Ignore with identifier setup leaves an existing Locked scheme
@@ -1222,6 +1223,7 @@ class ImportCeleryThresholdTests(TestCase):
 
         self.assertFalse(response["success"])
         self.assertIn("LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT", response["message"])
+        self.assertEqual(response["http_status"], HTTPStatus.SERVICE_UNAVAILABLE)
 
 
 class LoadReversalDispatchTests(TestCase):

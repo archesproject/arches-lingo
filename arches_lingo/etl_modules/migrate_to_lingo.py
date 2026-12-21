@@ -7,6 +7,7 @@ import os
 import re
 import uuid
 from datetime import datetime
+from http import HTTPStatus
 from collections import defaultdict
 
 from django.core.files.storage import default_storage
@@ -56,6 +57,7 @@ from arches_lingo.utils.celery_thresholds import (
 )
 from arches_lingo.utils.import_reversal import reverse_load_restoring_replaced_tiles
 from arches_lingo.utils.skos_reimport import (
+    ReimportBlockedError,
     TileReplacementPlan,
     delete_replaced_tiles,
     fail_load_reusing_another_resources_legacy_ids,
@@ -1657,7 +1659,9 @@ class LingoResourceImporter(BaseImportModule):
         """Record a failed load and return a response whose message is readable text.
 
         A FileValidationError is passed back as the response data, which the ETL
-        manager reads to answer with its 400 status rather than a 500.
+        manager reads to answer with its 400 status rather than a 500. A refused
+        overwrite and a missing Celery worker carry the status the Lingo import
+        endpoint answers with.
         """
         if isinstance(error, task_management.CeleryNotAvailableError):
             error_message = celery_unavailable_message(threshold_setting)
@@ -1686,4 +1690,8 @@ class LingoResourceImporter(BaseImportModule):
         response = {"success": False, "message": error_message}
         if isinstance(error, FileValidationError):
             response["data"] = error
+        elif isinstance(error, ReimportBlockedError):
+            response["http_status"] = HTTPStatus.CONFLICT
+        elif isinstance(error, task_management.CeleryNotAvailableError):
+            response["http_status"] = HTTPStatus.SERVICE_UNAVAILABLE
         return response
