@@ -91,15 +91,6 @@ from arches_lingo.utils.concept_lifecycle import EDITING_STATE_ID
 from tests.tests import ViewTests
 
 
-def register_migrate_to_lingo_etl_module():
-    """The attribution phases look their ETLModule row up by slug."""
-    from arches.management.commands.etl_module import Command as ETLModuleCommand
-
-    ETLModuleCommand().register(
-        source=str(Path(settings.APP_ROOT) / "etl_modules" / "migrate_to_lingo.py")
-    )
-
-
 class LanguageRepairTests(TestCase):
     """`ensure_languages`/`repair_colliding_language_names` write real rows;
     the AAT-shaped test data in test_aat_load.py only exercises the pure
@@ -639,7 +630,6 @@ class LoadAatSourcesEndToEndTests(TransactionTestCase):
                 graph = JSONDeserializer().deserialize(graph_file)["graph"]
             with captured_stdout():
                 ResourceGraphImporter(graph, overwrite_graphs=True)
-        register_migrate_to_lingo_etl_module()
 
         self.concept = ResourceInstance.objects.create(
             graph_id=const.CONCEPTS_GRAPH_ID, name="Trumpets"

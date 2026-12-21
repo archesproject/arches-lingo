@@ -15,6 +15,7 @@ from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models.models import ResourceIdentifier, ResourceInstance, TileModel
 
 from arches_lingo.const import (
+    IDENTIFIER_TYPES_LIST_ID,
     MATCH_STATUS_COMPARATE_NODE,
     MATCH_STATUS_NODEGROUP,
     MATCH_STATUS_RELATION_NODE,
@@ -22,6 +23,10 @@ from arches_lingo.const import (
     RELATION_STATUS_ASCRIBED_COMPARATE_NODEID,
     RELATION_STATUS_ASCRIBED_RELATION_NODEID,
     RELATION_STATUS_NODEGROUP,
+    STATEMENT_CONTENT_NODE,
+    STATEMENT_LANGUAGE_NODE,
+    STATEMENT_NODEGROUP,
+    STATEMENT_TYPE_NODE,
     URI_CONTENT_NODE,
     URI_NODEGROUP,
 )
@@ -238,16 +243,28 @@ class SkosSerializerTests(_LingoResourceTestCase):
         )
 
     def test_predicate_mapping_never_produces_an_invalid_uri(self):
-        def predicate(uri, label):
+        def predicate(uri, english_label, list_id="any-type-list"):
+            # Translated labels come first, as tiles saved by the UI may list them.
             return SimpleNamespace(
-                uri=uri, labels=[SimpleNamespace(value=label, valuetype_id="prefLabel")]
+                uri=uri,
+                list_id=list_id,
+                labels=[
+                    SimpleNamespace(
+                        value=value, valuetype_id="prefLabel", language_id=language
+                    )
+                    for language, value in (("ar", "نوع"), ("en", english_label))
+                ],
             )
 
         writer = SKOSWriter()
         for list_item, expected_predicate in [
             (predicate(str(SKOS.scopeNote), "scope note"), SKOS.scopeNote),
             (
-                predicate("https://vocab.getty.edu/aat/300404012", "identifier"),
+                predicate(
+                    "https://vocab.getty.edu/aat/300404012",
+                    "identifier",
+                    list_id=IDENTIFIER_TYPES_LIST_ID,
+                ),
                 DCTERMS.identifier,
             ),
             (
@@ -258,14 +275,69 @@ class SkosSerializerTests(_LingoResourceTestCase):
                 URIRef("http://www.w3.org/2004/02/skos/core#broaderGeneric"),
             ),
             (
-                predicate("https://example.org/types/1", "has some type"),
-                URIRef("https://example.org/types/1"),
+                predicate("https://example.org/types/someType", "has some type"),
+                URIRef("https://example.org/types/someType"),
             ),
+            (predicate("https://vocab.getty.edu/aat/300000000", "a b"), None),
         ]:
-            with self.subTest(label=list_item.labels[0].value):
+            with self.subTest(uri=list_item.uri):
                 self.assertEqual(
                     writer.reformat_predicate_based_on_namespace(list_item),
                     expected_predicate,
+                )
+
+        with self.subTest("a fallback replaces a skipped predicate"):
+            self.assertEqual(
+                writer.reformat_predicate_based_on_namespace(
+                    predicate("https://vocab.getty.edu/aat/300000000", "a b"), "note"
+                ),
+                SKOS.note,
+            )
+
+    def test_a_note_whose_type_has_no_rdf_predicate_is_exported_as_skos_note(self):
+        note_list_id = "aba2a0b4-75a4-45ba-8b57-021f3ca92a6a"
+        provenance_statement_item_id = "6e4f7c1a-0a4b-4b6f-9c55-3c1f0e4a9d21"
+        TileModel.objects.create(
+            resourceinstance=self.concept_2,
+            nodegroup_id=STATEMENT_NODEGROUP,
+            data={
+                STATEMENT_CONTENT_NODE: "Collected in 1901.",
+                STATEMENT_LANGUAGE_NODE: "en",
+                STATEMENT_TYPE_NODE: [
+                    {
+                        "uri": "https://vocab.getty.edu/aat/300444174",
+                        "labels": [
+                            {
+                                "id": "0d8a1f52-7c2e-4f1b-8a1e-2f6b9c4d7e10",
+                                "value": "provenance statement",
+                                "language_id": "en",
+                                "list_item_id": provenance_statement_item_id,
+                                "valuetype_id": "prefLabel",
+                            }
+                        ],
+                        "list_id": note_list_id,
+                    }
+                ],
+            },
+        )
+
+        for rdf_format, parse_format in [
+            ("xml", "xml"),
+            ("turtle", "turtle"),
+            ("nt", "nt"),
+        ]:
+            with self.subTest(rdf_format=rdf_format):
+                body, _content_type = serialize_resource(
+                    self.concept_2.pk, "concept", rdf_format
+                )
+                graph = Graph().parse(data=body, format=parse_format)
+                self.assertIn(
+                    (
+                        ARCHES[str(self.concept_2.pk)],
+                        SKOS.note,
+                        Literal("Collected in 1901.", lang="en"),
+                    ),
+                    graph,
                 )
 
     def test_every_rdf_format_round_trips(self):

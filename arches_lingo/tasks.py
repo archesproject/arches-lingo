@@ -8,18 +8,21 @@ from arches.app.models import models
 from arches_lingo.etl_modules import migrate_to_lingo
 from arches_lingo.models import ConceptMatchRun, MatchLinkImport
 from arches_lingo.utils.concept_matching import MatchScope, run_detection
-from arches_lingo.utils.deleted_resource_indexing import (
-    remove_deleted_resources_from_search_index,
-)
 from arches_lingo.utils.openrefine_round_trip.match_link_import import (
     apply_match_link_import,
 )
+from arches_lingo.utils.scheme_lifecycle_cascade import (
+    reindex_scheme_after_lifecycle_change,
+)
+
+# Defined next to the code that dispatches it; imported so workers register it.
+from arches_lingo.utils.search_index_sync import update_search_index_task  # noqa: F401
 from arches.app.tasks import notify_completion
 
 
 @shared_task
 def export_lingo_resources_task(
-    loadid, userid, resourceid, filename=None, format="xml", language=None
+    loadid, userid, export_scope, filename=None, format="xml", language=None
 ):
     logger = logging.getLogger(__name__)
 
@@ -35,7 +38,7 @@ def export_lingo_resources_task(
         # The worker has no request, so name and notify in the language the
         # user had selected when they started the export.
         with translation.override(language or settings.LANGUAGE_CODE):
-            exporter.run_export_task(resourceid, filename, format)
+            exporter.run_export_task(export_scope, filename, format)
         # _finalize_export (success) and handle_error (internal failure)
         # both call notify_completion directly
     except Exception as exception:
@@ -137,15 +140,6 @@ def detect_concept_matches_task(run_id, scope_parameters, signals, options):
 
 
 @shared_task
-def remove_deleted_scheme_from_index_task(
-    deleted_resource_ids, referencing_resource_ids
-):
-    remove_deleted_resources_from_search_index(
-        deleted_resource_ids, referencing_resource_ids
-    )
-
-
-@shared_task
 def apply_match_link_import_task(match_link_import_id):
     """Apply an import the request has already recorded and returned to the caller."""
     logger = logging.getLogger(__name__)
@@ -160,3 +154,8 @@ def apply_match_link_import_task(match_link_import_id):
         return
 
     apply_match_link_import(match_link_import)
+
+
+@shared_task
+def reindex_scheme_after_lifecycle_change_task(scheme_id, new_state_id):
+    reindex_scheme_after_lifecycle_change(scheme_id, new_state_id)
