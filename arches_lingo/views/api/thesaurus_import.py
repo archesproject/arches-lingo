@@ -46,7 +46,7 @@ class ThesaurusImportView(LingoEditorMixin, View):
             )
 
         if not import_result["success"]:
-            status = HTTPStatus.INTERNAL_SERVER_ERROR
+            status = import_result.get("http_status", HTTPStatus.INTERNAL_SERVER_ERROR)
             if isinstance(import_result.get("data"), FileValidationError):
                 status = import_result["data"].code
             return JSONErrorResponse(

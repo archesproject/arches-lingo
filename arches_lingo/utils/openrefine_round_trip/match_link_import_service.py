@@ -2,6 +2,7 @@
 
 import datetime
 import uuid
+from http import HTTPStatus
 
 from django.conf import settings
 from django.db import transaction
@@ -117,7 +118,8 @@ def start_match_link_import(match_link_import_id, user):
                 _(
                     "That import was not found, or has already been started. "
                     "Upload the file again."
-                )
+                ),
+                http_status=HTTPStatus.CONFLICT,
             )
         match_link_import = MatchLinkImport.objects.get(pk=match_link_import_id)
         is_celery_available = task_management.check_if_celery_available()
@@ -135,7 +137,8 @@ def start_match_link_import(match_link_import_id, user):
                     "limit": formats.number_format(
                         MAX_LINKS_WITHOUT_WORKER, force_grouping=True
                     )
-                }
+                },
+                http_status=HTTPStatus.SERVICE_UNAVAILABLE,
             )
     if is_celery_available:
         apply_match_link_import_task.apply_async(args=[match_link_import.pk])

@@ -147,7 +147,9 @@ def resolve_worksheet_concept_ids(scope_key, scope_value, user):
             else:
                 candidate_ids = get_search_query_concept_ids(scope_value, user)
         except ConceptScopeError as scope_error:
-            raise RoundTripRequestError(str(scope_error))
+            raise RoundTripRequestError(
+                str(scope_error), http_status=scope_error.http_status
+            )
 
     concept_ids = [
         str(concept_id)
