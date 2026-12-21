@@ -10,7 +10,9 @@ import threading
 import uuid
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.db import connection, transaction
+from django.http import HttpRequest
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 from rdflib import Graph
@@ -18,6 +20,7 @@ from rdflib import Graph
 from arches.app.models.models import (
     ETLModule,
     LoadEvent,
+    ResourceIdentifier,
     ResourceInstance,
     ResourceXResource,
     TileModel,
@@ -25,6 +28,7 @@ from arches.app.models.models import (
 
 from arches_lingo import const
 from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
+from arches_lingo.models import ConceptIdentifierCounter
 from arches_lingo.utils.aat.direct_tile_load import (
     TileValidationError,
     build_tiledata,
@@ -32,7 +36,12 @@ from arches_lingo.utils.aat.direct_tile_load import (
     merge_into_tiledata,
     tiledata_for_copy,
 )
-from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, LOCKED_STATE_ID
+from arches_lingo.utils.concept_lifecycle import (
+    DRAFT_STATE_ID,
+    EDITING_STATE_ID,
+    LOCKED_STATE_ID,
+    PUBLISHED_STATE_ID,
+)
 from arches_lingo.utils.skos import SKOSReader
 from arches_lingo.utils.skos_reimport import TileReplacementPlan
 from arches_lingo.utils.tile_triggers import (
@@ -859,3 +868,190 @@ class LoadDirectlyTests(DirectWriteTestCase):
         self.assertTrue(
             mock_index_resources.call_args.kwargs["recalculate_descriptors"]
         )
+
+
+class PostImportIdentifierSetupTests(DirectWriteTestCase):
+    """`--import-identifiers` publishes what a load creates and nothing else."""
+
+    def setUp(self):
+        self.scheme_id = uuid.uuid4()
+        self.existing_concept_id = uuid.uuid4()
+        self.new_concept_id = uuid.uuid4()
+        load_resources_and_tiles(
+            [
+                self.make_resource_row(
+                    self.scheme_id, const.SCHEMES_GRAPH_ID, EDITING_STATE_ID
+                ),
+                self.make_resource_row(
+                    self.existing_concept_id, const.CONCEPTS_GRAPH_ID, EDITING_STATE_ID
+                ),
+                self.make_resource_row(
+                    self.new_concept_id, const.CONCEPTS_GRAPH_ID, DRAFT_STATE_ID
+                ),
+            ],
+            self.concept_tile_rows(self.existing_concept_id, "300000001")
+            + self.concept_tile_rows(self.new_concept_id, "300000002"),
+            log=silent,
+        )
+        self.importer = LingoResourceImporter(
+            loadid=str(uuid.uuid4()),
+            userid=1,
+            import_identifiers=True,
+            namespace_template="https://example.org/thesaurus/{identifier}",
+        )
+        self.importer.log = silent
+        self.importer.schemes = [{"resourceinstanceid": self.scheme_id}]
+        self.importer.concepts = [
+            {"resourceinstanceid": self.existing_concept_id},
+            {"resourceinstanceid": self.new_concept_id},
+        ]
+
+    def concept_tile_rows(self, concept_id, identifier):
+        return [
+            self.make_tile_row(
+                concept_id,
+                const.CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
+                self.part_of_scheme_reference(self.scheme_id, uuid.uuid4()),
+            ),
+            self.make_tile_row(
+                concept_id,
+                const.IDENTIFIER_NODEGROUP,
+                {const.IDENTIFIER_CONTENT_NODE: identifier},
+            ),
+        ]
+
+    def lifecycle_state_of(self, resource_id):
+        return ResourceInstance.objects.get(
+            pk=resource_id
+        ).resource_instance_lifecycle_state_id
+
+    def test_replaced_resources_past_draft_keep_their_state_and_get_identifiers(
+        self,
+    ):
+        # A Draft scheme locked and unlocked again is in Editing but was never
+        # published, so its concepts have no recorded identifiers yet.
+        self.importer.tile_replacement_plan = TileReplacementPlan(
+            replaced_resource_ids={
+                self.scheme_id,
+                self.existing_concept_id,
+            }
+        )
+
+        self.importer._post_import_identifier_setup()
+        self.importer._post_import_identifier_setup()
+
+        self.assertEqual(self.lifecycle_state_of(self.scheme_id), EDITING_STATE_ID)
+        self.assertEqual(
+            self.lifecycle_state_of(self.existing_concept_id), EDITING_STATE_ID
+        )
+        self.assertEqual(
+            self.lifecycle_state_of(self.new_concept_id), PUBLISHED_STATE_ID
+        )
+        self.assertCountEqual(
+            ResourceIdentifier.objects.filter(
+                resourceid__in=[self.existing_concept_id, self.new_concept_id]
+            ).values_list("resourceid", "identifier"),
+            [
+                (self.existing_concept_id, "300000001"),
+                (self.new_concept_id, "300000002"),
+            ],
+        )
+        self.assertEqual(
+            ConceptIdentifierCounter.objects.get(scheme_id=self.scheme_id).next_number,
+            300000003,
+        )
+        self.assertEqual(
+            TileModel.objects.filter(
+                resourceinstance_id=self.scheme_id,
+                nodegroup_id=const.NAMESPACE_NODEGROUP,
+            ).count(),
+            1,
+        )
+
+    def test_replaced_resources_still_draft_are_set_up_like_new_ones(self):
+        ResourceInstance.objects.filter(pk=self.scheme_id).update(
+            resource_instance_lifecycle_state_id=DRAFT_STATE_ID
+        )
+        ResourceIdentifier.objects.create(
+            resourceid_id=self.existing_concept_id,
+            identifier="41",
+            source="arches-lingo",
+            identifier_type="identifier",
+        )
+        self.importer.tile_replacement_plan = TileReplacementPlan(
+            replaced_resource_ids={
+                self.scheme_id,
+                self.existing_concept_id,
+                self.new_concept_id,
+            }
+        )
+
+        self.importer._post_import_identifier_setup()
+
+        self.assertEqual(self.lifecycle_state_of(self.scheme_id), PUBLISHED_STATE_ID)
+        self.assertEqual(
+            self.lifecycle_state_of(self.existing_concept_id), EDITING_STATE_ID
+        )
+        self.assertEqual(
+            self.lifecycle_state_of(self.new_concept_id), PUBLISHED_STATE_ID
+        )
+        self.assertCountEqual(
+            ResourceIdentifier.objects.filter(
+                resourceid__in=[self.existing_concept_id, self.new_concept_id]
+            ).values_list("resourceid", "identifier"),
+            [(self.existing_concept_id, "41"), (self.new_concept_id, "300000002")],
+        )
+        self.assertEqual(
+            ConceptIdentifierCounter.objects.get(scheme_id=self.scheme_id).next_number,
+            300000003,
+        )
+
+    def test_ignore_sets_up_new_concepts_and_leaves_the_existing_scheme_alone(self):
+        self.importer.imported_scheme_id = self.scheme_id
+        self.importer.schemes = []
+        self.importer.concepts = [{"resourceinstanceid": self.new_concept_id}]
+
+        self.importer._post_import_identifier_setup()
+
+        self.assertEqual(self.lifecycle_state_of(self.scheme_id), EDITING_STATE_ID)
+        self.assertEqual(
+            self.lifecycle_state_of(self.new_concept_id), PUBLISHED_STATE_ID
+        )
+        self.assertEqual(
+            list(
+                ResourceIdentifier.objects.filter(
+                    resourceid=self.new_concept_id
+                ).values_list("identifier", flat=True)
+            ),
+            ["300000002"],
+        )
+        self.assertFalse(
+            TileModel.objects.filter(
+                resourceinstance_id=self.scheme_id,
+                nodegroup_id=const.NAMESPACE_NODEGROUP,
+            ).exists()
+        )
+
+    def test_nothing_is_set_up_when_ignore_dropped_everything(self):
+        self.importer.imported_scheme_id = self.scheme_id
+        self.importer.schemes = []
+        self.importer.concepts = []
+
+        self.importer._post_import_identifier_setup()
+
+        self.assertEqual(self.lifecycle_state_of(self.new_concept_id), DRAFT_STATE_ID)
+        self.assertFalse(
+            ResourceIdentifier.objects.filter(resourceid=self.new_concept_id).exists()
+        )
+
+    def test_an_http_request_cannot_turn_identifier_setup_on(self):
+        request = HttpRequest()
+        request.method = "POST"
+        request.user = User.objects.get(username="admin")
+        request.POST["module"] = str(ETLModule.objects.get(slug="migrate-to-lingo").pk)
+        request.POST["load_id"] = str(uuid.uuid4())
+        request.POST["import_identifiers"] = "true"
+
+        importer = LingoResourceImporter(request=request)
+
+        self.assertFalse(importer.import_identifiers)

@@ -572,7 +572,17 @@ def delete_replaced_tiles(
 
 
 def log_tile_deletions(tiles_to_delete, transaction_id):
+    """Write a "tile delete" edit log entry for each tile an overwrite removes.
+
+    The child tiles the delete cascades to are logged too, and each entry keeps
+    the tile's parent and sort order in `newvalue`, so undoing the load can put
+    every tile back where it was. See utils.import_reversal.
+    """
     deleted_at = timezone.now()
+    tiles_and_their_children = TileModel.objects.filter(
+        Q(pk__in=tiles_to_delete.values("pk"))
+        | Q(parenttile__in=tiles_to_delete.values("pk"))
+    )
     edit_log_entries = (
         EditLog(
             resourceclassid=str(graph_id),
@@ -581,18 +591,32 @@ def log_tile_deletions(tiles_to_delete, transaction_id):
             tileinstanceid=str(tile_id),
             edittype="tile delete",
             oldvalue=tile_data,
+            newvalue={
+                "parenttile_id": str(parent_tile_id) if parent_tile_id else None,
+                "sortorder": sortorder,
+            },
             timestamp=deleted_at,
             note="replaced by SKOS import overwrite",
             transactionid=transaction_id,
         )
-        for tile_id, resource_id, graph_id, nodegroup_id, tile_data in (
-            tiles_to_delete.values_list(
-                "tileid",
-                "resourceinstance_id",
-                "resourceinstance__graph_id",
-                "nodegroup_id",
-                "data",
-            ).iterator(chunk_size=settings.BULK_IMPORT_BATCH_SIZE)
+        for (
+            tile_id,
+            resource_id,
+            graph_id,
+            nodegroup_id,
+            tile_data,
+            parent_tile_id,
+            sortorder,
+        ) in tiles_and_their_children.values_list(
+            "tileid",
+            "resourceinstance_id",
+            "resourceinstance__graph_id",
+            "nodegroup_id",
+            "data",
+            "parenttile_id",
+            "sortorder",
+        ).iterator(
+            chunk_size=settings.BULK_IMPORT_BATCH_SIZE
         )
     )
     for edit_log_batch in batched(edit_log_entries, settings.BULK_IMPORT_BATCH_SIZE):

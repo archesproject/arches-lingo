@@ -8,6 +8,7 @@ from arches.app.models import models
 from arches_lingo.etl_modules import migrate_to_lingo
 from arches_lingo.models import ConceptMatchRun, MatchLinkImport
 from arches_lingo.utils.concept_matching import MatchScope, run_detection
+from arches_lingo.utils.import_reversal import reverse_load_restoring_replaced_tiles
 from arches_lingo.utils.openrefine_round_trip.match_link_import import (
     apply_match_link_import,
 )
@@ -91,6 +92,18 @@ def load_lingo_resources_task(loadid, userid, kwargs={}):
             else _("Import failed")
         )
         notify_completion(message, user)
+
+
+@shared_task
+def reverse_lingo_load_task(loadid, userid):
+    logger = logging.getLogger(__name__)
+
+    try:
+        reverse_load_restoring_replaced_tiles(loadid)
+    except Exception as exception:
+        logger.error(exception, exc_info=True)
+        message = _("Import not undone: {}").format(exception)
+        notify_completion(message, User.objects.get(id=userid))
 
 
 @shared_task
