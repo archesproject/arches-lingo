@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 from django.views.generic import View
 
 from arches.app.utils.response import JSONErrorResponse, JSONResponse
@@ -20,7 +22,8 @@ class ThesaurusExportView(LingoExportMixin, View):
         response = exporter.start(request)
 
         if not response["success"]:
-            return JSONErrorResponse(content=response)
+            http_status = response.pop("http_status", HTTPStatus.INTERNAL_SERVER_ERROR)
+            return JSONErrorResponse(content=response, status=http_status)
 
         export_result = {"result": response["data"], "status": response["status"]}
         if "file" in response:

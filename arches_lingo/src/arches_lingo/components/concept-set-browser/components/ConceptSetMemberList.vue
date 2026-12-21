@@ -8,7 +8,7 @@ import Button from "openvue/button";
 import Checkbox from "openvue/checkbox";
 
 import LifecycleStateBadge from "@/arches_lingo/components/generic/LifecycleStateBadge.vue";
-import ReconciliationWorksheetExportButton from "@/arches_lingo/components/generic/ReconciliationWorksheetExportButton.vue";
+import ExportDialogButton from "@/arches_lingo/components/generic/ExportDialogButton.vue";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 import {
     getConceptIcon,
@@ -35,7 +35,7 @@ const emit = defineEmits<{
 const { $gettext } = useGettext();
 const route = useRoute();
 const router = useRouter();
-const { isEditor } = storeToRefs(useUserStore());
+const { canExport } = storeToRefs(useUserStore());
 const { selectedLanguage, systemLanguage } = storeToRefs(useLanguageStore());
 
 const currentConceptId = computed(() => {
@@ -146,8 +146,8 @@ function handleRemoveSelected() {
                 :disabled="selectedConceptIds.size === 0"
                 @click="handleRemoveSelected"
             />
-            <ReconciliationWorksheetExportButton
-                v-if="isEditor && props.setDetail.members.length > 0"
+            <ExportDialogButton
+                v-if="canExport && props.setDetail.members.length > 0"
                 :scope="{ concept_set_id: props.setDetail.id }"
             />
         </div>

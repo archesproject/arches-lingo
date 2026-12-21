@@ -2,20 +2,33 @@
 import { computed, ref, useId, useTemplateRef } from "vue";
 import { useGettext } from "vue3-gettext";
 import { storeToRefs } from "pinia";
+import { useToast } from "openvue/usetoast";
 
 import Button from "openvue/button";
 import Popover from "openvue/popover";
 import RadioButton from "openvue/radiobutton";
 
+import {
+    useConfirmDiscard,
+    useEditorDirtyState,
+} from "@/arches_lingo/composables/useEditorDirtyState.ts";
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
-import { ARROW_KEYS } from "@/arches_lingo/constants.ts";
+import {
+    ARROW_KEYS,
+    DEFAULT_ERROR_TOAST_LIFE,
+    ERROR,
+} from "@/arches_lingo/constants.ts";
 
 import type { PopoverMethods } from "openvue/popover";
+import type { Language } from "@/arches_vue_components/types";
 
 const { $gettext } = useGettext();
+const toast = useToast();
 
 const languageStore = useLanguageStore();
 const { selectedLanguage, availableLanguages } = storeToRefs(languageStore);
+const { isEditorDirty } = useEditorDirtyState();
+const { confirmDiscard } = useConfirmDiscard();
 
 const popover = useTemplateRef<PopoverMethods>("popover");
 const isLanguageSelectorVisible = ref(false);
@@ -30,8 +43,34 @@ function changeLanguage(code: string) {
     const language = availableLanguages.value.find(
         (availableLanguage) => availableLanguage.code === code,
     );
-    if (language && language.code !== selectedLanguage.value.code) {
-        languageStore.setSelectedLanguage(language);
+    if (!language || language.code === selectedLanguage.value.code) return;
+
+    // Switching languages reloads the page, which would discard an open edit.
+    if (isEditorDirty.value) {
+        confirmDiscard({
+            onDiscard: () => {
+                isEditorDirty.value = false;
+                switchLanguage(language);
+            },
+            onKeepEditing: () => {
+                highlightedCode.value = selectedLanguage.value.code;
+            },
+        });
+        return;
+    }
+    switchLanguage(language);
+}
+
+async function switchLanguage(language: Language) {
+    try {
+        await languageStore.setSelectedLanguage(language);
+    } catch (error) {
+        toast.add({
+            severity: ERROR,
+            life: DEFAULT_ERROR_TOAST_LIFE,
+            summary: $gettext("Unable to load translations"),
+            detail: error instanceof Error ? error.message : undefined,
+        });
     }
 }
 

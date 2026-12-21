@@ -18,6 +18,7 @@ from arches_lingo.views.api.lifecycle import LifecycleStatesView
 from arches_lingo.views.api.dashboard import DashboardStatsView
 from arches_lingo.views.api.edit_log import ResourceEditLogAPIView
 from arches_lingo.views.api.export import ThesaurusExportView
+from arches_lingo.views.api.thesaurus_import import ThesaurusImportView
 from arches_lingo.views.api.schemes import (
     SchemeDeleteView,
     SchemeLabelCountView,
@@ -94,7 +95,7 @@ from arches_lingo.views.api.user_profile import (
 
 handler400 = "arches.app.views.main.custom_400"
 handler403 = "arches.app.views.main.custom_403"
-handler404 = "arches.app.views.main.custom_404"
+handler404 = "arches_lingo.views.root.lingo_not_found"
 handler500 = "arches.app.views.main.custom_500"
 
 urlpatterns = [
@@ -212,6 +213,11 @@ urlpatterns = [
         "api/lingo/export",
         ThesaurusExportView.as_view(),
         name="api-lingo-export",
+    ),
+    path(
+        "api/lingo/import",
+        ThesaurusImportView.as_view(),
+        name="api-lingo-import",
     ),
     path(
         "api/lingo/concepts/missing-translations",
