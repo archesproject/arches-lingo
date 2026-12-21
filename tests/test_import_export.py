@@ -1069,6 +1069,7 @@ class ExportTests(TestCase):
             {
                 "success": False,
                 "message": "An unexpected error occurred during export.",
+                "http_status": HTTPStatus.INTERNAL_SERVER_ERROR,
             },
         )
         self.assertEqual(LoadEvent.objects.latest("load_start_time").status, "failed")
