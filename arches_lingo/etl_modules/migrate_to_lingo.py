@@ -15,6 +15,7 @@ from django.db import connection, transaction
 from django.db.models import FilteredRelation, OuterRef, Prefetch, Q, Subquery
 from django.db.models.expressions import RawSQL
 from django.db.models.functions import Coalesce
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 
 from arches.app.etl_modules.save import save_to_tiles
@@ -28,12 +29,13 @@ from arches.app.models.models import LoadStaging, NodeGroup, LoadEvent
 from arches.app.models.concept import Concept
 from arches.app.models.system_settings import settings
 from arches.app.tasks import notify_completion
+from arches.app.utils.decorators import user_created_transaction_match
 import arches.app.utils.task_management as task_management
 
 import arches_lingo.tasks as tasks
 import arches_lingo.const as const
 from arches_lingo.models import ConceptIdentifierCounter, SchemeURITemplate
-from arches_lingo.utils.concept_lifecycle import PUBLISHED_STATE_ID
+from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, PUBLISHED_STATE_ID
 from arches_lingo.utils.aat.deferred_indexing import (
     index_resources,
     recalculate_descriptors_for_resources,
@@ -53,9 +55,14 @@ from arches_lingo.utils.celery_thresholds import (
     get_celery_concept_count_threshold,
     get_import_celery_byte_size_limit,
 )
+from arches_lingo.utils.import_reversal import reverse_load_restoring_replaced_tiles
 from arches_lingo.utils.skos_reimport import (
     ReimportBlockedError,
-    delete_skos_sourced_tiles,
+    TileReplacementPlan,
+    delete_replaced_tiles,
+    fail_load_reusing_another_resources_legacy_ids,
+    keep_existing_tiles_matching,
+    keep_existing_tiles_matching_staged_tiles,
     normalize_overwrite_option,
     prepare_resources_for_reimport,
     save_to_tiles_replacing_skos_sourced_tiles,
@@ -140,10 +147,10 @@ class LingoResourceImporter(BaseImportModule):
             if request
             else kwargs.get("scheme_conceptid", None)
         )
+        # Only the command line sets this: it publishes the resources the
+        # load creates, which is not for every user who can run an import.
         self.import_identifiers = (
-            request.POST.get("import_identifiers", "").lower() == "true"
-            if request
-            else kwargs.get("import_identifiers", False)
+            False if request else kwargs.get("import_identifiers", False)
         )
         self.namespace_template = (
             request.POST.get("namespace_template", "")
@@ -155,7 +162,7 @@ class LingoResourceImporter(BaseImportModule):
             if request
             else kwargs.get("overwrite_option")
         )
-        self.replaced_resource_ids = set()
+        self.tile_replacement_plan = TileReplacementPlan()
         self.imported_scheme_id = None
         # See utils.skos.load_pinned_resource_ids.
         self.pinned_resource_ids = (
@@ -181,6 +188,27 @@ class LingoResourceImporter(BaseImportModule):
         # its own stdout; the ETL user interface and celery paths have nowhere
         # to print to, so the log is where the messages belong.
         self.log = logger.info
+
+    def reverse_load(self, loadid):
+        reverse_load_restoring_replaced_tiles(loadid)
+
+    # Arches' reverse() hands the work to its own task, which runs the base
+    # module's reverse_load rather than this one.
+    @method_decorator(user_created_transaction_match, name="dispatch")
+    def reverse(self, request, **kwargs):
+        loadid = self.loadid or request.POST.get("loadid")
+        try:
+            if task_management.check_if_celery_available():
+                tasks.reverse_lingo_load_task.apply_async([loadid, self.userid])
+            else:
+                self.reverse_load(loadid)
+        except Exception as error:
+            logger.exception(error)
+            return {
+                "success": False,
+                "data": {"title": _("Import not undone"), "message": str(error)},
+            }
+        return {"success": True, "data": ""}
 
     def get_schemes(self, request):
         schemes = (
@@ -467,7 +495,7 @@ class LingoResourceImporter(BaseImportModule):
         lifecycle_state_id = self._initial_lifecycle_state_id(graph_id)
 
         resource_rows = []
-        tile_rows = []
+        tiles_to_write = []
         validation_errors = []
         sortorder_counter = defaultdict(lambda: defaultdict(int))
 
@@ -502,20 +530,56 @@ class LingoResourceImporter(BaseImportModule):
 
                 sortorder = sortorder_counter[resource_id][nodegroup_id]
                 sortorder_counter[resource_id][nodegroup_id] += 1
-                tile_rows.append(
+                tiles_to_write.append(
                     (
-                        str(uuid.uuid4()),
-                        str(resource_id),
+                        uuid.uuid4(),
+                        resource_id,
                         nodegroup_id,
                         sortorder,
-                        tiledata_for_copy(build_tiledata(tile_value)),
+                        build_tiledata(tile_value),
                     )
                 )
 
         if validation_errors:
             raise TileValidationError(validation_errors)
 
+        loaded_resource_ids = [
+            resource_to_load["resourceinstanceid"]
+            for resource_to_load in resources_to_load
+        ]
+        repeated_tile_ids = self._keep_existing_tiles_matching(
+            tiles_to_write, loaded_resource_ids
+        )
+        delete_replaced_tiles(self.tile_replacement_plan, loaded_resource_ids)
+        tile_rows = [
+            (
+                str(tile_id),
+                str(resource_id),
+                nodegroup_id,
+                sortorder,
+                tiledata_for_copy(tiledata),
+            )
+            for tile_id, resource_id, nodegroup_id, sortorder, tiledata in (
+                tiles_to_write
+            )
+            if tile_id not in repeated_tile_ids
+        ]
         return load_resources_and_tiles(resource_rows, tile_rows, log=self.log)
+
+    def _keep_existing_tiles_matching(self, tiles_to_write, loaded_resource_ids):
+        replaced_resource_ids = self.tile_replacement_plan.replaced_resource_ids
+        if not replaced_resource_ids.intersection(loaded_resource_ids):
+            return set()
+        return keep_existing_tiles_matching(
+            [
+                (tile_id, resource_id, nodegroup_id, tiledata)
+                for tile_id, resource_id, nodegroup_id, _sortorder, tiledata in (
+                    tiles_to_write
+                )
+                if resource_id in replaced_resource_ids
+            ],
+            self.tile_replacement_plan,
+        )
 
     def populate_staging_table(
         self, cursor, concepts_to_load, nodegroup_lookup, node_lookup
@@ -1015,17 +1079,28 @@ class LingoResourceImporter(BaseImportModule):
     def _post_import_identifier_setup(self):
         """Record each concept's identifier and place the scheme in its state.
 
+        Every loaded concept without a recorded identifier gets one, since a
+        scheme can leave Draft without being published (locked, then unlocked
+        into Editing) and so without being numbered. Only resources that have
+        never been published change lifecycle state: those this load created,
+        and those it replaced while they were still Draft. An existing scheme
+        or concept past Draft keeps the state editors gave it, and a scheme
+        Ignore dropped from the load keeps its namespace.
+
         Expressed as set-based SQL rather than a pass over resource trees: the
         only thing needed per concept is the content of its identifier tile,
         and materialising every concept with all of its tiles to read one value
         dominated the load.
         """
+        loaded_resource_ids = self._loaded_resource_ids()
+        if not loaded_resource_ids:
+            return
         scheme_resourceid = str(
             self.imported_scheme_id or self.schemes[0]["resourceinstanceid"]
         )
         scheme_resource = models.ResourceInstance.objects.get(pk=scheme_resourceid)
 
-        if self.namespace_template:
+        if self.namespace_template and self.schemes:
             self._create_namespace_tile(scheme_resource)
 
         # Concepts carrying exactly one identifier tile, matching the previous
@@ -1046,7 +1121,11 @@ class LingoResourceImporter(BaseImportModule):
              GROUP BY identifier_tile.resourceinstanceid
             HAVING count(*) = 1
         """
-        query_parameters = {"scheme_id": scheme_resourceid}
+        query_parameters = {
+            "scheme_id": scheme_resourceid,
+            "loaded_resource_ids": list(loaded_resource_ids),
+            "resource_ids_to_set_up": self._resource_ids_to_set_up(),
+        }
 
         with connection.cursor() as cursor:
             cursor.execute(
@@ -1056,6 +1135,13 @@ class LingoResourceImporter(BaseImportModule):
                 SELECT concept_id, identifier, 'arches-lingo', 'identifier'
                   FROM ({concepts_with_one_identifier}) identified
                  WHERE identifier IS NOT NULL
+                   AND concept_id = ANY(%(loaded_resource_ids)s::uuid[])
+                   AND NOT EXISTS (
+                           SELECT 1
+                             FROM resource_identifiers existing
+                            WHERE existing.resourceid_id = identified.concept_id
+                              AND existing.source = 'arches-lingo'
+                       )
                 """,
                 query_parameters,
             )
@@ -1066,11 +1152,14 @@ class LingoResourceImporter(BaseImportModule):
                 f"""
                 UPDATE resource_instances
                    SET resource_instance_lifecycle_state_id = %(state_id)s::uuid
-                 WHERE resourceinstanceid IN (
-                           SELECT concept_id
-                             FROM ({concepts_with_one_identifier}) identified
+                 WHERE resourceinstanceid = ANY(%(resource_ids_to_set_up)s::uuid[])
+                   AND (
+                           resourceinstanceid IN (
+                               SELECT concept_id
+                                 FROM ({concepts_with_one_identifier}) identified
+                           )
+                           OR resourceinstanceid = %(scheme_id)s::uuid
                        )
-                    OR resourceinstanceid = %(scheme_id)s::uuid
                 """,
                 {**query_parameters, "state_id": str(lifecycle_state_id)},
             )
@@ -1096,7 +1185,34 @@ class LingoResourceImporter(BaseImportModule):
         )
         self.log(f"  recorded {identifier_count:,} concept identifiers")
 
+    def _loaded_resource_ids(self):
+        return {
+            str(resource["resourceinstanceid"])
+            for resource in self.schemes + self.concepts
+        }
+
+    def _resource_ids_to_set_up(self):
+        # Nothing moves a resource back to Draft, so one the load replaced
+        # while still Draft has never been published: set it up like a new one.
+        past_draft_resource_ids = {
+            str(resource_id)
+            for resource_id in models.ResourceInstance.objects.filter(
+                pk__in=self.tile_replacement_plan.replaced_resource_ids
+            )
+            .exclude(resource_instance_lifecycle_state_id=DRAFT_STATE_ID)
+            .values_list("pk", flat=True)
+        }
+        return list(self._loaded_resource_ids() - past_draft_resource_ids)
+
     def _create_namespace_tile(self, scheme_resource):
+        SchemeURITemplate.objects.update_or_create(
+            scheme=scheme_resource,
+            defaults={"url_template": self.namespace_template},
+        )
+        if models.TileModel.objects.filter(
+            resourceinstance=scheme_resource, nodegroup_id=const.NAMESPACE_NODEGROUP
+        ).exists():
+            return
         reference_datatype = self.datatype_factory.get_instance(REFERENCE_DATATYPE)
         namespace_type_tile_value = reference_datatype.transform_value_for_tile(
             "namespaces", controlledList=const.IDENTIFIER_TYPES_LIST_ID
@@ -1109,10 +1225,6 @@ class LingoResourceImporter(BaseImportModule):
             },
             nodegroup_id=const.NAMESPACE_NODEGROUP,
         ).save()
-        SchemeURITemplate.objects.update_or_create(
-            scheme=scheme_resource,
-            defaults={"url_template": self.namespace_template},
-        )
 
     def start(self, request):
         load_details = {"operation": "Lingo Thesaurus Import"}
@@ -1331,7 +1443,6 @@ class LingoResourceImporter(BaseImportModule):
                 # behind with nothing in it.
                 with report_elapsed("write schemes + concepts", log=self.log):
                     with tile_triggers_disabled(self.loadid), transaction.atomic():
-                        delete_skos_sourced_tiles(self.replaced_resource_ids)
                         self.load_directly(
                             cursor,
                             self.schemes,
@@ -1390,6 +1501,12 @@ class LingoResourceImporter(BaseImportModule):
                     cursor, self.loadid, concepts_to_migrate, concept_hierarchy
                 )
 
+            if self.tile_replacement_plan.replaced_resource_ids:
+                with report_elapsed("keep unchanged tiles", log=self.log):
+                    keep_existing_tiles_matching_staged_tiles(
+                        self.loadid, self.tile_replacement_plan
+                    )
+
             # Validate and save to tiles
             with report_elapsed("validate staged rows", log=self.log):
                 validation = self.validate(self.loadid)
@@ -1435,12 +1552,16 @@ class LingoResourceImporter(BaseImportModule):
                 )
         self._finalize_import()
 
+    def validate(self, loadid):
+        fail_load_reusing_another_resources_legacy_ids(loadid)
+        return {"success": True, "data": self.get_validation_result(loadid)}
+
     def _save_staged_tiles(self):
         save_function = save_to_tiles
-        if self.replaced_resource_ids:
+        if self.tile_replacement_plan.replaced_resource_ids:
             save_function = functools.partial(
                 save_to_tiles_replacing_skos_sourced_tiles,
-                replaced_resource_ids=self.replaced_resource_ids,
+                replacement_plan=self.tile_replacement_plan,
             )
         if self.skip_indexing:
             return save_to_tiles_without_indexing(
@@ -1453,9 +1574,13 @@ class LingoResourceImporter(BaseImportModule):
         self.imported_scheme_id = (
             self.schemes[0]["resourceinstanceid"] if self.schemes else None
         )
-        resources_to_load, self.replaced_resource_ids = prepare_resources_for_reimport(
+        resources_to_load, self.tile_replacement_plan = prepare_resources_for_reimport(
             self.schemes + self.concepts, self.overwrite_option
         )
+        if self.import_report is not None:
+            self.import_report.retired_concept_count = len(
+                self.tile_replacement_plan.retired_concept_ids
+            )
         self.schemes = [
             resource for resource in resources_to_load if resource["type"] == "Scheme"
         ]
