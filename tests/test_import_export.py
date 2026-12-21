@@ -9,10 +9,9 @@ from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core import management
-from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.core.files.uploadedfile import InMemoryUploadedFile, SimpleUploadedFile
 from django.core.management.base import CommandError
 from django.db import connection
 from django.http import HttpRequest
@@ -40,6 +39,10 @@ from arches.app.models.models import (
     Value,
 )
 from arches.app.utils.skos import SKOSReader
+from arches.extensions.controlled_lists.datatypes.datatypes import (
+    Reference,
+    ReferenceLabel,
+)
 from arches.extensions.controlled_lists.models import ListItem
 from arches.extensions.querysets.models import ResourceTileTree
 
@@ -58,6 +61,7 @@ from arches_lingo.const import (
     EXPORT_STATUS_QUEUED,
     FACET_URI,
     GUIDE_TERM_URI,
+    IDENTIFIER_TYPES_LIST_ID,
     LABEL_LIST_ID,
     LINGO_EDITOR_GROUP_NAME,
     LINGO_EXPORTER_GROUP_NAME,
@@ -67,7 +71,10 @@ from arches_lingo.const import (
     URI_CONTENT_NODE,
     URI_NODEGROUP,
 )
-from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
+from arches_lingo.etl_modules.migrate_to_lingo import (
+    LingoResourceImporter,
+    details as migrate_to_lingo_details,
+)
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.models import ConceptSet, ConceptSetMember
 from arches_lingo.tasks import export_lingo_resources_task
@@ -109,16 +116,19 @@ class ImportTests(TransactionTestCase):
 
     @classmethod
     def register_etl_module(cls):
-        from arches.management.commands.etl_module import Command as ETLModuleCommand
-
-        etl_cmd = ETLModuleCommand()
-        etl_cmd.register(
-            source=str(Path(settings.APP_ROOT) / "etl_modules" / "migrate_to_lingo.py")
+        """Migration 0026 registers the module; this only restores the row, for
+        tests on branches that predate it."""
+        ETLModule.objects.update_or_create(
+            etlmoduleid=migrate_to_lingo_details["etlmoduleid"],
+            defaults={
+                field: value
+                for field, value in migrate_to_lingo_details.items()
+                if field != "etlmoduleid"
+            },
         )
 
     def setUp(cls):
         """setUpClass doesn't work because the rollback fixture is applied after that."""
-        cls.register_etl_module()
         ViewTests.load_controlled_lists()
         ViewTests.load_ontology()
         ViewTests.load_graphs()
@@ -1061,7 +1071,6 @@ class SKOSConceptTypeTests(TestCase):
 class ImportCeleryThresholdTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        ImportTests.register_etl_module()
         cls.moduleid = ETLModule.objects.get(slug="migrate-to-lingo").pk
 
     @override_settings(LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT=10)
@@ -1166,7 +1175,6 @@ class SKOSImportReportTests(TestCase):
         self.assertIsNone(SkosImportReport().summary())
 
     def test_completed_import_notification_lists_what_was_not_imported(self):
-        ImportTests.register_etl_module()
         load_event = LoadEvent.objects.create(
             user_id=1,
             etl_module=ETLModule.objects.get(slug="migrate-to-lingo"),
@@ -1201,22 +1209,10 @@ class ExportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         ViewTests.setUpTestData()
-        cls.register_lingo_resource_exporter()
         cls.moduleid = ETLModule.objects.get(slug="export-lingo-resources").pk
         cls.test_scheme = ResourceInstance.objects.get(name="Test Scheme")
         cls.test_concept = ResourceInstance.objects.get(name="Concept 1")
         cls.tempfile_dir = os.path.join(PROJECT_TEST_ROOT, "data/archestemp")
-
-    @classmethod
-    def register_lingo_resource_exporter(cls):
-        from arches.management.commands.etl_module import Command as ETLModuleCommand
-
-        cmd = ETLModuleCommand()
-        cmd.register(
-            source=str(
-                Path(settings.APP_ROOT) / "etl_modules" / "lingo_resource_exporter.py"
-            )
-        )
 
     def tearDown(self):
         if hasattr(self, "file_path") and os.path.exists(self.file_path):
@@ -1409,6 +1405,25 @@ class ExportTests(TestCase):
         response = self._run_export(self.test_scheme.pk, "unsupported_format")
         self.assertFalse(response["success"])
 
+    @patch.object(
+        LingoResourceExporter, "run_export_task", side_effect=ValueError("boom")
+    )
+    def test_unexpected_export_failure_returns_a_readable_error(self, mock_run_export):
+        with self.assertLogs(
+            "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+        ):
+            response = self._run_export(self.test_scheme.pk, "xml")
+
+        self.assertEqual(
+            response,
+            {
+                "success": False,
+                "message": "An unexpected error occurred during export.",
+                "http_status": HTTPStatus.INTERNAL_SERVER_ERROR,
+            },
+        )
+        self.assertEqual(LoadEvent.objects.latest("load_start_time").status, "failed")
+
     def test_export_failure_sends_notification(self):
         admin_user = User.objects.get(username="admin")
         notifications_before = UserXNotification.objects.filter(
@@ -1494,6 +1509,16 @@ class ExportTests(TestCase):
 
         self.assertFalse(response["success"])
         self.assertIn("LINGO_CELERY_CONCEPT_COUNT_THRESHOLD", response["message"])
+        self.assertEqual(response["http_status"], HTTPStatus.SERVICE_UNAVAILABLE)
+
+    def test_export_of_an_unknown_resource_is_not_found(self):
+        with self.assertLogs(
+            "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+        ):
+            response = self._run_export(uuid.uuid4(), "ttl")
+
+        self.assertFalse(response["success"])
+        self.assertEqual(response["http_status"], HTTPStatus.NOT_FOUND)
 
     @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
     @patch("arches_lingo.tasks.export_lingo_resources_task.apply_async")
@@ -1582,26 +1607,47 @@ class ExportTests(TestCase):
             "someone else's set": (
                 {"concept_set_id": str(someone_elses_set.pk)},
                 "ttl",
+                HTTPStatus.NOT_FOUND,
             ),
-            "empty set": ({"concept_set_id": str(empty_set.pk)}, "ttl"),
+            "empty set": (
+                {"concept_set_id": str(empty_set.pk)},
+                "ttl",
+                HTTPStatus.BAD_REQUEST,
+            ),
             "empty query": (
                 {"query": json.dumps({"operator": "and", "conditions": []})},
                 "ttl",
+                HTTPStatus.BAD_REQUEST,
             ),
-            "unreadable query": ({"query": "not json"}, "ttl"),
+            "unreadable query": (
+                {"query": "not json"},
+                "ttl",
+                HTTPStatus.BAD_REQUEST,
+            ),
             "two scopes": (
                 {
                     "resourceid": str(self.test_scheme.pk),
                     "concept_set_id": str(empty_set.pk),
                 },
                 "ttl",
+                HTTPStatus.BAD_REQUEST,
             ),
             "unsupported format": (
                 {"concept_set_id": str(own_set.pk)},
                 "unsupported_format",
+                HTTPStatus.BAD_REQUEST,
+            ),
+            "unsupported format for a scheme": (
+                {"resourceid": str(self.test_scheme.pk)},
+                "unsupported_format",
+                HTTPStatus.BAD_REQUEST,
             ),
         }
-        for description, (scope_parameters, format) in invalid_exports.items():
+        for description, (
+            scope_parameters,
+            format,
+            expected_http_status,
+        ) in invalid_exports.items():
             with (
                 self.subTest(description),
                 self.assertLogs(
@@ -1610,6 +1656,7 @@ class ExportTests(TestCase):
             ):
                 response = self._start_export(scope_parameters, format)
                 self.assertFalse(response["success"])
+                self.assertEqual(response["http_status"], expected_http_status)
 
     @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
     @patch("arches_lingo.tasks.export_lingo_resources_task.apply_async")
@@ -1673,6 +1720,88 @@ class ExportTests(TestCase):
         ).count()
         self.assertEqual(notifications_after, notifications_before + 1)
         self.assertEqual(LoadEvent.objects.latest("load_start_time").status, "failed")
+
+
+class ImportFileErrorTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        ImportTests.register_etl_module()
+        cls.moduleid = ETLModule.objects.get(slug="migrate-to-lingo").pk
+
+    def test_malformed_upload_returns_a_readable_bad_request(self):
+        load_event = LoadEvent.objects.create(
+            user_id=1, etl_module_id=self.moduleid, status="running"
+        )
+        self.client.login(username="admin", password="admin")
+        truncated_file = SimpleUploadedFile(
+            "truncated.xml", b'<?xml version="1.0"?><rdf:RDF><skos:Concept'
+        )
+
+        with self.assertLogs(
+            "arches_lingo.etl_modules.migrate_to_lingo", level="ERROR"
+        ):
+            response = self.client.post(
+                reverse("etl_manager"),
+                {
+                    "action": "write",
+                    "module": str(self.moduleid),
+                    "load_id": str(load_event.loadid),
+                    "file": truncated_file,
+                },
+            )
+
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("truncated.xml could not be read", response.json()["message"])
+        load_event.refresh_from_db()
+        self.assertEqual(load_event.status, "failed")
+
+
+class SKOSPredicateTests(TestCase):
+    def write_statement(self, predicate_reference, statement_object):
+        return SKOSWriter().write_skos_from_triples(
+            {},
+            {
+                uuid.uuid4(): [
+                    {"predicate": [predicate_reference], "object": statement_object}
+                ]
+            },
+        )
+
+    def make_type_reference(self, uri, list_id, labels_by_language):
+        return Reference(
+            uri=uri,
+            list_id=list_id,
+            labels=[
+                ReferenceLabel(
+                    id=uuid.uuid4(),
+                    value=label,
+                    language_id=language_code,
+                    valuetype_id="prefLabel",
+                    list_item_id=uuid.uuid4(),
+                )
+                for language_code, label in labels_by_language.items()
+            ],
+        )
+
+    def test_identifier_with_a_translated_type_exports_as_dcterms_identifier(self):
+        identifier_type = self.make_type_reference(
+            "https://vocab.getty.edu/aat/300404012",
+            uuid.UUID(IDENTIFIER_TYPES_LIST_ID),
+            {"ar": "معرّف", "en": "identifier"},
+        )
+
+        rdf_graph = self.write_statement(identifier_type, "zzreview")
+
+        exported_graph = Graph().parse(
+            data=rdf_graph.serialize(format="pretty-xml"), format="xml"
+        )
+        self.assertEqual(
+            [
+                str(identifier)
+                for identifier in exported_graph.objects(None, DCTERMS.identifier)
+            ],
+            ["zzreview"],
+        )
 
 
 class ExportViewTests(TestCase):
@@ -1748,6 +1877,24 @@ class ExportViewTests(TestCase):
 
         self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
         self.assertFalse(response.json()["success"])
+
+    @patch.object(
+        LingoResourceExporter,
+        "start",
+        return_value={
+            "success": False,
+            "message": "needs a worker",
+            "http_status": HTTPStatus.SERVICE_UNAVAILABLE,
+        },
+    )
+    def test_refused_export_returns_the_exporters_status(self, mock_start):
+        self.client.force_login(self.lingo_editor)
+
+        response = self.client.post(self.export_url, self.export_payload)
+
+        self.assertEqual(response.status_code, HTTPStatus.SERVICE_UNAVAILABLE)
+        self.assertEqual(response.json()["message"], "needs a worker")
+        self.assertNotIn("http_status", response.json())
 
     @patch.object(
         LingoResourceExporter,

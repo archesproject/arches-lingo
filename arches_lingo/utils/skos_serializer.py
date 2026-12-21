@@ -53,6 +53,8 @@ nodegroup_alias: {
     "default_predicate": "<default_predicate_value>" (optional)
     "object_references_node": "<node_id>" (optional; emit one triple per resource
         the raw tile references, see expand_object_references)
+    "fallback_predicate": "<skos_predicate_value>" (optional; written when the
+        type in the tile has no RDF predicate, so the value isn't dropped)
 }
 """
 TILE_TREE_TO_TRIPLE_MAPPING = {
@@ -61,6 +63,7 @@ TILE_TREE_TO_TRIPLE_MAPPING = {
         "predicate": "appellative_status_ascribed_relation",
         "object": "appellative_status_ascribed_name_content",
         "object_language": "appellative_status_ascribed_name_language",
+        "fallback_predicate": "altLabel",
     },
     "identifier": {
         "predicate": "identifier_type",
@@ -70,6 +73,7 @@ TILE_TREE_TO_TRIPLE_MAPPING = {
         "predicate": "statement_type",
         "object": "statement_content",
         "object_language": "statement_language",
+        "fallback_predicate": "note",
     },
     # Concept Mappings:
     "top_concept_of": {
@@ -85,6 +89,7 @@ TILE_TREE_TO_TRIPLE_MAPPING = {
         "predicate": "classification_status_ascribed_relation",
         "object": "classification_status_ascribed_classification",
         "default_predicate": "broader",
+        "fallback_predicate": "broader",
         "object_references_node": CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID,
     },
     # Associated Concepts
@@ -92,6 +97,7 @@ TILE_TREE_TO_TRIPLE_MAPPING = {
         "predicate": "relation_status_ascribed_relation",
         "object": "relation_status_ascribed_comparate",
         "default_predicate": "related",
+        "fallback_predicate": "related",
         "object_references_node": RELATION_STATUS_ASCRIBED_COMPARATE_NODEID,
     },
     # Mapping/match relationships to concepts in other vocabularies. The comparate
@@ -102,6 +108,7 @@ TILE_TREE_TO_TRIPLE_MAPPING = {
         "object": "match_status_ascribed_comparate",
         "object_is_uri": True,
         "default_predicate": "mappingRelation",
+        "fallback_predicate": "mappingRelation",
     },
 }
 
@@ -165,8 +172,8 @@ def extract_triples_from_aliased_tiles(nodegroup_alias, tile_trees):
     for tile_tree in tile_trees:
         triple = defaultdict(str)
         for triple_component, node_alias in mapping.items():
-            if triple_component == "object_is_uri":
-                # A flag (not a node lookup) carried through to the writer.
+            if triple_component in ("object_is_uri", "fallback_predicate"):
+                # Values (not node lookups) carried through to the writer.
                 triple[triple_component] = node_alias
                 continue
             if triple_component == "object_references_node":

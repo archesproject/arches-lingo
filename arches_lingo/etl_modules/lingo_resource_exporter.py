@@ -4,6 +4,7 @@ import logging
 import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
 from io import BytesIO
 from itertools import batched
 from datetime import datetime
@@ -109,22 +110,23 @@ class LingoResourceExporter:
         self.load_event = load_event
 
         if scope_error:
-            return self._handle_error(scope_error)
+            return self._handle_error(scope_error, http_status=HTTPStatus.BAD_REQUEST)
 
         try:
             concept_count = self._count_concepts_in_scope(export_scope)
         except ConceptScopeError as error:
-            return self._handle_error(str(error))
+            return self._handle_error(str(error), http_status=error.http_status)
         if concept_count is None:
             error = _(
                 "The selected resource could not be found and cannot be exported."
             )
-            return self._handle_error(error)
+            return self._handle_error(error, http_status=HTTPStatus.NOT_FOUND)
 
         if concept_count > get_celery_concept_count_threshold():
             if not task_management.check_if_celery_available():
                 return self._handle_error(
-                    celery_unavailable_message(CONCEPT_COUNT_THRESHOLD_SETTING)
+                    celery_unavailable_message(CONCEPT_COUNT_THRESHOLD_SETTING),
+                    http_status=HTTPStatus.SERVICE_UNAVAILABLE,
                 )
             from arches_lingo import tasks as lingo_tasks
 
@@ -144,13 +146,10 @@ class LingoResourceExporter:
             }
 
         try:
-            response = self.run_export_task(export_scope, filename, format)
-            return response
+            return self.run_export_task(export_scope, filename, format)
         except Exception:
             logger.exception("Unexpected error during export (loadid=%s)", self.loadid)
-            error = _("An unexpected error occurred during export.")
-            self._handle_error(error)
-            raise
+            return self._handle_error(_("An unexpected error occurred during export."))
 
     @staticmethod
     def _parse_export_scope(parameters):
@@ -201,6 +200,11 @@ class LingoResourceExporter:
         ]
 
     def run_export_task(self, export_scope, filename=None, format="xml"):
+        if format not in SKOS_FORMATS and format not in CORE_ARCHES_FORMATS:
+            return self._handle_error(
+                _("The requested export format is not supported."),
+                http_status=HTTPStatus.BAD_REQUEST,
+            )
         if "resourceid" in export_scope:
             return self._run_resource_export(
                 export_scope["resourceid"], filename, format
@@ -209,25 +213,24 @@ class LingoResourceExporter:
         try:
             concept_ids = self._get_concept_ids_in_scope(export_scope)
         except ConceptScopeError as error:
-            return self._handle_error(str(error))
+            return self._handle_error(str(error), http_status=error.http_status)
         if not concept_ids:
-            return self._handle_error(_("There are no concepts to export."))
+            return self._handle_error(
+                _("There are no concepts to export."),
+                http_status=HTTPStatus.BAD_REQUEST,
+            )
 
         if format in SKOS_FORMATS:
             schemes, concepts = self.gather_concepts_for_export(concept_ids)
             output_files = self._serialize_as_skos(schemes, concepts, format)
-        elif format in CORE_ARCHES_FORMATS:
-            output_files = self._export_in_core_format([], concept_ids, format)
         else:
-            return self._handle_error(
-                _("The requested export format is not supported.")
-            )
+            output_files = self._export_in_core_format([], concept_ids, format)
         return self._save_and_finalize(output_files, filename)
 
     def _run_resource_export(self, resourceid, filename, format):
         if format in SKOS_FORMATS:
             output_files = self._export_as_skos(resourceid, format)
-        elif format in CORE_ARCHES_FORMATS:
+        else:
             scheme_ids, concept_ids = self._get_resource_ids_for_export(resourceid)
             if not scheme_ids and not concept_ids:
                 return {
@@ -235,9 +238,6 @@ class LingoResourceExporter:
                     "data": {"message": self.load_event.error_message},
                 }
             output_files = self._export_in_core_format(scheme_ids, concept_ids, format)
-        else:
-            error = _("The requested export format is not supported.")
-            return self._handle_error(error)
 
         return self._save_and_finalize(output_files, filename)
 
@@ -663,7 +663,7 @@ class LingoResourceExporter:
         )
         return schemes, concepts
 
-    def _handle_error(self, error):
+    def _handle_error(self, error, http_status=HTTPStatus.INTERNAL_SERVER_ERROR):
         self.load_event.status = "failed"
         self.load_event.error_message = str(error)
         self.load_event.save()
@@ -678,4 +678,4 @@ class LingoResourceExporter:
             if error:
                 message = f"{message}: {error}"
             notify_completion(message, self.user)
-        return {"success": False, "message": error}
+        return {"success": False, "message": error, "http_status": http_status}
