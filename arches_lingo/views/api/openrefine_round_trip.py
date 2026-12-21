@@ -23,11 +23,11 @@ from arches_lingo.utils.openrefine_round_trip.worksheet_export import (
 )
 
 
-def invalid_request_response(message):
+def request_error_response(request_error):
     return JSONErrorResponse(
         title=_("Invalid request."),
-        message=message,
-        status=HTTPStatus.BAD_REQUEST,
+        message=str(request_error),
+        status=request_error.http_status,
     )
 
 
@@ -38,7 +38,7 @@ class ReconciliationWorksheetView(LingoEditorMixin, View):
         try:
             worksheet = build_worksheet(request.body, request.user)
         except RoundTripRequestError as request_error:
-            return invalid_request_response(str(request_error))
+            return request_error_response(request_error)
 
         response = HttpResponse(worksheet, content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = (
@@ -61,7 +61,7 @@ class MatchLinkImportPreviewView(LingoEditorMixin, View):
                 )
             )
         except RoundTripRequestError as request_error:
-            return invalid_request_response(str(request_error))
+            return request_error_response(request_error)
 
 
 class MatchLinkImportApplyView(LingoEditorMixin, View):
@@ -71,7 +71,7 @@ class MatchLinkImportApplyView(LingoEditorMixin, View):
         try:
             match_link_import = start_match_link_import(pk, request.user)
         except RoundTripRequestError as request_error:
-            return invalid_request_response(str(request_error))
+            return request_error_response(request_error)
         return JsonResponse(
             serialize_match_link_import(match_link_import),
             status=(
