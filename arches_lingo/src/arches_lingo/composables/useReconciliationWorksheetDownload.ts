@@ -1,5 +1,3 @@
-import { ref } from "vue";
-
 import { storeToRefs } from "pinia";
 import { useGettext } from "vue3-gettext";
 import { useToast } from "openvue/usetoast";
@@ -18,13 +16,10 @@ export function useReconciliationWorksheetDownload() {
     const toast = useToast();
     const { selectedLanguage } = storeToRefs(useLanguageStore());
 
-    const isDownloading = ref(false);
-
     async function downloadWorksheet(
         scope: ReconciliationWorksheetScope,
         requestedFilename?: string,
     ): Promise<boolean> {
-        isDownloading.value = true;
         try {
             const worksheet = await downloadReconciliationWorksheet(
                 scope,
@@ -45,8 +40,6 @@ export function useReconciliationWorksheetDownload() {
                 detail: error instanceof Error ? error.message : undefined,
             });
             return false;
-        } finally {
-            isDownloading.value = false;
         }
     }
 
@@ -70,5 +63,5 @@ export function useReconciliationWorksheetDownload() {
         ].join("-");
     }
 
-    return { isDownloading, downloadWorksheet };
+    return { downloadWorksheet };
 }

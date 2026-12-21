@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId } from "vue";
+import { computed, ref, useId } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import { useToast } from "openvue/usetoast";
@@ -22,10 +22,13 @@ import {
     SUCCESS,
 } from "@/arches_lingo/constants.ts";
 
-import type { ExportedFile } from "@/arches_lingo/types.ts";
+import type {
+    ExportedFile,
+    ThesaurusExportScope,
+} from "@/arches_lingo/types.ts";
 
-// A CSV of the scheme's concepts for reconciling in OpenRefine; it downloads
-// straight away instead of going through the background export.
+// A CSV of the concepts for reconciling in OpenRefine; it downloads straight
+// away instead of going through the background export.
 const RECONCILIATION_WORKSHEET_FORMAT = "reconciliation-worksheet";
 
 const { $gettext } = useGettext();
@@ -33,10 +36,23 @@ const toast = useToast();
 const { downloadWorksheet } = useReconciliationWorksheetDownload();
 const { isEditor } = useUserStore();
 
-const props = defineProps<{
-    resourceId: string;
-    resourceName: string | undefined;
+const { scope } = defineProps<{
+    scope: ThesaurusExportScope;
 }>();
+
+// The worksheet feeds the match-link import, which only editors can run, and
+// it covers a whole scheme, set or search rather than part of a hierarchy.
+const isWorksheetAvailable = isEditor && !("concept_id" in scope);
+
+const dialogHeader = computed(() => {
+    if ("concept_set_id" in scope) {
+        return $gettext("Export Concept Set");
+    }
+    if ("query" in scope) {
+        return $gettext("Export Search Results");
+    }
+    return $gettext("Export Thesauri");
+});
 
 const loading = ref(false);
 const visible = ref(true);
@@ -50,8 +66,7 @@ const exportformatOptions = ref([
     { label: "RDF/XML", value: "rdf", disabled: false },
     { label: "CSV", value: "csv", disabled: false },
     { label: "JSON-LD", value: "jsonld", disabled: false },
-    // The worksheet feeds the match-link import, which only editors can run.
-    ...(isEditor
+    ...(isWorksheetAvailable
         ? [
               {
                   label: $gettext("Reconciliation worksheet (OpenRefine)"),
@@ -82,7 +97,7 @@ function notifyExportQueued() {
         life: QUEUED_EXPORT_TOAST_LIFE,
         summary: $gettext("Export queued"),
         detail: $gettext(
-            "This thesaurus is large, so it is being exported in the background. A download link will appear in the Notifications panel when it is ready.",
+            "This export is large, so it is being prepared in the background. A download link will appear in the Notifications panel when it is ready.",
         ),
     });
 }
@@ -104,12 +119,12 @@ async function exportThesauri() {
         return;
     }
 
-    if (exportFormat.value === RECONCILIATION_WORKSHEET_FORMAT) {
+    if (
+        exportFormat.value === RECONCILIATION_WORKSHEET_FORMAT &&
+        !("concept_id" in scope)
+    ) {
         loading.value = true;
-        const isDownloaded = await downloadWorksheet(
-            { scheme_id: props.resourceId },
-            fileName.value,
-        );
+        const isDownloaded = await downloadWorksheet(scope, fileName.value);
         loading.value = false;
         if (isDownloaded) {
             visible.value = false;
@@ -120,7 +135,7 @@ async function exportThesauri() {
     loading.value = true;
     try {
         const exportResponse = await exportThesaurus(
-            props.resourceId,
+            scope,
             exportFormat.value,
             fileName.value || undefined,
         );
@@ -136,7 +151,7 @@ async function exportThesauri() {
         toast.add({
             severity: ERROR,
             life: DEFAULT_ERROR_TOAST_LIFE,
-            summary: $gettext("Unable to export thesaurus"),
+            summary: $gettext("Unable to export"),
             detail:
                 (error as Error).message ||
                 $gettext("An unexpected error occurred during export."),
@@ -152,7 +167,7 @@ async function exportThesauri() {
         v-model:visible="visible"
         position="center"
         :draggable="false"
-        :header="$gettext('Export Thesauri')"
+        :header="dialogHeader"
         :close-on-escape="true"
         :modal="true"
         :pt="{
@@ -203,7 +218,7 @@ async function exportThesauri() {
                 <span class="loading-message">
                     {{
                         $gettext(
-                            "Preparing your export. This may take a moment for larger thesauri.",
+                            "Preparing your export. This may take a moment for larger exports.",
                         )
                     }}
                 </span>

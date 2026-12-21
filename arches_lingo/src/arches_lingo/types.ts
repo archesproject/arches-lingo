@@ -36,6 +36,7 @@ export interface AppSettings {
     arches_version: string;
     lingo_version: string;
     accessibility_mode: boolean;
+    language_code: string;
 }
 
 export interface DisplayedRowRefAndSetter {
@@ -478,6 +479,12 @@ export interface ExportedFile {
     url: string;
 }
 
+export type ThesaurusExportScope =
+    | { scheme_id: string }
+    | { concept_id: string }
+    | { concept_set_id: number }
+    | { query: AdvancedSearchQuery };
+
 export type ThesaurusExportResponse =
     | { status: "queued" }
     | { status: "complete"; file: ExportedFile };
@@ -513,10 +520,10 @@ export interface EditLogEntry {
     edittype_label: string;
     timestamp: string;
     userid: string;
-    user_firstname: string;
-    user_lastname: string;
+    user_firstname?: string;
+    user_lastname?: string;
     user_username: string;
-    user_email: string;
+    user_email?: string;
     nodegroupid: string | null;
     tileinstanceid: string | null;
     card_name: string | null;

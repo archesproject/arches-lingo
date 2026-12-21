@@ -55,14 +55,14 @@ function mountResults(props: {
         props: {
             results: searchResponse(),
             loading: false,
-            worksheetQuery: null,
+            exportQuery: null,
             ...props,
         },
         global: {
             plugins: [OpenVue],
             stubs: {
                 LifecycleStateBadge: true,
-                ReconciliationWorksheetExportButton: true,
+                ExportDialogButton: true,
             },
         },
     });

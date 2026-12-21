@@ -5,8 +5,6 @@ from django.db import transaction
 
 from arches.app.functions.base import BaseFunction
 from arches.app.models.models import (
-    CardModel,
-    CardXNodeXWidget,
     GraphModel,
     Node,
     ResourceIdentifier,
@@ -14,6 +12,7 @@ from arches.app.models.models import (
     TileModel,
 )
 from arches.app.models.tile import Tile
+from arches.app.utils import task_management
 
 from arches.extensions.controlled_lists.models import ListItem
 from arches_lingo.const import (
@@ -30,7 +29,14 @@ from arches_lingo.models import ConceptIdentifierCounter, SchemeURITemplate
 from arches_lingo.utils.concept_identifier_allocator import (
     allocate_concept_identifier_number,
 )
-
+from arches_lingo.tasks import reindex_scheme_after_lifecycle_change_task
+from arches_lingo.utils.identifier_resolution import validated_scheme_identifier
+from arches_lingo.utils.resource_edit_log import record_lifecycle_state_changes
+from arches_lingo.utils.scheme_lifecycle_cascade import (
+    is_too_large_for_a_request,
+    refuse_lifecycle_change_without_celery,
+    reindex_scheme_after_lifecycle_change,
+)
 
 IDENTIFIER_TYPE_LIST_ITEM_ID = uuid.UUID("d8ba08f9-b265-4288-9412-857c77fe2581")
 
@@ -46,6 +52,18 @@ ACTIVE_RESOURCE_INSTANCE_LIFECYCLE_STATE_ID = uuid.UUID(
 RETIRED_RESOURCE_INSTANCE_LIFECYCLE_STATE_ID = uuid.UUID(
     "9d2e1c0b-7a6b-4b3d-8c1a-0f2d9e6b0a7c"
 )
+
+
+def reindex_after_commit(scheme_id, new_state_id, cascaded_concept_count):
+    if (
+        is_too_large_for_a_request(cascaded_concept_count)
+        and task_management.check_if_celery_available()
+    ):
+        reindex_scheme_after_lifecycle_change_task.apply_async(
+            args=[str(scheme_id), str(new_state_id)]
+        )
+    else:
+        reindex_scheme_after_lifecycle_change(scheme_id, new_state_id)
 
 
 details = {
@@ -81,6 +99,9 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                 scheme_resource_instance_id=scheme_resource_instance_id,
             )
         )
+        refuse_lifecycle_change_without_celery(
+            related_non_retired_concepts_queryset.count()
+        )
 
         is_scheme_promoting_to_active = (
             current_state.id
@@ -113,10 +134,22 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     related_non_retired_concepts_queryset=related_non_retired_concepts_queryset,
                 )
 
-            if related_non_retired_concepts_queryset.exists():
-                related_non_retired_concepts_queryset.update(
-                    resource_instance_lifecycle_state_id=new_state.id
+            record_lifecycle_state_changes(
+                related_non_retired_concepts_queryset.values("pk"),
+                new_state.id,
+                user=getattr(request, "user", None),
+                transaction_id=uuid.uuid4(),
+            )
+            cascaded_concept_count = related_non_retired_concepts_queryset.update(
+                resource_instance_lifecycle_state_id=new_state.id
+            )
+            # The identifier and URI tiles above are written without indexing,
+            # so the reindex covers them as well as the new states.
+            transaction.on_commit(
+                lambda: reindex_after_commit(
+                    scheme_resource_instance_id, new_state.id, cascaded_concept_count
                 )
+            )
 
     def _get_related_non_retired_concepts_for_scheme(
         self,
@@ -203,6 +236,9 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     SCHEME_IDENTIFIER_CONTENT_NODE
                 )
             if scheme_identifier_value:
+                scheme_identifier_value = validated_scheme_identifier(
+                    scheme_identifier_value, scheme_resource_instance_id
+                )
                 ResourceIdentifier.objects.create(
                     resourceid_id=scheme_resource_instance_id,
                     identifier=scheme_identifier_value,
@@ -240,7 +276,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
                     resourceid=scheme_resource_instance_id,
                     parenttile=None,
                 )
-                tile.data = self._get_nodegroup_data_with_widget_defaults(
+                tile.data = self._get_nodegroup_data_with_defaults(
                     nodegroup_id=uri_nodegroup_id,
                     resourceinstance_id=scheme_resource_instance_id,
                 )
@@ -289,7 +325,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
             count=len(draft_concept_resource_instance_ids),
         )
 
-        default_identifier_tile_data = self._get_nodegroup_data_with_widget_defaults(
+        default_identifier_tile_data = self._get_nodegroup_data_with_defaults(
             nodegroup_id=identifier_nodegroup_id,
             resourceinstance_id=draft_concept_resource_instance_ids[0],
         )
@@ -378,7 +414,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
             for existing_uri_tile in existing_uri_tiles
         }
 
-        default_uri_tile_data = self._get_nodegroup_data_with_widget_defaults(
+        default_uri_tile_data = self._get_nodegroup_data_with_defaults(
             nodegroup_id=uri_nodegroup_id,
             resourceinstance_id=concept_resource_instance_ids[0],
         )
@@ -430,7 +466,7 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
         if uri_tiles_to_update:
             TileModel.objects.bulk_update(uri_tiles_to_update, ["data"])
 
-    def _get_nodegroup_data_with_widget_defaults(
+    def _get_nodegroup_data_with_defaults(
         self,
         nodegroup_id,
         resourceinstance_id,
@@ -441,22 +477,14 @@ class UpdateConceptLifecycleStatesForScheme(BaseFunction):
             parenttile=None,
         )
 
-        card_model = (
-            CardModel.objects.filter(nodegroup_id=nodegroup_id).only("cardid").first()
-        )
-        if not card_model:
-            return blank_tile.data
-
-        for card_node_widget in CardXNodeXWidget.objects.filter(
-            card_id=card_model.cardid
-        ).only("node_id", "config"):
-            widget_configuration = card_node_widget.config
-            default_value = widget_configuration.get("defaultValue")
-
+        for node in Node.objects.filter(nodegroup_id=nodegroup_id).only(
+            "nodeid", "config"
+        ):
+            default_value = (node.config or {}).get("defaultValue")
             if default_value is None:
                 continue
 
-            node_id = str(card_node_widget.node_id)
+            node_id = str(node.nodeid)
             if node_id in blank_tile.data and blank_tile.data[node_id] is None:
                 blank_tile.data[node_id] = default_value
 
