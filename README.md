@@ -43,7 +43,7 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
     )
     ```
 
-3. Make sure the following settings are added to your project:
+3. Make sure the following settings are in your project. A project created with Arches 8.2 already has `ELASTICSEARCH_CUSTOM_INDEXES` with the references index and the References entry in `TERM_SEARCH_TYPES`, and inherits `REFERENCES_INDEX_NAME` from Arches, so it only needs `ES_MAPPING_MODIFIER_CLASSES`. A project created with an earlier version needs all of them:
     ```
     REFERENCES_INDEX_NAME = "references"
     ELASTICSEARCH_CUSTOM_INDEXES = [
@@ -96,6 +96,15 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
     ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     ```
 
+    `arches_lingo.urls` already includes `arches.urls` and the urls of the bundled querysets, vue components and controlled lists applications. A project created with Arches 8.2 adds those itself, so remove these lines from its `urls.py`; including them twice gives duplicate URL namespace warnings when Django starts:
+    ```
+    urlpatterns.append(path("", include("arches.extensions.querysets.urls")))
+    urlpatterns.append(path("", include("arches.extensions.vue_components.urls")))
+    urlpatterns.append(path("", include("arches.extensions.controlled_lists.urls")))
+
+    urlpatterns.append(path("", include("arches.urls")))
+    ```
+
     When Lingo runs as its own project, a fallback route serves Lingo's not-found page, with HTTP 404, for any address nothing else matches. A host project that includes Lingo's urls doesn't get this route, because it would hide every route the host lists after Lingo's. Unknown addresses there get the project's usual 404 page; if you want Lingo's instead, add the same route at the very end of your own `urlpatterns`:
     ```
     from django.urls import re_path
@@ -109,7 +118,7 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
 
 6. Configure language support
 
-    Arches Lingo uses cookie-based language switching (via Django's `django_language` cookie) rather than URL-based language prefixes. If you are running Lingo as a standalone project, ensure the following are set in your project settings:
+    Arches Lingo uses cookie-based language switching (via Django's `django_language` cookie) rather than URL-based language prefixes. Projects created with Arches 8.2 already include `LocaleMiddleware`. If you are running Lingo as a standalone project, or your project was created with an earlier version, ensure the following are set in your project settings:
 
     ```python
     MIDDLEWARE = [
