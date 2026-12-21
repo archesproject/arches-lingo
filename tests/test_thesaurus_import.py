@@ -91,6 +91,15 @@ class ThesaurusImportViewTests(TestCase):
                 HTTPStatus.BAD_REQUEST,
                 "Not a SKOS file",
             ),
+            (
+                {
+                    "success": False,
+                    "message": "1 existing Schemes or Concepts cannot be overwritten",
+                    "http_status": HTTPStatus.CONFLICT,
+                },
+                HTTPStatus.CONFLICT,
+                "1 existing Schemes or Concepts cannot be overwritten",
+            ),
         )
         self.client.force_login(self.lingo_editor)
 
