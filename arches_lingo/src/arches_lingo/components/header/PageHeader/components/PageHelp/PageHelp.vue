@@ -3,7 +3,7 @@ import { nextTick, ref, useTemplateRef } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import Button from "openvue/button";
-import PageHelpPanel from "@/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel.vue";
+import PageHelpPanel from "@/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/PageHelpPanel.vue";
 
 import type { ComponentPublicInstance } from "vue";
 
