@@ -581,11 +581,11 @@ class ConceptBuilder:
             if parent in working_path:
                 logger.warning(
                     _(
-                        "Cycle detected in concept hierarchy: %s already appears in "
-                        "the current path and will be skipped. Path: %s"
+                        "Cycle detected in concept hierarchy: %(parent)s already "
+                        "appears in the current path and will be skipped. "
+                        "Path: %(path)s"
                     ),
-                    parent,
-                    working_path,
+                    {"parent": parent, "path": working_path},
                 )
                 continue
             forked_path = working_path[:]
