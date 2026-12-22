@@ -1,0 +1,4509 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:156
+msgid "\"%{absorbed}\" is a draft and has no URI yet, so no exactMatch is recorded."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:69
+msgid "\"%{name}\" has %{count} direct child concept(s). How should they be handled when it is deleted?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:77
+msgid "\"%{name}\" has %{count} direct child concept(s). How should they be handled when it is retired?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:58
+msgid "\"%{name}\" has %{count} direct child concept(s). How should they be handled?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:124
+msgid "\"%{survivor}\" sits beneath \"%{absorbed}\", so the children can only be attached to their existing parents."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeTileCard.vue:45
+msgid "(empty)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/PageHeader.vue:70
+#: arches_lingo/src/arches_lingo/components/sidenav/SideNav.vue:17
+msgid "%{appName} navigation"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:138
+msgid "%{count} (%{reason})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:417
+msgid "%{count} concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:35
+msgid "%{count} concepts · %{updated}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:241
+msgid "%{count} concepts added to set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:296
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:184
+msgid "%{count} concepts removed from set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/CountTag.vue:21
+msgid "%{count} entry"
+msgid_plural "%{count} entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunProgress.vue:54
+msgid "%{count} found so far"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportPreview.vue:54
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:124
+msgid "%{count} link checked"
+msgid_plural "%{count} links checked"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/composables/useMatchLinkImport.ts:153
+msgid "%{count} match link added"
+msgid_plural "%{count} match links added"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:64
+msgid "%{count} matching concept"
+msgid_plural "%{count} matching concepts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/NotificationInteraction.vue:87
+msgid "%{count} new notification"
+msgid_plural "%{count} new notifications"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:141
+msgid "%{count} pair"
+msgid_plural "%{count} pairs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSelect.vue:54
+msgid "%{count} pair — %{started} — %{creator}"
+msgid_plural "%{count} pairs — %{started} — %{creator}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:462
+msgid "%{count} paths"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:176
+msgid "%{count} recorded on one side only, because the other concept cannot be edited."
+msgid_plural "%{count} recorded on one side only, because the other concepts cannot be edited."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:249
+msgid "%{count} result found"
+msgid_plural "%{count} results found"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:142
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:77
+msgid "%{count} results found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:214
+msgid "%{count} schemes selected"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparisonSection.vue:119
+msgid "%{count} selected"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunProgress.vue:44
+msgid "%{elapsed} elapsed"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:125
+msgid "%{facetType} (%{group})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/UserInteraction.vue:36
+msgid "%{firstName} %{lastName}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:50
+msgid "%{label}: %{count}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:143
+msgid "%{language} (%{code}): %{count}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunProgress.vue:39
+msgid "%{minutes}m %{seconds}s"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:55
+msgid "%{n} hr ago"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:53
+msgid "%{n} min ago"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:57
+msgid "%{n}d ago"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSelect.vue:49
+msgid "%{name} — %{count} pair — %{started} — %{creator}"
+msgid_plural "%{name} — %{count} pairs — %{started} — %{creator}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSelect.vue:34
+msgid "%{name} — %{pending} of %{total} left to review"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:132
+msgid "%{name}, %{type}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:197
+msgid "%{oneWay} %{skipped}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSelect.vue:35
+msgid "%{pending} of %{total} left to review"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/usePageTitle.ts:26
+msgid "%{routeTitle}: %{detail}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunProgress.vue:43
+msgid "%{seconds}s"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ComponentManager/ComponentManager.vue:190
+msgid "%{section} saved"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:899
+msgid "%{uri} (opens in a new tab)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:151
+msgid "+%{count} more language"
+msgid_plural "+%{count} more languages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:15
+msgid "A concept is a single idea in a scheme. Concepts form a hierarchy, and a concept can sit under more than one parent (polyhierarchy)."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue:47
+msgid "a deleted concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:62
+msgid "A form that is not meant for display, such as a common misspelling. It helps search find the concept and is exported as skos:hiddenLabel."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:93
+msgid "A large export runs in the background, and a download link appears in the Notifications panel when it is ready. A SKOS export of a concept set or search results also includes the schemes its concepts belong to."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportUpload.vue:56
+msgid "A reconciliation worksheet can be uploaded as it is once its match_uri column is filled in, for example in OpenRefine from the reconciled column's matched entity URI. Rows left without a match_uri are skipped. Separate several URIs in one cell with |."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:21
+msgid "A scheme is the top-level container for a vocabulary and holds all of its concepts. Editors create one from the New Scheme card on the Schemes list."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:41
+msgid "a scheme since removed"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:33
+msgid "A short code for the scheme, such as %{exampleIdentifier}. It fills the %{schemePlaceholder} placeholder in the URI template, and no two schemes can share one, even with different capitalization. Use only letters, numbers, hyphens and underscores."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:48
+msgid "A synonym, abbreviation or variant spelling that helps people find the concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/SortAndFilterControls.vue:14
+msgid "A to Z"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/PageHelpPanel.vue:74
+msgid "A web-based tool for creating and managing controlled vocabularies and thesauri."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportUpload.vue:63
+msgid "A worksheet value that begins with =, + or @ is exported with a leading apostrophe, so that a spreadsheet does not run it as a formula. Remove the apostrophe in OpenRefine before reconciling that column."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:172
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:43
+msgid "Across schemes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:194
+msgid "Action"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:266
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:500
+msgid "Actions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:515
+msgid "Add"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:481
+msgid "Add %{count} concepts to set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:82
+msgid "Add %{count} link"
+msgid_plural "Add %{count} links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeCard.vue:97
+msgid "Add a new thesaurus, manage concept hierarchies"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:187
+msgid "Add a search condition first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:478
+msgid "Add all %{count} results to set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue:102
+msgid "Add Associated Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:94
+msgid "Add child"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:548
+msgid "Add Child"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:189
+msgid "Add Condition"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/ContributorsPage.vue:115
+msgid "Add Contributor"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue:133
+msgid "Add current concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:196
+msgid "Add Group"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:414
+msgid "Add Hierarchical Parent"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:253
+msgid "Add Image"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesEditor.vue:381
+msgid "Add images, image titles, and descriptions to help illustrate features of the concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelViewer.vue:86
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelViewer.vue:93
+msgid "Add Label"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue:153
+msgid "Add Matched Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceViewer.vue:70
+msgid "Add Namespace"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:94
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:94
+msgid "Add Note"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteEditor.vue:124
+msgid "Add notes to define and provide context for concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:574
+msgid "Add or edit resource name information."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseViewer.vue:71
+msgid "Add Rights"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/SourcesPage.vue:66
+msgid "Add Source"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeStandard/components/SchemeStandardViewer.vue:70
+msgid "Add Standard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useReconciliationService.ts:65
+msgid "Add this URL as a standard reconciliation service in OpenRefine to match spreadsheet values against published schemes."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useReconciliationService.ts:51
+msgid "Add this URL as a standard reconciliation service in OpenRefine to match spreadsheet values against this scheme."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useReconciliationService.ts:58
+msgid "Add this URL as a standard reconciliation service in OpenRefine, then choose \"%{scheme}\" as the type to reconcile against."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:336
+msgid "Add to Set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:839
+msgid "Add Top Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:110
+msgid "Adding links…"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:77
+msgid "Addresses such as %{schemeAddress} and %{conceptAddress} open a scheme or concept by its identifier. If nothing matches, a not-found page links you back to the schemes and the dashboard."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:10
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavNavigation.vue:37
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:340
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:53
+#: arches_lingo/src/arches_lingo/routes.ts:56
+msgid "Advanced Search"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:148
+msgid "All concepts have a preferred label in this language."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportPreview.vue:78
+msgid "All links"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:132
+msgid "All password fields are required."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:152
+msgid "All results selected"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:74
+msgid "All retired concepts within this scheme will be moved to Editing state."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:211
+msgid "All schemes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/components/LifecycleStateFilter.vue:26
+msgid "All states"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:65
+msgid "All time"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:129
+msgid "already dismissed, linked or merged"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue:132
+msgid "Already in set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:65
+msgid "Already linked"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:66
+msgid "Already linked with another match type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparisonSection.vue:67
+msgid "Already on \"%{name}\""
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeCard.vue:26
+msgid "Already present"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:74
+msgid "Also Instance Of"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:44
+msgid "Alternative label"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:161
+msgid "An error occurred."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:157
+msgid "An unexpected error occurred during export."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchQueryBuilder.vue:62
+msgid "and"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:229
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:39
+msgid "AND"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:499
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:1068
+msgid "Anonymous"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:175
+msgid "Any language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:178
+msgid "Any scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:174
+msgid "Any type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/PageHelpPanel.vue:70
+#: arches_lingo/src/arches_lingo/composables/usePageTitle.ts:36
+msgid "Arches Lingo"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/ArchesLingoBadge.vue:57
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/ArchesLingoBadge.vue:72
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:75
+msgid "Arches Logo"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:79
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:311
+msgid "Are you sure you want to delete \"%{name}\"?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:255
+msgid "Are you sure you want to delete relationship to parent?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelViewer.vue:53
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelViewer.vue:64
+msgid "Are you sure you want to delete this label?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:66
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:66
+msgid "Are you sure you want to delete this note?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue:77
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue:72
+msgid "Are you sure you want to delete this relationship?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:85
+msgid "Are you sure you want to deprecate \"%{name}\"?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:22
+msgid "Are you sure you want to log out?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:31
+msgid "Are you sure you want to reinstate \"%{name}\"? It will return to Editing state."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:732
+msgid "Are you sure you want to retire this vocabulary? All concepts within it will also be retired."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:105
+msgid "Are you sure you want to revert to the state at %{timestamp}? All changes made after this point will be undone."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:69
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:75
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:51
+msgid "Associated Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:90
+msgid "Associated Relationship"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:181
+msgid "Attach children to parent"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:243
+msgid "Attach children to the surviving concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:267
+msgid "Attach children to their existing parents"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:744
+msgid "attribution"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:65
+msgid "Attribution"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeAttributionField.vue:91
+msgid "Attribution:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:177
+msgid "Back"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue:108
+msgid "Back to sets"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/SortAndFilterControls.vue:13
+msgid "Best Match"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:107
+msgid "Both concepts of a pair must be in one of these, so the search never reaches outside them. Leave empty to search everything."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/ThemeSelector.vue:33
+msgid "Bright"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparisonSection.vue:75
+msgid "Bring across from \"%{name}\""
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:163
+msgid "Broader (parent of)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:244
+msgid "Broader Concept: %{parent}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:45
+msgid "Browse and manage controlled vocabularies and concept hierarchies"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:95
+msgid "Browse schemes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:14
+msgid "Build detailed queries that find concepts across every scheme."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:25
+msgid "Can create and edit schemes and concepts, import thesauri, export, merge concepts and find matches."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:45
+msgid "Can export without being able to edit. Editors and admins can export too."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:35
+msgid "Can lock and unlock schemes, import thesauri, add match links to concepts in a locked scheme, and see who made each change in the edit history."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:158
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:458
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:510
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:149
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:265
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:115
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:218
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:150
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:170
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:337
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/components/MergeDirectionDialog.vue:172
+#: arches_lingo/src/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue:243
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:257
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:101
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:171
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:145
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:339
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:27
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:218
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:166
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:298
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeIdentifierField.vue:123
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeURITemplateField.vue:143
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:612
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:709
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:739
+msgid "Cancel"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:468
+msgid "Cancel run"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:333
+msgid "Cancel this run?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:453
+msgid "candidate pairs"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:269
+msgid "Cannot delete the last relationship."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpYourProfile.vue:32
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:326
+msgid "Change Password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:111
+msgid "Checking the file…"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:116
+msgid "Child concepts become children of \"%{survivor}\"."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:105
+msgid "Child concepts move up to the parents of the concept being deleted. For polyhierarchical concepts, all parents receive the children."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:109
+msgid "Child concepts move up to the parents of the concept being retired. For polyhierarchical concepts, all parents receive the children."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:184
+msgid "Child concepts will be moved up to this concept's parent. For polyhierarchical concepts, all parents will receive the children."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:499
+msgid "Choose a concept set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:204
+msgid "Choose a concept set first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:83
+msgid "Choose an Export Format (SKOS/XML, Turtle, N-Triples, RDF/XML, CSV or JSON-LD) and, if you like, a file name. Editors exporting a scheme, a concept set or search results can also choose Reconciliation worksheet (OpenRefine)."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:239
+msgid "Choose at least one thing to compare first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:161
+msgid "Choose concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportUpload.vue:81
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:148
+msgid "Choose File"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:491
+msgid "Choose the concept to merge into \"%{name}\". \"%{name}\" stays, the values you pick are copied onto it, and within the same scheme the other concept can be retired (or, if it is a draft, deleted) afterwards."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:162
+msgid "Choose values"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:67
+msgid "Classification and grouping"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchQueryBuilder.vue:128
+msgid "Clear"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:435
+msgid "Clear Input"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:193
+msgid "Clear selection"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:101
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SchemeHierarchy/SchemeHierarchy.vue:86
+msgid "Close"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue:215
+msgid "close editor"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:100
+msgid "Close match"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/BreakdownsGrid.vue:147
+msgid "Code"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:380
+msgid "Collapse all"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:400
+msgid "Collapse all paths"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:50
+msgid "Combine conditions with"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSelect.vue:46
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:81
+msgid "Command line"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:130
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:23
+msgid "Compare"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:107
+msgid "Compared"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:167
+msgid "Comparing similar labels runs on the server. How long it takes follows how many labels are in scope, and over a large vocabulary that is tens of minutes rather than seconds. Results appear as they are found, and the search carries on if you leave this page."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:357
+msgid "concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:154
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:97
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:109
+#: arches_lingo/src/arches_lingo/routes.ts:117
+#: arches_lingo/src/arches_lingo/routes.ts:76
+msgid "Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:140
+msgid "Concept actions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:163
+msgid "Concept added to set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:73
+msgid "Concept cannot be edited in its current state"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:55
+msgid "Concept counter"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:135
+msgid "Concept counter:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:23
+msgid "Concept header"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:105
+msgid "Concept hierarchy"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:72
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:44
+msgid "Concept Images"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:69
+msgid "Concept is in another scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:65
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:30
+msgid "Concept Labels"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:64
+msgid "Concept Labels, Concept Notes and Concept Images"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:23
+msgid "Concept Metadata"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:128
+msgid "concept no longer exists"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:68
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:33
+msgid "Concept not found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:66
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:37
+msgid "Concept Notes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:222
+msgid "concept set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:70
+msgid "Concept Set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:103
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:92
+msgid "Concept set created."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:135
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:142
+msgid "Concept set deleted."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:372
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:238
+msgid "concept sets"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SchemeHierarchy/SchemeHierarchy.vue:77
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:430
+msgid "Concept Sets"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:1032
+msgid "concept type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:33
+msgid "Concept type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:69
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:71
+msgid "Concept Type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:269
+msgid "Concept type updated"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:112
+msgid "Concept types (guide term, hierarchy name and facet) are exported and imported as %{typeProperty}, so they survive a round trip."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:822
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:167
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:1262
+msgid "concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/DashboardStatCards.vue:43
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:11
+msgid "Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/BreakdownsGrid.vue:86
+msgid "Concepts by Type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:405
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/CandidateMergeFlow.vue:66
+msgid "Concepts merged"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:146
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:49
+msgid "Concepts sharing a URI"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:193
+msgid "Condition %{position}: %{control}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:22
+msgid "Conditions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:163
+msgid "Confirm"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:389
+msgid "Confirm new password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:380
+msgid "Confirm New Password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:250
+msgid "Confirm Revert"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:144
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:254
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:115
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:21
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:726
+msgid "Confirmation"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:155
+msgid "Contains"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/components/MergeDirectionDialog.vue:181
+msgid "Continue"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:108
+msgid "Contributor"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/ContributorsPage.vue:132
+msgid "Contributor Type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:1018
+msgid "contributors"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:22
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavReferenceData.vue:24
+#: arches_lingo/src/arches_lingo/pages/ContributorsPage.vue:103
+#: arches_lingo/src/arches_lingo/routes.ts:147
+#: arches_lingo/src/arches_lingo/routes.ts:157
+msgid "Contributors"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:42
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavReferenceData.vue:40
+msgid "Controlled List Manager"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeReconciliationServiceField.vue:49
+msgid "Copy OpenRefine service URL"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:397
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:918
+msgid "Copy URI"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/ReconciliationEndpointPanel.vue:36
+msgid "Copy URL"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPair.vue:25
+msgid "Copying values from"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:57
+msgid "Copying values from \"%{absorbed}\" into \"%{survivor}\"."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:365
+msgid "Could not cancel the run."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:136
+msgid "Could not check the child concepts of \"%{name}\". Any children it has will be attached to the surviving concept where the hierarchy allows it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:366
+msgid "Could not delete the run."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/composables/useConceptMatchRuns.ts:110
+msgid "Could not detect matches."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:321
+msgid "Could not dismiss the remaining pairs."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:230
+msgid "Could not link the selected pairs."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/CandidateMergeFlow.vue:55
+msgid "Could not open the merge."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:322
+msgid "Could not restore the dismissed pairs."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:251
+msgid "Could not update the selected pairs."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:463
+msgid "Create"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue:61
+msgid "Create a Concept Label before adding associated concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:97
+msgid "Create a Concept Label before adding hierarchical parents"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:85
+msgid "Create a Concept Label before adding images"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue:66
+msgid "Create a Concept Label before adding matched concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:57
+msgid "Create a Concept Label before adding notes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceViewer.vue:57
+msgid "Create a Scheme Label before adding a namespace"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:57
+msgid "Create a Scheme Label before adding notes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseViewer.vue:58
+msgid "Create a Scheme Label before adding rights"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeStandard/components/SchemeStandardViewer.vue:57
+msgid "Create a Scheme Label before adding standards"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:108
+msgid "Create an account or log in using multi-factor authentication"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:76
+msgid "Creation"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:356
+msgid "Current password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:345
+msgid "Current Password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/ThemeSelector.vue:39
+msgid "Dark"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:11
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavNavigation.vue:23
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:35
+#: arches_lingo/src/arches_lingo/routes.ts:36
+msgid "Dashboard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:249
+msgid "dashboard statistics"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:54
+msgid "Decisions carry over between runs. A pair you dismiss stays dismissed in every later run that finds it, until you restore it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelEditor.vue:122
+msgid "Define the label type, status, language, and time span over which it was used."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseEditor.vue:144
+msgid "Define the rights or license under which this scheme is managed."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeStandard/components/SchemeStandardEditor.vue:127
+msgid "Define the standards that this scheme implements."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelEditor.vue:130
+msgid "Define this scheme's labels, contributors, and sources."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceEditor.vue:132
+msgid "Define this scheme's unique namespaces."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:294
+msgid "delete"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:163
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:154
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:120
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:572
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:111
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:350
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:184
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:335
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:617
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:849
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:95
+msgid "Delete"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:92
+msgid "Delete \"%{absorbed}\" afterwards"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:438
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:240
+msgid "Delete %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:93
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:87
+msgid "Delete all children"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:573
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:71
+msgid "Delete Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:150
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:107
+msgid "Delete concept set?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:500
+msgid "Delete relationship to %{parent}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:331
+msgid "Delete Resource"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:506
+msgid "Delete resource: %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:469
+msgid "Delete run"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:141
+msgid "Delete saved search?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:584
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:850
+msgid "Delete Scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:152
+msgid "Delete set %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:529
+msgid "Delete the scheme \"%{name}\" and discard your unsaved changes? This cannot be undone."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:545
+msgid "Delete the scheme \"%{name}\" and its %{count} concept, and discard your unsaved changes? This cannot be undone."
+msgid_plural "Delete the scheme \"%{name}\" and its %{count} concepts, and discard your unsaved changes? This cannot be undone."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:555
+msgid "Delete the scheme \"%{name}\" and its %{count} concept? This cannot be undone."
+msgid_plural "Delete the scheme \"%{name}\" and its %{count} concepts? This cannot be undone."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:538
+msgid "Delete the scheme \"%{name}\"? This cannot be undone."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:334
+msgid "Delete this run?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:120
+msgid "Deleting a scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:113
+msgid "Deprecate"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:95
+msgid "Deprecate all children"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:73
+msgid "Deprecate Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue:29
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:179
+msgid "Description"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:179
+msgid "Deselect All"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:215
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:83
+msgid "Details"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:249
+msgid "Details for %{label}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useEditorDirtyState.ts:56
+msgid "Discard Changes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationsPanel.vue:154
+msgid "Dismiss All"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:435
+msgid "Dismiss all %{count}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:266
+msgid "Dismiss everything left?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationRow.vue:57
+msgid "Dismiss notification"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:260
+msgid "Dismiss the pairs with a label containing \"%{search}\"?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:94
+msgid "Dismissed (%{count})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:158
+msgid "Dismissed %{count} pair"
+msgid_plural "Dismissed %{count} pairs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/generic/DisplaySettingsMenu.vue:35
+msgid "Display"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDisplayAndAccessibility.vue:10
+msgid "Display & Accessibility"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/DisplaySettingsMenu.vue:43
+msgid "Display settings"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavSettings.vue:39
+msgid "Django Admin"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:145
+msgid "Do you want to remove this digital resource from concept images? (This does not delete the digital resource)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationLinkViewer.vue:21
+msgid "Download Failed"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationLinkViewer.vue:42
+msgid "Download Zip File"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:35
+msgid "Draft"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:25
+msgid "Each condition searches one facet, grouped as Labels and notes, Classification and grouping, Scheme and lifecycle, Relationships, URIs and identifiers, and Provenance. Long lists of values can be filtered by typing."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:36
+msgid "Each run works on the server, so you can leave the page. Pairs appear as they are found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:277
+msgid "edit"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:337
+msgid "Edit %{imageName}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:183
+msgid "Edit concept identifier counter"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:279
+msgid "edit history"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:299
+msgid "Edit history"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:519
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpEditHistory.vue:10
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:810
+#: arches_lingo/src/arches_lingo/composables/useEditLog.ts:14
+msgid "Edit History"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeIdentifierField.vue:141
+msgid "Edit Identifier"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceViewer.vue:68
+msgid "Edit Namespace"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:481
+msgid "Edit relationship to %{parent}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseViewer.vue:69
+msgid "Edit Rights"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeStandard/components/SchemeStandardViewer.vue:68
+msgid "Edit Scheme Standard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeURITemplateField.vue:160
+msgid "Edit URL template"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:61
+msgid "Editing"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue:193
+msgid "Editor Tools"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:42
+msgid "Editors can download a worksheet of concepts to reconcile by choosing Reconciliation worksheet (OpenRefine) in the Export dialog of a scheme, a concept set or Advanced Search results."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpEditHistory.vue:22
+msgid "Editors can select Revert to here on an entry to undo every change made after it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:27
+msgid "Editors select Import Thesauri on the New Scheme card in the Schemes list. The Import Lingo Resources from SKOS File dialog accepts RDF/XML (.xml, .rdf), Turtle (.ttl) and N-Triples (.nt)."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:26
+msgid "Editors select Merge in the concept toolbar. The concept you start from stays: choose the concept to merge into it, choose the values to bring across, then confirm."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:36
+msgid "Editors set the type in the concept header: concept, guide term, hierarchy name or facet."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:281
+msgid "Email"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:288
+msgid "Email address"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:158
+msgid "Ends with"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:467
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:274
+msgid "Enter a name first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:202
+msgid "Enter a name for the new set first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:157
+msgid "Enter a valid start number"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeAttributionField.vue:102
+msgid "Enter attribution information here..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:286
+msgid "Enter file name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:257
+msgid "Enter search name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpYourProfile.vue:35
+msgid "Enter your Current Password, then your New Password twice (the second time in Confirm New Password), and select Update Password."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:433
+msgid "Error changing lock"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:329
+msgid "Error deleting concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:516
+msgid "Error deleting scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:331
+msgid "Error deprecating concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:358
+msgid "Error reinstating concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:671
+msgid "Error reinstating scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:95
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:33
+msgid "Every scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:25
+msgid "Every scheme and concept has a lifecycle state that decides whether it can be edited."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:52
+msgid "Everyone else"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:156
+msgid "Exact"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:99
+msgid "Exact match"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:53
+msgid "Exact match link"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:168
+msgid "Existing Schemes and Concepts are matched by their URI (rdf:about) in the file."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:159
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:579
+msgid "Exists (any value)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:379
+msgid "Expand all"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:401
+msgid "Expand all paths"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/SideNav.vue:47
+msgid "Expand navigation"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/ArchesLingo.vue:184
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:33
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/PageHeader.vue:115
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/PageHeader.vue:116
+msgid "Explore"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SchemeHierarchy/SchemeHierarchy.vue:71
+msgid "Explore Hierarchies"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:533
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:543
+#: arches_lingo/src/arches_lingo/components/generic/ExportDialogButton.vue:32
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:70
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:306
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:819
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:824
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:96
+msgid "Export"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:109
+msgid "Export complete"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:49
+msgid "Export Concept Set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:236
+msgid "Export Format"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:98
+msgid "Export queued"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:52
+msgid "Export Search Results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:80
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:54
+msgid "Export Thesauri"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:73
+msgid "External Image"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:695
+msgid "facet"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:169
+msgid "Failed to add concept to set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:249
+msgid "Failed to add concepts to set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:109
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:98
+msgid "Failed to create concept set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:141
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:148
+msgid "Failed to delete concept set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:268
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:293
+#: arches_lingo/src/arches_lingo/components/generic/MetaStringViewer.vue:138
+msgid "Failed to delete data."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:369
+msgid "Failed to delete resource"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:132
+msgid "Failed to delete search."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:305
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:192
+msgid "Failed to remove concepts from set."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:203
+msgid "Failed to remove the image."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesEditor.vue:350
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelEditor.vue:101
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchEditor.vue:100
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteEditor.vue:103
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipEditor.vue:103
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionEditor.vue:106
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelEditor.vue:109
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseEditor.vue:123
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceEditor.vue:112
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteEditor.vue:107
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeStandard/components/SchemeStandardEditor.vue:106
+msgid "Failed to save data."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:97
+msgid "Failed to save search."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:278
+msgid "Failed to update concept type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:279
+msgid "File Name (optional)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:137
+msgid "Filter %{control} options"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:219
+msgid "Filter by label"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/components/LifecycleStateFilter.vue:24
+msgid "Filter by lifecycle state"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:171
+msgid "Filter by lifecycle state in the Explore panel or in Advanced Search, for example to review every draft concept before you publish."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:99
+msgid "Filter concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/widgets/ConceptResourceSelectWidget/components/ConceptResourceSelectWidgetEditor.vue:190
+msgid "Filter Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:220
+msgid "Filter pairs by label"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:236
+msgid "Find matches"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:556
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavNavigation.vue:47
+#: arches_lingo/src/arches_lingo/routes.ts:66
+msgid "Find Matches"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:15
+msgid "Find Matches looks for pairs of concepts that probably mean the same thing. Editors open it from the sidebar or a concept's toolbar."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:334
+msgid "Find Matching Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:11
+msgid "Finding Matches"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:349
+msgid "Finding matching concepts is available to Lingo editors."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:263
+msgid "First name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:256
+msgid "First Name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:92
+msgid "Focus"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:56
+msgid "Focus shows only one branch of the tree and Unfocus brings the rest back. Export appears if you can export, and editors see an Add child (+) button on every concept that can still be edited."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:125
+msgid "For finding this run again later"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/composables/useConceptMatchRuns.ts:176
+msgid "Found %{count} candidate pair"
+msgid_plural "Found %{count} candidate pairs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergePrefLabelResolver.vue:43
+msgid "from \"%{name}\""
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:91
+msgid "Frozen by a Lingo Admin. Nothing in the scheme or its concepts can be edited until it is unlocked, which returns it to Editing."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:170
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:241
+msgid "Gathering the latest statistics, this may take a moment..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/GetAsMenu.vue:102
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:100
+msgid "Get as..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:18
+msgid "Getting Around"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:68
+msgid "Give the concept names in any number of languages, add notes that define and explain it, and attach images that illustrate it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:101
+msgid "Go to Dashboard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:102
+msgid "Go to the dashboard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/ContributorsPage.vue:35
+msgid "Group"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:61
+msgid "Group %{position}, match all"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:64
+msgid "Group %{position}, match any"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:45
+msgid "Group %{position}: combine conditions with"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:42
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavAuthorityEditors.vue:42
+msgid "Groups"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:110
+msgid "Guide Term"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:147
+msgid "Has an image"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:85
+msgid "Header details"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/PageHelpPanel.vue:36
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/PageHelp.vue:33
+msgid "Help"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:58
+msgid "Hidden label"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:341
+msgid "Hide Saved Searches & Sets"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:335
+msgid "Hide Search Options"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:67
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:43
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:65
+msgid "Hierarchical Position"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:86
+msgid "Hierarchical Relationship"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:43
+msgid "Hierarchy tree"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:529
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:815
+msgid "History"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:57
+msgid "How similar? (%{threshold})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:68
+msgid "How the vocabulary should be credited when others reuse it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeReconciliationServiceField.vue:40
+msgid "How to use the OpenRefine service"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:99
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:29
+msgid "Identifier"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:321
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:370
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeIdentifierField.vue:97
+msgid "Identifier:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipEditor.vue:124
+msgid "Identify concepts in this scheme that may be associated with this concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionEditor.vue:126
+msgid "Identify this concept's parent(s)."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:87
+msgid "If you try to leave a page with unsaved edits, the Unsaved Changes dialog asks first. Choose Discard Changes to leave or Keep Editing to stay. If part of a page can't be loaded, it shows a message with Retry."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:33
+msgid "Ignore"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:219
+msgid "image"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:719
+msgid "image attribute"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:150
+msgid "Image description"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:148
+msgid "Image file name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:149
+msgid "Image title"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:19
+msgid "Import & Export"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportResult.vue:45
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:121
+msgid "Import failed."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportResult.vue:44
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:120
+msgid "Import finished."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:70
+msgid "Import initiated"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:94
+msgid "Import Lingo Resources from SKOS File"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:396
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:154
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:49
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:829
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:833
+msgid "Import Match Links"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:57
+msgid "Import results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:24
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeCard.vue:110
+msgid "Import Thesauri"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:126
+msgid "Importing"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:61
+msgid "Imports run in the background and report through Notifications. The completion notice lists anything that could not be imported, such as %{collectionClass} resources, concepts that are not in any scheme, unknown concept types or unsupported properties. An import can be undone from the Bulk Data Manager, which also restores what an Overwrite replaced."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:103
+msgid "In the scheme header, editors can Publish a draft or edited scheme, Edit a published one, and Retire it, which retires all of its concepts too. Selecting Edit on a retired scheme reinstates it, either on its own or with all of its concepts."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:160
+msgid "In the tree"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDisplayAndAccessibility.vue:18
+msgid "In the user menu, choose a Bright or Dark Theme, and turn on Increase Contrast if you need stronger contrast."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:1054
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:1055
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:1056
+msgid "Include all"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/ThemeSelector.vue:90
+msgid "Increase Contrast"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:742
+msgid "Is attributed to..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:106
+msgid "It is a draft that has never been published, so it is permanently deleted along with its values. Deletion happens as part of the merge, so either both land or neither does."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/components/MergeDirectionDialog.vue:73
+msgid "It is not in a state that accepts new values, so nothing can be added to it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/composables/useMatchLinkImport.ts:129
+msgid "It may still be running. You will be notified when it finishes."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/components/MergeDirectionDialog.vue:71
+msgid "Its scheme is locked, so nothing can be added to it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:51
+msgid "Just now"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useEditorDirtyState.ts:60
+msgid "Keep Editing"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPair.vue:34
+msgid "Keeping"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:184
+msgid "Keeps the merged-away concept's URI meaningful to anyone who resolves it later."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDisplayAndAccessibility.vue:35
+msgid "Keyboard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:61
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelViewer.vue:55
+msgid "Label"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:1022
+msgid "label languages"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/BreakdownsGrid.vue:26
+msgid "Label Metrics"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:30
+msgid "Label Metrics breaks the totals down into Concepts by Type, Labels by Type and Labels by Language."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:838
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:839
+msgid "label type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/BreakdownsGrid.vue:158
+#: arches_lingo/src/arches_lingo/components/dashboard/DashboardStatCards.vue:63
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:15
+msgid "Labels"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/DashboardStatCards.vue:83
+msgid "Labels / Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:59
+msgid "Labels and notes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/BreakdownsGrid.vue:133
+msgid "Labels by Language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/BreakdownsGrid.vue:109
+msgid "Labels by Type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:19
+msgid "Labels name a concept or scheme. Add them in as many languages as you need, and give each concept a preferred label. A new label starts in the interface language, as the preferred label unless there already is one in that language."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:155
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:50
+msgid "Labels that are merely similar"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:138
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:48
+msgid "Labels that match exactly"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:877
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:878
+msgid "language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:63
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelViewer.vue:54
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:67
+#: arches_lingo/src/arches_lingo/components/dashboard/BreakdownsGrid.vue:144
+#: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:89
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDisplayAndAccessibility.vue:25
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelViewer.vue:65
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:67
+msgid "Language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/LanguageSelector.vue:143
+msgid "Language Selection"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:984
+msgid "Languages:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:90
+msgid "Large exports"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:61
+msgid "Last 24 hours"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:63
+msgid "Last 30 days"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:62
+msgid "Last 7 days"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:64
+msgid "Last 90 days"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:275
+msgid "Last name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:268
+msgid "Last Name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:438
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:1040
+msgid "Life cycle state:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:944
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:945
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:451
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/LifecycleButtons.vue:214
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:1053
+msgid "lifecycle state"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:79
+msgid "Lifecycle State"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/components/LifecycleStateFilter.vue:28
+msgid "Lifecycle state filter"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SchemeHierarchy/SchemeHierarchy.vue:95
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:1240
+msgid "lifecycle states"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:21
+msgid "Lifecycle States"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/ArchesLingoBadge.vue:60
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/ArchesLingoBadge.vue:75
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/PageHeader.vue:70
+#: arches_lingo/src/arches_lingo/components/sidenav/SideNav.vue:17
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:78
+msgid "Lingo"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:73
+msgid "LINGO"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:32
+msgid "Lingo Admin"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:133
+msgid "Lingo Admin users can Lock a published or editing scheme from its header, and Unlock it again."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:65
+msgid "Lingo checks the file and shows a preview before anything changes. Importing only ever adds links and never removes any."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportPreview.vue:123
+msgid "Lingo concept: linked one way only"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:43
+msgid "Lingo could not look up %{path}. Check your connection and try again."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:22
+msgid "Lingo Editor"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:42
+msgid "Lingo Exporter"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:38
+msgid "Lingo finds schemes and concepts that already exist through %{sameAsProperty}, which its own exports include, or through their %{aboutAttribute} URI. Ignore skips them and adds only the new ones. Overwrite replaces their labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates, and images and anything else SKOS does not carry are kept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:382
+msgid "Link as"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:100
+msgid "Linked (%{count})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:188
+msgid "Linked %{count} pair"
+msgid_plural "Linked %{count} pairs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:73
+msgid "Links by identifier"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:128
+msgid "Lists the concepts at the top of the hierarchy. Editors add one with Add Top Concept in the scheme header."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:520
+msgid "Load more results (%{shown} of %{total})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:503
+msgid "Loading more results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:1130
+msgid "Loading narrower concepts of %{label}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:136
+msgid "Loading pairs"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:715
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:859
+msgid "Lock"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:689
+msgid "Lock scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:87
+msgid "Locked"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:130
+msgid "Locking"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:702
+msgid "Locking will prevent all edits to this scheme and its concepts."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/UserInteraction.vue:80
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/UserInteraction.vue:81
+#: arches_lingo/src/arches_lingo/routes.ts:15
+msgid "Login"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:31
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:67
+msgid "Logout"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:367
+msgid "Look for concepts that probably mean the same thing, then dismiss the ones that do not."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:26
+msgid "Look for labels that match exactly, labels that are merely similar (set How similar? to tune it) or concepts sharing a URI. You can limit a run to labels in the same language, to pairs spanning two schemes, or to the schemes you pick."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/composables/useConceptMatchRuns.ts:153
+msgid "Lost touch with the running search. Reload the page to check on it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:200
+msgid "Lower finds more pairs and more noise. Below about 0.6 most suggestions are coincidence."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/SideNavLinks.vue:45
+msgid "Main"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:181
+msgid "Manage your account information and security settings."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchEditor.vue:121
+msgid "Match concepts from other schemes that may be associated with this concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/composables/useConceptMatchRuns.ts:168
+msgid "Match detection failed"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportUpload.vue:41
+msgid "Match links file (CSV)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSelect.vue:76
+msgid "Match run"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue:80
+msgid "Match Type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:70
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:85
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:58
+msgid "Matched Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:389
+msgid "Matched concepts to an external authority in OpenRefine? Bring the links back here."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:100
+msgid "Matched URI"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:32
+msgid "Matching"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/PageHeader.vue:133
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/PageHeader.vue:146
+msgid "Menu"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:563
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:187
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:179
+msgid "Merge"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:64
+msgid "Merge %{first} and %{second}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptHeaderToolbar.vue:564
+msgid "Merge another concept into this one"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:430
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:23
+msgid "Merge Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:63
+msgid "Merge history"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:106
+msgid "Merged (%{count})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue:67
+msgid "Merged from %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue:66
+msgid "Merged from %{name} (deleted)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue:58
+msgid "Merged into %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue:57
+msgid "Merged into %{name} (deleted)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:73
+msgid "Merges cannot be undone."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:76
+msgid "Merges cannot be undone. Copied values become new values on the surviving concept, and \"%{absorbed}\" is permanently deleted."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:83
+msgid "Merges cannot be undone. Copied values become new values on the surviving concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:63
+msgid "Merging \"%{absorbed}\" into \"%{survivor}\"."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:11
+msgid "Merging Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:15
+msgid "Merging copies chosen values from one concept into another and records the link between them."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPair.vue:27
+msgid "Merging in"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:69
+msgid "Missing Translations"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:44
+msgid "Missing Translations lists the concepts that have no preferred label in the language you select."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:466
+msgid "More pairs have been found. They appear once you refresh, so the list does not move while pairs are selected."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginLinks.vue:40
+msgid "Multi-factor login"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:80
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:177
+#: arches_lingo/src/arches_lingo/routes.ts:167
+msgid "My Profile"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/SourcesPage.vue:80
+msgid "name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue:21
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:253
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:170
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:97
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:459
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelViewer.vue:66
+msgid "Name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:119
+msgid "Name (optional)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:98
+msgid "Name the scheme in one or more languages and describe its scope. Add a scheme label first, because the other sections need one."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:208
+msgid "Narrow the results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:120
+msgid "Narrowed by"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:164
+msgid "Narrower (child of)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNarrowerConcepts/ConceptNarrowerConcepts.vue:105
+msgid "narrower concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:79
+msgid "Narrower Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:1159
+msgid "narrower concepts of %{label}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:1139
+msgid "Narrower concepts of %{label} loaded"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/SideNavLinks.vue:23
+msgid "Navigation"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportUpload.vue:49
+msgid "Needs concept_id and match_uri columns. An optional match_type column can be exactMatch (the default), closeMatch or relatedMatch. Other columns are ignored."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/components/MergeDirectionDialog.vue:119
+msgid "Neither concept can be added to, so this pair cannot be merged."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:127
+msgid "neither concept can be edited"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:746
+msgid "New concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:232
+msgid "New Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:447
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:165
+msgid "New Concept Set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:64
+msgid "New link"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:373
+msgid "New password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:365
+msgid "New Password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:138
+msgid "New password and confirmation must match."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:150
+msgid "New Resource"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeCard.vue:75
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:331
+msgid "New Scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:361
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:82
+msgid "New Set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:188
+msgid "New set…"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:194
+msgid "Next"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue:77
+msgid "No associated concepts were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:277
+msgid "No concept images were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelViewer.vue:57
+msgid "No concept labels were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:50
+msgid "No concept matches %{path}. It may have been deleted, or the address may be mistyped."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:70
+msgid "No concept notes were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:380
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:98
+msgid "No concept sets yet."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:169
+msgid "No concepts found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:585
+msgid "No contributors found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:292
+msgid "No edit history found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:598
+msgid "No hierarchical parents were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:78
+msgid "No longer in active use but kept for reference. Its URI still resolves."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue:82
+msgid "No matched concepts were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:62
+msgid "No matching concepts."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNarrowerConcepts/ConceptNarrowerConcepts.vue:160
+msgid "No narrower concepts found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:115
+msgid "No pairs in this list have a label containing \"%{search}\"."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:151
+msgid "No recent activity"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:543
+msgid "No resources have been created yet."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:540
+msgid "No resources match the search criteria."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:205
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:74
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:246
+msgid "No results found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSelect.vue:74
+msgid "No runs yet"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:202
+msgid "No saved searches yet."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelViewer.vue:68
+msgid "No scheme labels were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:57
+msgid "No scheme matches %{path}. It may have been deleted, or the address may be mistyped."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceViewer.vue:106
+msgid "No Scheme Namespaces were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:70
+msgid "No scheme notes were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseViewer.vue:167
+msgid "No Scheme Rights were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeStandard/components/SchemeStandardViewer.vue:117
+msgid "No Scheme Standards were found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:465
+msgid "No search results found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:485
+msgid "No searches yet. Choose what to compare, then select Find matches."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:582
+msgid "No sources found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeTopConcepts/SchemeTopConcepts.vue:161
+msgid "No top concepts found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:415
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:935
+msgid "No URI assigned"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:126
+msgid "no URI to point at"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:127
+msgid "No values were selected. The merge will only record the link between the two concepts."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:373
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:73
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:174
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeAttributionField.vue:134
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeIdentifierField.vue:131
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeURITemplateField.vue:151
+msgid "None"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:124
+msgid "None of this run's pairs have been dismissed."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:126
+msgid "None of this run's pairs have been linked."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:128
+msgid "None of this run's pairs have been merged."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:670
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:671
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:672
+msgid "NOT"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:71
+msgid "Not a web address"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPair.vue:65
+msgid "Not chosen yet"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/routes.ts:177
+msgid "Not found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:62
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:68
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:68
+msgid "Note"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:331
+msgid "Notes:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:63
+msgid "Nothing in Lingo matches %{path}. It may have been deleted, or the address may be mistyped."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:130
+msgid "Nothing left to review in this run."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparisonSection.vue:156
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparisonSection.vue:204
+msgid "Nothing recorded"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationsPanel.vue:102
+msgid "notifications"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationsPanel.vue:59
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/NotificationInteraction.vue:190
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpNotifications.vue:10
+msgid "Notifications"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/NotificationInteraction.vue:193
+msgid "Notifications (unread)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:155
+msgid "Now Editing: %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/ThemeSelector.vue:51
+msgid "Off"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/ThemeSelector.vue:52
+msgid "On"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergePrefLabelResolver.vue:37
+msgid "on \"%{name}\""
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:78
+msgid "Once assigned, the URI appears in the header with a Copy URI button. Get as... downloads the scheme as JSON-LD, Turtle, N-Triples or RDF/XML."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:204
+msgid "Only a concept in the Editing or Draft state can be merged within this scheme, because it is retired or deleted afterwards."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:123
+msgid "Only a Draft scheme can be deleted. Its concepts are deleted with it, and the confirmation tells you how many."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportUpload.vue:72
+msgid "Only concepts in this scheme receive links."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:71
+msgid "only labels in the same language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:227
+msgid "Only labels in the same language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergePrefLabelResolver.vue:60
+msgid "Only one preferred label per language is allowed. Choose which label stays preferred; the others become alternative labels."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:68
+msgid "only pairs spanning two schemes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:217
+msgid "Only pairs spanning two schemes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:105
+msgid "Open %{name} in a new tab"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpYourProfile.vue:14
+msgid "Open your profile from Settings > Profile in the sidebar, or from My Profile in the user menu."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:17
+msgid "OpenRefine & Match Links"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:29
+msgid "OpenRefine service"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeReconciliationServiceField.vue:32
+msgid "OpenRefine service:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue:33
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:184
+msgid "Optional description"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchQueryBuilder.vue:62
+msgid "or"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:230
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:40
+msgid "OR"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:55
+msgid "Other signed-in users can browse and search but not edit. Visitors who are not signed in can browse only if the site allows it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:40
+msgid "Overwrite"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:34
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:161
+msgid "Overwrite Options"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:50
+msgid "Overwrite refuses the whole file if any scheme or concept it matches is Published or Locked, so move the scheme back to Editing first. Retired concepts are left as they are. To update content imported before Lingo 1.2, export it from Lingo, edit the export and import that."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:496
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:1064
+msgid "Owner:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:38
+msgid "Page not found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:471
+msgid "Parent Concept(s):"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:93
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:94
+msgid "Password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavAuthorityEditors.vue:34
+msgid "People"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavAuthorityEditors.vue:50
+msgid "Periods"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/ContributorsPage.vue:34
+msgid "Person"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpYourProfile.vue:22
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:197
+msgid "Personal Information"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:293
+msgid "Phone"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:301
+msgid "Phone number (optional)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:35
+msgid "Pick a match mode (Contains, Exact, Starts with, Ends with or Exists) and turn on NOT to exclude matches. For a Hierarchical Relationship, Include all also takes in every level, not just the direct parent or child."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeURITemplateField.vue:39
+msgid "Placeholders: <scheme_identifier>, <concept_identifier>"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavAuthorityEditors.vue:26
+msgid "Places"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:101
+msgid "Please refine your query."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:30
+msgid "Preferred label"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:220
+msgid "Preparing your export. This may take a moment for larger exports."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:359
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:97
+msgid "Press Tab for actions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDisplayAndAccessibility.vue:38
+msgid "Press Tab when a page loads to reach the Skip to main content link. In the hierarchy tree, use the arrow keys to move between concepts and press Tab to reach a row's actions."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:62
+msgid "Preview first"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:411
+msgid "previous runs"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:229
+msgid "profile"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavSettings.vue:23
+msgid "Profile"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:113
+msgid "Profile updated"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:104
+msgid "Provenance"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteEditor.vue:128
+msgid "Provide notes and descriptions describing the scope and usage of this scheme."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:48
+msgid "Published"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:32
+msgid "Published and locked schemes show an OpenRefine service address in their header that you can copy. The Use in OpenRefine panel on the Dashboard offers one too."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:110
+msgid "Publishing"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:113
+msgid "Publishing gives draft concepts their identifiers and builds their URIs from the scheme's identifier, URI template and concept counter. Changing the state of a large scheme runs in the background."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:422
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:423
+msgid "Quick Search"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:110
+msgid "Recent Activity"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:37
+msgid "Recent Activity lists the latest edits. Choose a Time frame to widen or narrow it, and select a resource to open it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/ReconciliationEndpointPanel.vue:31
+msgid "Reconciliation service URL"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useReconciliationService.ts:72
+msgid "Reconciliation service URL copied to clipboard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:72
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:39
+msgid "Reconciliation worksheet"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:72
+msgid "Reconciliation worksheet (OpenRefine)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:180
+msgid "Record an exactMatch between the two"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:10
+#: arches_lingo/src/arches_lingo/components/sidenav/components/SideNavLinks.vue:29
+msgid "Reference Data"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginLinks.vue:32
+msgid "Register"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:152
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:93
+msgid "Reinstate"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:69
+msgid "Reinstate this concept and all its descendants"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:62
+msgid "Reinstate this concept only"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:67
+msgid "Reinstate this scheme and all its concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:60
+msgid "Reinstate this scheme only"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:150
+msgid "Reinstating a concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue:76
+msgid "Related Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:71
+msgid "Related Image"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:101
+msgid "Related match"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue:81
+msgid "Related URI"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue:75
+msgid "Relationship"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:83
+msgid "Relationships"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:52
+msgid "Released and read-only. Its URIs are authoritative."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:155
+msgid "Remove"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:357
+msgid "Remove %{imageName}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/widgets/ConceptResourceSelectWidget/components/ConceptResourceSelectWidgetEditor.vue:241
+msgid "Remove %{label}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:187
+msgid "Remove condition %{position}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:269
+msgid "Remove from %{name} (%{count})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue:141
+msgid "Remove from Set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:267
+msgid "Remove from Set (%{count})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:97
+msgid "Remove group %{position}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:65
+msgid "Reopened for changes after publication, ready to be published again. A retired scheme or concept also returns to Editing when it is reinstated."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:67
+msgid "Repeated in this file"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:42
+msgid "Replace the labels, notes, matches and relationships of Schemes and Concepts that already exist"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSupportAndResources.vue:17
+msgid "Report issues or contribute on %{githubLink}."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ComponentManager/ComponentManager.vue:383
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:393
+msgid "Resize the editor panel"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/ArchesLingo.vue:171
+msgid "Resize the Explore panel"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:352
+msgid "Resize the Saved Searches & Sets panel"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:176
+msgid "Resource"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:360
+msgid "Resource deleted"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:220
+msgid "Resource partially reverted"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:219
+msgid "Resource reverted successfully"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:530
+msgid "resources"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:419
+msgid "Restore %{count}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:451
+msgid "Restore all %{count}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:277
+msgid "Restore everything dismissed?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:270
+msgid "Restore the dismissed pairs with a label containing \"%{search}\"?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:112
+msgid "Result %{position} of %{total}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:62
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:384
+msgid "Results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:745
+msgid "Retire"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:98
+msgid "Retire \"%{absorbed}\" afterwards"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:89
+msgid "Retire all children"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:74
+msgid "Retired"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:110
+msgid "Retirement happens as part of the merge, so either both land or neither does."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/FetchErrorMessage.vue:64
+msgid "Retry"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:164
+msgid "Returned %{count} pair to the queue"
+msgid_plural "Returned %{count} pairs to the queue"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:264
+msgid "Revert"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:234
+msgid "Revert failed"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:334
+msgid "Revert to here"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:181
+msgid "Revert to here: %{editType}, %{timestamp}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:43
+msgid "Review"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseViewer.vue:130
+msgid "Rights Statement"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:10
+msgid "Roles & Permissions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:357
+msgid "Run cancelled"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:358
+msgid "Run deleted"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:33
+msgid "Runs"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:93
+msgid "Same label: %{evidence}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:77
+msgid "Same URI: %{evidence}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:270
+msgid "Save"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue:236
+msgid "Save Changes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:154
+msgid "Save concept identifier counter"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:182
+msgid "Save Current"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeIdentifierField.vue:113
+msgid "Save Identifier"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:309
+msgid "Save Profile"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:248
+msgid "Save Search"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeURITemplateField.vue:133
+msgid "Save URL template"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:419
+msgid "Saved"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:194
+msgid "saved searches"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:52
+msgid "Saved searches and concept sets"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:909
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:910
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:779
+msgid "scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:77
+#: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:167
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:95
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:111
+#: arches_lingo/src/arches_lingo/routes.ts:100
+#: arches_lingo/src/arches_lingo/routes.ts:86
+msgid "Scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:605
+msgid "Scheme \"%{name}\" deleted"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:100
+msgid "Scheme actions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:75
+msgid "Scheme and lifecycle"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/SchemeList.vue:104
+msgid "scheme descriptions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:194
+msgid "scheme filter"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:74
+msgid "Scheme is locked"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/SchemePage.vue:27
+msgid "Scheme Labels"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:95
+msgid "Scheme Labels and Scheme Notes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/SchemePage.vue:20
+msgid "Scheme Metadata"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:36
+msgid "Scheme not found"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/SchemePage.vue:34
+msgid "Scheme Notes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:115
+#: arches_lingo/src/arches_lingo/pages/SchemePage.vue:48
+msgid "Scheme Rights"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:105
+#: arches_lingo/src/arches_lingo/pages/SchemePage.vue:41
+msgid "Scheme Standards"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:423
+msgid "Scheme:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:375
+#: arches_lingo/src/arches_lingo/pages/SchemeList.vue:97
+msgid "schemes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunForm.vue:85
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:102
+#: arches_lingo/src/arches_lingo/components/dashboard/DashboardStatCards.vue:23
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:17
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:203
+#: arches_lingo/src/arches_lingo/pages/SchemeList.vue:87
+#: arches_lingo/src/arches_lingo/routes.ts:46
+msgid "Schemes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavAuthorityEditors.vue:19
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavNavigation.vue:30
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:44
+msgid "Schemes & Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:163
+msgid "Schemes always show their state. Concepts show a badge only when they are Draft or Retired, and retired concepts are struck through with a ban icon."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchQueryBuilder.vue:115
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:63
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SearchDialog.vue:44
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SearchDialog.vue:51
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/SearchDialog.vue:64
+msgid "Search"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:54
+msgid "Search across schemes, concepts, labels, and more"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:430
+msgid "Search by name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:431
+msgid "Search by name..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:160
+msgid "Search concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:161
+msgid "Search concepts to merge"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:171
+msgid "Search concepts..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:57
+msgid "Search conditions, match all"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetGroup.vue:58
+msgid "Search conditions, match any"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:586
+msgid "Search contributors..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:126
+msgid "Search deleted."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchQueryBuilder.vue:82
+msgid "Search for concepts where %{query}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:56
+msgid "Search for the concept you want to merge away."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:366
+msgid "search options"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:168
+msgid "Search options..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:457
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:508
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:389
+msgid "search results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:212
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:473
+msgid "Search results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/widgets/ConceptResourceSelectWidget/components/ConceptResourceSelectWidgetEditor.vue:47
+msgid "Search returned no results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:91
+msgid "Search saved."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:583
+msgid "Search sources..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:167
+msgid "Search text..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:447
+msgid "Searching"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunProgress.vue:50
+msgid "Searching for matches…"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:198
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:72
+#: arches_lingo/src/arches_lingo/components/widgets/ConceptResourceSelectWidget/components/ConceptResourceSelectWidgetEditor.vue:46
+msgid "Searching..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConceptPicker.vue:59
+msgid "Searching…"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:54
+msgid "Select %{first} and %{second}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:230
+msgid "Select %{label} to add to a concept set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:96
+msgid "Select a language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/MissingTranslationsPanel.vue:109
+msgid "Select a language to see concepts missing translations."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:78
+msgid "Select Add Associated Concept to link concepts in the same scheme that are related without being broader or narrower."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:25
+msgid "Select Add Contributor and choose a Contributor Type of Person or Group to record who contributes to your vocabularies."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:88
+msgid "Select Add Matched Concept to link to an equivalent concept elsewhere by its URI, as an exactMatch, closeMatch, broadMatch, narrowMatch or relatedMatch."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:118
+msgid "Select Add Rights to record the Rights Statement or license that applies to the scheme."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:35
+msgid "Select Add Source to record a publication or authority file that supports your content."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:108
+msgid "Select Add Standard to record the standards the scheme implements."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:170
+msgid "Select All"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:194
+msgid "Select all on page"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:181
+msgid "Select concept set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:184
+msgid "Select concept type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:173
+msgid "Select concept..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/widgets/ConceptResourceSelectWidget/components/ConceptResourceSelectWidgetEditor.vue:195
+msgid "Select Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:587
+msgid "Select contributor..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpNotifications.vue:29
+msgid "Select Download Zip File on a finished export to download it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:36
+msgid "Select Explore in the header to open the hierarchy beside the page. The Explore Hierarchies tab shows the tree of schemes and concepts, and the Concept Sets tab lists concept sets when you are signed in."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:73
+msgid "Select Export in the scheme header or concept toolbar, on a tree row, on a concept set's member list, or above Advanced Search results. Exporting needs export permission, which anonymous visitors have only if the site allows it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:75
+msgid "Select Export to download the results in any export format. A concept set's member list has an Export button too."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:694
+msgid "Select facet"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpEditHistory.vue:15
+msgid "Select History in a scheme or concept header to see what changed, and when. Lingo Admins also see the name and email address of whoever made each change."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:53
+msgid "Select Import Match Links in the scheme header or on the Find Matching Concepts page and upload a CSV file with %{conceptIdColumn} and %{matchUriColumn} columns, plus an optional %{matchTypeColumn} column."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:176
+msgid "Select language"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:112
+msgid "Select one or more pairs first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:161
+msgid "Select Page"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:65
+msgid "Select results one by one or with Select All, then use Add to Set or Remove from Set. Choose New set… in the Add to Set dialog to create a set as you add to it. Each result shows its lifecycle state, and expanding a row shows its Identifier and Notes."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:342
+msgid "Select results to add first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:354
+msgid "Select results to remove first."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:177
+msgid "Select scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:66
+msgid "Select Search in the header and type in the Quick Search box to find a concept by its labels. Use Advanced Search for detailed queries."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:491
+msgid "Select Set"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:55
+msgid "Select Show Saved Searches & Sets to open the side panel. Save Current keeps a query that has at least one condition under Saved, and New Set creates a named concept set under Concept Sets."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:584
+msgid "Select source..."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:179
+msgid "Select state"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useCopyToClipboard.ts:25
+msgid "Select the text and copy it manually."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/ContributorsPage.vue:145
+msgid "Select type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:153
+msgid "Selecting Edit on a retired concept reinstates it, either on its own or together with all of its descendants."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSetDetailsFields.vue:25
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetList.vue:174
+msgid "Set name"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/SideNavLinks.vue:35
+msgid "Settings"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:579
+msgid "Show %{count} more paths"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:587
+msgid "Show fewer paths"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:1003
+msgid "Show less"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportPreview.vue:79
+msgid "Show links with this outcome"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:472
+msgid "Show new results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:209
+msgid "Show pairs"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/AdvancedSearch.vue:342
+msgid "Show Saved Searches & Sets"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/ConceptMatching.vue:336
+msgid "Show Search Options"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationsPanel.vue:150
+msgid "Show Unread Only"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:56
+msgid "Show whether the concept is at the top of a scheme and which concepts sit directly beneath it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/BasicSearch.vue:258
+msgid "Showing %{shown} of %{total} results"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:46
+msgid "Shows every path from the concept up to its scheme. Select Add Hierarchical Parent to place the concept under another parent as well."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:26
+msgid "Shows the concept's Identifier, URI (with Copy URI and Get as...), Scheme, Life cycle state, Parent Concept(s) and Owner."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:23
+msgid "Sidebar"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:100
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:110
+msgid "Sign In"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:61
+msgid "Sign in failed."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:50
+msgid "Sign out failed."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:84
+msgid "Similar labels (%{score}): %{evidence}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:115
+msgid "Similarity"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:35
+msgid "Skip Schemes and Concepts that already exist and add only new ones"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/ArchesLingo.vue:153
+msgid "Skip to main content"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:132
+msgid "Skipped: %{reasons}."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:131
+msgid "SKOS File"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/components/MatchLinkImportPreview.vue:84
+msgid "Some URIs belong to concepts in Lingo. Those links are added one way only; use Find Matching Concepts for a two-way link."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:103
+msgid "Sorted A to Z"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:104
+msgid "Sorted Z to A"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/SortAndFilterControls.vue:52
+msgid "Sorting:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:978
+msgid "source"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:106
+msgid "Source"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:32
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavReferenceData.vue:31
+#: arches_lingo/src/arches_lingo/pages/SourcesPage.vue:55
+#: arches_lingo/src/arches_lingo/routes.ts:127
+#: arches_lingo/src/arches_lingo/routes.ts:137
+msgid "Sources"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:45
+msgid "Staff users also find the Controlled List Manager here, which manages the lists behind options such as label and note types."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:125
+msgid "Started"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunSummary.vue:130
+msgid "Started by"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:157
+msgid "Starts with"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:173
+msgid "Statistics loaded"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:75
+msgid "Status"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:357
+msgid "Step %{number} of %{total}: %{title}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSupportAndResources.vue:11
+msgid "Support & Resources"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:138
+msgid "Supported formats: RDF/XML (.xml, .rdf), Turtle (.ttl), N-Triples (.nt)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/sidenav/components/NavSettings.vue:31
+msgid "System Settings"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:294
+msgid "The %{count} dismissed pair will be returned to the queue, unless it has been linked or merged since."
+msgid_plural "All %{count} dismissed pairs will be returned to the queue, except any linked or merged since."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:288
+msgid "The %{count} pair still awaiting a decision will be dismissed, in this run and in every other search that finds it. It can be restored from the dismissed list."
+msgid_plural "All %{count} pairs still awaiting a decision will be dismissed, in this run and in every other search that finds them. They can be restored from the dismissed list."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpNotifications.vue:15
+msgid "The bell in the header opens the Notifications panel, where imports, exports, match runs and match link imports report when they finish."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:103
+msgid "The button beside a scheme's or concept's URI downloads just that resource as JSON-LD, Turtle, N-Triples or RDF/XML."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:23
+msgid "The cards at the top count Schemes, Concepts and Labels, and show the average number of labels per concept (Labels / Concept)."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:66
+msgid "The concept header notes past merges, for example Merged from or Merged into another concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/ConceptSets.vue:151
+msgid "The concept set \"%{name}\" will be deleted. The concepts in it are not affected."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/ConceptSetBrowser.vue:108
+msgid "The concept set \"%{name}\" will be deleted. The concepts in it are not affected. This cannot be undone."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/ConceptMergeDialog.vue:291
+msgid "The concept to merge could not be found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/components/MergeDirectionDialog.vue:106
+msgid "The concept you choose keeps everything it has and takes the values you select from the other. Those values are copied, so nothing is removed from the other concept — retiring it is a separate choice later in the merge, and only offered within a single scheme."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:72
+msgid "The concept's own URI"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:15
+msgid "The Dashboard gives you an overview of your vocabulary data."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/GetAsMenu.vue:74
+msgid "The download could not be prepared. Please try again later."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/composables/useMatchLinkImport.ts:73
+msgid "The file could not be checked."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:58
+msgid "The first number used for concept identifiers. Set it before you publish, because it cannot be changed once identifiers have been assigned."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:88
+msgid "The header also shows the scheme's Languages with their label counts, its Owner and its Life cycle state."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:909
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:934
+msgid "the hierarchy of this concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:34
+msgid "The main name shown throughout Lingo. Each language can have at most one preferred label."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:139
+msgid "The match link import continues"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:36
+msgid "The merged-away concept is retired, or deleted if it is still a draft. You choose whether its children move to the surviving concept or their existing parents, or are retired or deleted with it."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:46
+msgid "The pattern used to build a URI for each concept when the scheme is published. Use the %{schemePlaceholder} and %{conceptPlaceholder} placeholders."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpReferenceData.vue:14
+msgid "The Reference Data section of the sidebar holds the supporting records that vocabulary content can point to."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationLinkViewer.vue:24
+msgid "The requested file could not be downloaded."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:339
+msgid "The run and its %{count} pair are deleted. Pairs already dismissed, linked or merged stay that way. This cannot be undone."
+msgid_plural "The run and all %{count} of its pairs are deleted. Pairs already dismissed, linked or merged stay that way. This cannot be undone."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SavedSearches.vue:142
+msgid "The saved search \"%{name}\" will be deleted."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:166
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:175
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:184
+msgid "The search found no results."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:336
+msgid "The search stops, and the run and everything it has found so far are deleted. This cannot be undone."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:26
+msgid "The sidebar links to the Dashboard, Schemes & Concepts, Advanced Search, Find Matches (for editors), Reference Data and Settings. On narrow screens, open it with the Menu button."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:39
+msgid "The starting state. Draft content can be edited and deleted, and has no identifiers or URIs yet."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeConfirmation.vue:200
+msgid "The two concepts are in different schemes, so \"%{absorbed}\" stays where it is and is left unchanged. Retiring or deleting it is only offered for a merge within one scheme."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDisplayAndAccessibility.vue:15
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/ThemeSelector.vue:68
+msgid "Theme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/ThemeSelector.vue:77
+msgid "Theme Selector"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparisonSection.vue:132
+msgid "These values belong to the other concept's scheme and cannot be brought across. They stay with that concept."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:144
+msgid "This action cannot be undone."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:94
+msgid "This concept and all its descendants will be deleted. Only possible while every descendant is still a draft."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:100
+msgid "This concept and all its descendants will be permanently deleted."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:78
+msgid "This concept and all its retired descendants will be moved to Editing state."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:104
+msgid "This concept and its descendants will be deprecated. Descendants that also have another parent that isn't deprecated keep their current state."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeRetirementOptions.vue:98
+msgid "This concept and its descendants will be retired. Descendants that also have another parent that isn't retired keep their current state."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/DeleteConceptDialog.vue:145
+msgid "This concept can be reinstated later."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptImages/components/ConceptImagesViewer.vue:88
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelViewer.vue:82
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMatch/components/ConceptMatchViewer.vue:71
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:60
+#: arches_lingo/src/arches_lingo/components/concept/ConceptRelationship/components/ConceptRelationshipViewer.vue:66
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:102
+msgid "This concept is not editable in its current lifecycle state"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept-set-browser/components/ConceptSetMemberList.vue:159
+msgid "This concept set has no members."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/FetchErrorMessage.vue:37
+msgid "This could not be fetched."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:99
+msgid "This export is large, so it is being prepared in the background. A download link will appear in the Notifications panel when it is ready."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/GetAsMenu.vue:64
+msgid "This resource is not available to download."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:317
+msgid "This resource is referenced by %{count} other resource. That reference will be lost."
+msgid_plural "This resource is referenced by %{count} other resources. Those references will be lost."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunProgress.vue:98
+msgid "This runs on the server, so you can leave this page and come back to it. Results appear here as they are found."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelViewer.vue:58
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLicense/components/SchemeLicenseViewer.vue:61
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNamespace/components/SchemeNamespaceViewer.vue:60
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:60
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeStandard/components/SchemeStandardViewer.vue:60
+msgid "This scheme is not editable in its current lifecycle state"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:116
+msgid "Time frame"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:96
+msgid "To add a narrower concept, select Add Child in the concept toolbar or the Add child (+) button on its row in the tree."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/MatchCandidateList.vue:88
+msgid "To review (%{count})"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ComponentManager/components/ComponentEditor.vue:202
+msgid "toggle editor size"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/components/UserInteractionMenu/components/UserInteractionTools.vue:59
+msgid "Tools"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:78
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:112
+msgid "Top Concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeComparison.vue:68
+#: arches_lingo/src/arches_lingo/pages/ConceptPage.vue:72
+msgid "Top Concept Of"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpConcepts.vue:53
+msgid "Top Concept Of and Narrower Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:236
+msgid "Top Concept Of: %{parent}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeTopConcepts/SchemeTopConcepts.vue:100
+msgid "top concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:125
+#: arches_lingo/src/arches_lingo/pages/SchemePage.vue:55
+msgid "Top Concepts"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:53
+msgid "Tree row actions"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:87
+msgid "Try again"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptLabel/components/ConceptLabelViewer.vue:56
+#: arches_lingo/src/arches_lingo/components/concept/ConceptNote/components/ConceptNoteViewer.vue:69
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:198
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:480
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeLabel/components/SchemeLabelViewer.vue:67
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeNote/components/SchemeNoteViewer.vue:69
+msgid "Type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpGettingAround.vue:46
+msgid "Type in the Filter concepts box to find concepts by label, switch between A to Z and Z to A sorting, and use Filter by lifecycle state to show only the states you choose."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/LifecycleButtons.vue:148
+msgid "Unable to change lifecycle state"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/composables/useMatchLinkImport.ts:126
+msgid "Unable to check on the match link import"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useReconciliationService.ts:75
+msgid "Unable to copy the reconciliation service URL"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:99
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:324
+msgid "Unable to copy the URI"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/GetAsMenu.vue:87
+msgid "Unable to download resource"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useReconciliationWorksheetDownload.ts:37
+msgid "Unable to download the reconciliation worksheet"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:154
+msgid "Unable to export"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/FetchErrorMessage.vue:40
+msgid "Unable to fetch %{subject}."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/composables/useMatchLinkImport.ts:93
+msgid "Unable to import match links"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:81
+msgid "Unable to import SKOS file"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/LanguageSelector.vue:71
+msgid "Unable to load translations"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/routes.ts:190
+msgid "Unable to open page"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/NotFoundPage.vue:30
+msgid "Unable to open this page"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:188
+msgid "Unable to read the match links file"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeAttributionField.vue:76
+msgid "Unable to save attribution"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ConceptIdentifierCounterField.vue:120
+msgid "Unable to save concept identifier counter"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeIdentifierField.vue:82
+msgid "Unable to save identifier"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeURITemplateField.vue:93
+msgid "Unable to save scheme URL template"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:120
+msgid "Unable to update profile"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/tree/ConceptTree.vue:93
+msgid "Unfocus"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/EditLog/EditLog.vue:138
+msgid "Unknown"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchCandidateList/components/MatchCandidateRow.vue:100
+msgid "Unknown concept"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/utils.ts:70
+msgid "Unknown match type"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/HierarchicalPosition/components/HierarchicalPositionViewer.vue:225
+msgid "Unknown Parent"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:715
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:859
+msgid "Unlock"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:689
+msgid "Unlock scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:695
+msgid "Unlocking will return this scheme to Editing state and allow edits by all editors."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:46
+msgid "Unnamed scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useEditorDirtyState.ts:51
+msgid "Unsaved Changes"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptMerge/components/MergeDigitalObjectCard.vue:46
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:128
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:153
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:309
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:469
+#: arches_lingo/src/arches_lingo/components/generic/ResourceListEditor/ResourceListEditor.vue:511
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:570
+msgid "Untitled"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:397
+msgid "Update Password"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpYourProfile.vue:25
+msgid "Update your First Name, Last Name, Email and Phone, then select Save Profile. Your Username cannot be changed."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:225
+msgid "Upload File"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:98
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:75
+msgid "URI"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:98
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:323
+msgid "URI copied to clipboard"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSchemes.vue:42
+msgid "URI template"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/SchemeURITemplateField.vue:108
+msgid "URI template:"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/ConceptHeader.vue:378
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/SchemeHeader.vue:890
+msgid "URI: "
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/FacetRow.vue:96
+msgid "URIs and identifiers"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpAdvancedSearch.vue:45
+msgid "Use Add Condition and Add Group to build nested queries, and set each group to combine its conditions with AND or OR."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/ReconciliationEndpointPanel.vue:24
+msgid "Use in OpenRefine"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLabels.vue:70
+msgid "Use Missing Translations on the Dashboard to find concepts that still need a preferred label in a given language."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpNotifications.vue:22
+msgid "Use Show Unread Only to hide what you have seen, and Dismiss All to clear the list."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:59
+msgid "Use the Schemes filter at the top of the Dashboard to limit the statistics, Recent Activity and Missing Translations to one or more schemes."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:217
+msgid "User"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/UserInteraction/UserInteraction.vue:104
+msgid "User menu"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:86
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:87
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:240
+msgid "Username"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:249
+msgid "Username cannot be changed."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue:63
+msgid "Values copied from %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/concept/ConceptHeader/components/ConceptMergeHistory.vue:62
+msgid "Values copied from %{name} (deleted)"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:46
+msgid "Values that belong to the other scheme are not copied, and the other concept is left where it is, unchanged."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:294
+msgid "View"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/advanced-search/SearchResults.vue:302
+msgid "View concept %{label}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:36
+msgid "View statistics, recent activity, and translation coverage"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpSupportAndResources.vue:36
+msgid "Visit %{archesProjectLink} for platform documentation."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:82
+msgid "Vocabulary and authority data management powered by Arches"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/login/LoginForm.vue:76
+msgid "Vocabulary and authority data management powered by Arches."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchRunProgress.vue:49
+msgid "Waiting for a worker to pick this up…"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:138
+msgid "Welcome"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/LandingPage.vue:94
+msgid "Welcome back, %{name}!"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/HomePage.vue:136
+msgid "Welcome, %{name}"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:47
+msgid "What Overwrite leaves alone"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpRolesAndPermissions.vue:14
+msgid "What you can do depends on the groups your account belongs to. Ask your administrator if you need more access."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/dashboard/RecentActivityTable.vue:155
+msgid "When"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDisplayAndAccessibility.vue:28
+msgid "When more than one language is available, the language selector in the header changes the language Lingo is shown in. The page switches in place, and asks first if you have unsaved edits."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpDashboard.vue:51
+msgid "When the OpenRefine service is enabled, the Use in OpenRefine panel shows its address, with a Copy URL button."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpOpenRefineAndMatchLinks.vue:21
+msgid "When your site enables it, Lingo works as an OpenRefine reconciliation service, so you can match your own data against its vocabularies."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/ConceptMatching/components/CandidateMergeFlow/components/MergeDirectionDialog.vue:56
+msgid "Which concept should take the other's values?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpLifecycleStates.vue:143
+msgid "While the scheme is in Draft or Editing, Delete removes a draft concept for good, and Retire opens the Deprecate Concept dialog for a concept in Editing. Both ask whether to attach its children to its parent or to delete or deprecate them all. Deprecating children leaves alone any child that still has another active parent."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:33
+msgid "Within one scheme"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpFindingMatches.vue:46
+msgid "Work through the To review, Linked, Merged and Dismissed tabs. Select pairs and choose Link as (exact, close or related match), Merge, Dismiss or Restore."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:50
+msgid "Would you also like to reinstate the child concepts within \"%{name}\"?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/ReinstateDialog.vue:42
+msgid "Would you also like to reinstate the concepts within \"%{name}\"?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpMergingConcepts.vue:56
+msgid "You can also record an exactMatch between the two concepts, so the merged-away concept's URI still leads somewhere meaningful."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationsPanel.vue:112
+msgid "You have no new notifications"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/NotificationsInteraction/components/NotificationsPanel.vue:113
+msgid "You have no notifications"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/composables/useEditorDirtyState.ts:52
+msgid "You have unsaved changes that will be discarded. Do you want to continue?"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/generic/MatchLinkImportDialog/MatchLinkImportDialog.vue:140
+msgid "You will be notified when it finishes."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/SchemeHeader/components/ExportThesauri.vue:110
+msgid "Your download of %{fileName} should begin automatically. It is also available in the Notifications panel."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/scheme/ImportThesauri.vue:71
+msgid "Your import is being processed. You will be notified when it is complete."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpYourProfile.vue:10
+msgid "Your Profile"
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/pages/UserProfilePage.vue:114
+msgid "Your profile has been saved successfully."
+msgstr ""
+
+#: arches_lingo/src/arches_lingo/components/basic-search/SortAndFilterControls.vue:15
+msgid "Z to A"
+msgstr ""
