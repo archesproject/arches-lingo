@@ -43,7 +43,13 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
     )
     ```
 
-3. Make sure the following settings are in your project. A project created with Arches 8.2 already has `ELASTICSEARCH_CUSTOM_INDEXES` with the references index and the References entry in `TERM_SEARCH_TYPES`, and inherits `REFERENCES_INDEX_NAME` from Arches, so it only needs `ES_MAPPING_MODIFIER_CLASSES`. A project created with an earlier version needs all of them:
+3. Lingo needs Arches' default-allow permission framework. Projects created with Arches 8.1 or later set the default-deny framework, under which Lingo Editors can't open schemes or concepts they didn't create, so change it in your project's `settings.py`:
+    ```
+    PERMISSION_FRAMEWORK = "arches_default_allow.ArchesDefaultAllowPermissionFramework"
+    ```
+    Changing the framework requires rebuilding the search indexes (`python manage.py es reindex_database`) if your project already has data.
+
+    Then make sure the following search settings are in your project. A project created with Arches 8.2 already has all of them. A project created with an earlier version needs them added:
     ```
     REFERENCES_INDEX_NAME = "references"
     ELASTICSEARCH_CUSTOM_INDEXES = [
