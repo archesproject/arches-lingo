@@ -1,9 +1,13 @@
 from django.contrib.auth.models import User
 from django.db.models import Exists, OuterRef, Q
 
-from arches.app.models.models import ResourceInstance
+from arches.app.models.models import NodeGroup, ResourceInstance
 from arches.app.permissions.arches_default_deny import (
     ArchesDefaultDenyPermissionFramework,
+)
+from arches.app.permissions.arches_permission_base import (
+    CachedObjectPermissionChecker,
+    PermissionBackend,
 )
 from arches.app.search.elasticsearch_dsl_builder import Bool, Terms
 
@@ -16,6 +20,11 @@ from arches_lingo.permissions import (
 
 VIEW_PERMISSION = "view_resourceinstance"
 EDIT_PERMISSIONS = ["change_resourceinstance", "delete_resourceinstance"]
+RESOURCE_PERMISSION_BY_NODEGROUP_PERMISSION = {
+    "read_nodegroup": VIEW_PERMISSION,
+    "write_nodegroup": "change_resourceinstance",
+    "delete_nodegroup": "delete_resourceinstance",
+}
 
 
 def get_lingo_resource_permissions(user):
@@ -26,11 +35,41 @@ def get_lingo_resource_permissions(user):
     return []
 
 
+class LingoPermissionBackend(PermissionBackend):
+    """
+    Applies Lingo's rules to nodegroups in Lingo's graphs that have no explicit
+    permissions, since Lingo's users need not belong to a core Arches group.
+    """
+
+    def has_perm(self, user_obj, perm, obj=None):
+        if super().has_perm(user_obj, perm, obj):
+            return True
+        resource_permission = RESOURCE_PERMISSION_BY_NODEGROUP_PERMISSION.get(
+            perm.rpartition(".")[2]
+        )
+        return (
+            isinstance(obj, NodeGroup)
+            and resource_permission in get_lingo_resource_permissions(user_obj)
+            and not CachedObjectPermissionChecker(user_obj, obj).get_perms(obj)
+            and obj.node_set.filter(graph_id__in=LINGO_GRAPH_IDS).exists()
+        )
+
+
 class LingoDefaultDenyPermissionFramework(ArchesDefaultDenyPermissionFramework):
     """
     Default deny, except that access to resources in Lingo's graphs follows
     Lingo's own rules (see ReadOnlyOrLingoEditor) instead of per-resource grants.
     """
+
+    def get_permission_backend(self):
+        return LingoPermissionBackend()
+
+    def user_is_resource_reviewer(self, user, *, resource=None, graph=None):
+        # Core saves other users' edits as provisional, which Lingo doesn't show.
+        graph_id = resource.graph_id if resource else getattr(graph, "pk", None)
+        if str(graph_id) in LINGO_GRAPH_IDS and is_lingo_editor(user):
+            return True
+        return super().user_is_resource_reviewer(user, resource=resource, graph=graph)
 
     def get_default_permissions(
         self, user_or_group=None, model=None, all_permissions=False

@@ -1,7 +1,16 @@
+from http import HTTPStatus
+
 from django.contrib.auth.models import Group, User
 from django.test import SimpleTestCase, override_settings
+from django.urls import reverse
 
-from arches.app.models.models import GraphModel, ResourceInstance
+from arches.app.models.models import (
+    GraphModel,
+    Node,
+    NodeGroup,
+    ResourceInstance,
+    TileModel,
+)
 from arches.app.utils import permission_backend
 
 from arches_lingo.checks import (
@@ -9,6 +18,7 @@ from arches_lingo.checks import (
     check_permission_framework,
 )
 from arches_lingo.const import (
+    CONCEPT_NAME_NODEGROUP,
     CONCEPTS_GRAPH_ID,
     LINGO_EDITOR_GROUP_NAME,
     LINGO_GRAPH_IDS,
@@ -99,6 +109,59 @@ class LingoDefaultDenyPermissionFrameworkTests(SchemeWithConceptsTestCase):
                 )
                 self.assertEqual(
                     self.concept in self.get_readable_resources(user), can_read
+                )
+
+    def test_lingo_nodegroups_follow_lingo_groups_unless_restricted(self):
+        concept_labels = NodeGroup.objects.get(pk=CONCEPT_NAME_NODEGROUP)
+        other_nodegroup = NodeGroup.objects.create()
+        Node.objects.create(
+            pk=other_nodegroup.pk,
+            graph=self.other_resource.graph,
+            nodegroup=other_nodegroup,
+            name="Other node",
+            datatype="semantic",
+            istopnode=False,
+        )
+        for user, permission, nodegroup, expected in [
+            (self.editor, "read_nodegroup", concept_labels, True),
+            (self.editor, "models.write_nodegroup", concept_labels, True),
+            (self.reader, "read_nodegroup", concept_labels, True),
+            (self.reader, "write_nodegroup", concept_labels, False),
+            (self.editor, "read_nodegroup", other_nodegroup, False),
+        ]:
+            with self.subTest(user=user.username, permission=permission):
+                self.assertEqual(user.has_perm(permission, nodegroup), expected)
+
+        self.framework.assign_perm(
+            "no_access_to_nodegroup", self.reader, concept_labels
+        )
+        self.assertFalse(self.reader.has_perm("read_nodegroup", concept_labels))
+
+    def test_editors_edits_to_lingo_resources_are_not_provisional(self):
+        label = TileModel.objects.get(
+            resourceinstance=self.concept, nodegroup_id=CONCEPT_NAME_NODEGROUP
+        )
+        self.client.force_login(self.editor)
+        response = self.client.delete(
+            reverse(
+                "api-lingo-tile",
+                kwargs={
+                    "graph": "concept",
+                    "nodegroup_alias": "appellative_status",
+                    "pk": label.pk,
+                },
+            )
+        )
+        self.assertEqual(response.status_code, HTTPStatus.NO_CONTENT)
+        for user, resource, expected in [
+            (self.editor, self.concept, True),
+            (self.reader, self.concept, False),
+            (self.editor, self.other_resource, False),
+        ]:
+            with self.subTest(user=user.username, resource=resource):
+                self.assertEqual(
+                    self.framework.user_is_resource_reviewer(user, resource=resource),
+                    expected,
                 )
 
     def test_other_resources_stay_denied(self):
