@@ -36,7 +36,7 @@ import { useConceptImagesEditorStore } from "@/arches_lingo/stores/useConceptIma
 import { useLanguageStore } from "@/arches_lingo/stores/useLanguageStore.ts";
 import { useFetchState } from "@/arches_lingo/composables/useFetchState.ts";
 import { setLocalizedValue } from "@/arches_vue_components/datatypes/file-list/utils.ts";
-import { buildLanguageAliasedNodeData } from "@/arches_vue_components/datatypes/language/utils.ts";
+import { buildLanguageAliasedNodeData } from "@/arches_lingo/utils.ts";
 import { storeToRefs } from "pinia";
 
 import {
@@ -48,7 +48,7 @@ import {
 import type { Component, Ref } from "vue";
 import type { FormSubmitEvent } from "@openvue/forms";
 import type { Language } from "@/arches_vue_components/types.ts";
-import type { LanguageAliasedNodeData } from "@/arches_vue_components/datatypes/language/types.ts";
+import type { ExternalDomainAliasedNodeData } from "@/arches_vue_components/datatypes/external-domain/types.ts";
 import type { NonLocalizedTextAliasedNodeData } from "@/arches_vue_components/datatypes/non-localized-text/types.ts";
 import type {
     FileListAliasedNodeData,
@@ -148,10 +148,10 @@ async function getDigitalObjectInstance(resourceInstanceId?: string) {
 
 function getLanguageAliasedNodeData(
     aliasedNodeData: object | undefined,
-): LanguageAliasedNodeData {
+): ExternalDomainAliasedNodeData {
     const languageCode =
-        (aliasedNodeData as LanguageAliasedNodeData | undefined)?.node_value ||
-        languageStore.selectedLanguage.code;
+        (aliasedNodeData as ExternalDomainAliasedNodeData | undefined)
+            ?.node_value || languageStore.selectedLanguage.code;
     return buildLanguageAliasedNodeData(
         languageCode,
         languageStore.availableLanguages,
@@ -159,7 +159,7 @@ function getLanguageAliasedNodeData(
 }
 
 function findLanguage(
-    languageAliasedNodeData: LanguageAliasedNodeData,
+    languageAliasedNodeData: ExternalDomainAliasedNodeData,
 ): Language {
     return (
         languageStore.availableLanguages.find(

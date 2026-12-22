@@ -18,9 +18,14 @@ import {
 } from "@/arches_lingo/constants.ts";
 import { fetchTileData } from "@/arches_vue_components/generics/GenericCard/api.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
+import { buildExternalDomainAliasedNodeData } from "@/arches_vue_components/datatypes/external-domain/utils.ts";
 
 import type { TreeNode } from "openvue/treenode";
 import type { Language } from "@/arches_vue_components/types.ts";
+import type {
+    ExternalDomainAliasedNodeData,
+    ExternalDomainOptionId,
+} from "@/arches_vue_components/datatypes/external-domain/types.ts";
 import type {
     Concept,
     ConceptType,
@@ -406,6 +411,19 @@ export function resolveLanguageOption<Option extends { code: string }>(
         options.find((option) => option.code === code) ??
         options.find((option) => option.code.toLowerCase() === lowerCaseCode) ??
         options.find((option) => option.code.toLowerCase() === baseSubtag)
+    );
+}
+
+export function buildLanguageAliasedNodeData(
+    languageCode: ExternalDomainOptionId | null,
+    languages: Language[],
+): ExternalDomainAliasedNodeData {
+    return buildExternalDomainAliasedNodeData(
+        languageCode,
+        languages.map((language) => ({
+            id: language.code,
+            text: language.name,
+        })),
     );
 }
 

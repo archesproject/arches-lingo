@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Require Arches 8.2. arches-querysets, arches-vue-components and arches-controlled-lists are now bundled with Arches and are no longer separate dependencies
 -   Index concepts in a single pass after retiring or deleting a concept, rather than once per rehomed child [#801](https://github.com/archesproject/arches-lingo/pull/801)
 -   Match `%` and `_` in a search term literally rather than as wildcards [#809](https://github.com/archesproject/arches-lingo/pull/809)
+-   Build language node values with Arches' External Domain helpers, which replace the removed `LanguageSelectWidget` helpers [archesproject/arches#13274](https://github.com/archesproject/arches/pull/13274)
 
 ### Fixed
 

@@ -86,7 +86,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("arches_lingo", "0024_add_lingo_exporter_group"),
-        ("models", "12587_move_default_value_to_node_config"),
+        ("models", "8_2_0_migrations"),
     ]
 
     operations = [
