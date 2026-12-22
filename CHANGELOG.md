@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Show editors' names and email addresses in the edit log only to Lingo Admins, apply anonymous-access rules to identifier and URI lookups, and speed up label search and descendant lookups [#853](https://github.com/archesproject/arches-lingo/pull/853)
 -   Serve unknown paths with Lingo's not-found page and HTTP 404, and show a retry page when an address can't be looked up [#850](https://github.com/archesproject/arches-lingo/pull/850)
 -   Update the Docker development scaffold [#826](https://github.com/archesproject/arches-lingo/pull/826)
+-   Build language node values with Arches' External Domain helpers, which replace the removed `LanguageSelectWidget` helpers [archesproject/arches#13274](https://github.com/archesproject/arches/pull/13274)
 
 ### Fixed
 

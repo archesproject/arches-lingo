@@ -169,9 +169,12 @@ class ReconciliationWorksheetTests(OpenRefineRoundTripTestCase):
         self.assertEqual([row["pref_label"] for row in set_rows], ["Concept 4"])
         self.assertEqual(len(search_rows), 5)
 
+        self.assertEqual(
+            self.export({"concept_set_id": {"not": "an id"}}).status_code, 404
+        )
         self.client.force_login(self.other_editor)
         self.assertEqual(
-            self.export({"concept_set_id": concept_set.pk}).status_code, 400
+            self.export({"concept_set_id": concept_set.pk}).status_code, 404
         )
 
     def test_scope_must_be_exactly_one_kind(self):
@@ -182,7 +185,6 @@ class ReconciliationWorksheetTests(OpenRefineRoundTripTestCase):
             {"query": {}},
             {"query": {"operator": "and", "conditions": []}},
             {"scheme_id": "not-a-uuid"},
-            {"concept_set_id": {"not": "an id"}},
         ]:
             with self.subTest(scope=scope):
                 self.assertEqual(self.export(scope).status_code, 400)
@@ -577,7 +579,7 @@ class MatchLinkImportTests(OpenRefineRoundTripTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["total_links"], 3)
-        self.assertEqual(repeat_apply.status_code, 400)
+        self.assertEqual(repeat_apply.status_code, 409)
         self.assertEqual(match_link_import.status, MatchLinkImport.STATUS_COMPLETE)
         self.assertEqual(
             match_link_import.outcome_counts, {"add": 2, "unknown_concept": 1}
@@ -651,7 +653,7 @@ class MatchLinkImportTests(OpenRefineRoundTripTestCase):
         ):
             with_worker = self.apply(import_id)
 
-        self.assertEqual(without_worker.status_code, 400)
+        self.assertEqual(without_worker.status_code, 503)
         self.assertIn("at most 1 links", without_worker.json()["message"])
         self.assertEqual(with_worker.status_code, 202)
 
@@ -660,9 +662,9 @@ class MatchLinkImportTests(OpenRefineRoundTripTestCase):
         superseded_import_id = self.preview(csv_upload(upload_rows)).json()["import_id"]
         latest_import_id = self.preview(csv_upload(upload_rows)).json()["import_id"]
 
-        self.assertEqual(self.apply(superseded_import_id).status_code, 400)
+        self.assertEqual(self.apply(superseded_import_id).status_code, 409)
         self.client.force_login(self.other_editor)
-        self.assertEqual(self.apply(latest_import_id).status_code, 400)
+        self.assertEqual(self.apply(latest_import_id).status_code, 409)
         self.assertEqual(
             list(MatchLinkImport.objects.values_list("pk", flat=True)),
             [latest_import_id],
