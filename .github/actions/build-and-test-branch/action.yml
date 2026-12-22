@@ -88,15 +88,10 @@ runs:
       run: |
         export ARCHES_DJANGO_DEBUG="True"
         translation_template=${{ inputs.project-name }}/locale/django.pot
-        if [ ! -f "$translation_template" ]; then
-          echo "$translation_template is not committed, skipping."
-          exit 0
-        fi
         committed_template=$(mktemp)
         cp "$translation_template" "$committed_template"
-        cd ${{ inputs.project-name }}
-        python ../manage.py makemessages --locale en --keep-pot --extension py,htm,txt --ignore src --ignore media
-        cd ..
+        extract_command="python ../manage.py makemessages --locale en --keep-pot --extension py,htm,txt --ignore src --ignore media"
+        (cd ${{ inputs.project-name }} && $extract_command)
         # Newer gettext releases flag {}-style strings as python-brace-format and the
         # runner's doesn't, so ignore that flag as well as the creation date.
         comparable_template() {
@@ -105,7 +100,7 @@ runs:
             | sed -E 's/(, )?python-brace-format//; /^#,? *$/d'
         }
         if ! diff <(comparable_template "$committed_template") <(comparable_template "$translation_template"); then
-          echo "$translation_template is out of date. From ${{ inputs.project-name }}/, run python ../manage.py makemessages --locale en --keep-pot --extension py,htm,txt --ignore src --ignore media and commit the updated django.pot."
+          echo "$translation_template is out of date. From ${{ inputs.project-name }}/, run $extract_command and commit the updated catalogs."
           exit 1
         fi
       shell: bash
