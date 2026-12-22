@@ -1,8 +1,8 @@
 # Welcome to Arches Lingo!
 
-Arches Lingo is an Arches application for creating and managing thesauri and controlled vocabularies. It supports polyhierarchical thesauri, a publication lifecycle for schemes and concepts, SKOS import and export, concept matching and merging, and reconciliation with OpenRefine. Arches Lingo is built on the Arches platform, open-source software for managing cultural heritage data.
+Arches Lingo is an Arches application for creating and managing thesauri and controlled vocabularies. It supports polyhierarchical thesauri, a publication lifecycle for schemes and concepts, SKOS import and export via RDF/XML, Turtle, and N-Triples, concept matching and merging, and reconciliation with OpenRefine. Arches Lingo is built on the Arches platform, an open-source software for managing cultural heritage data.
 
-Please see the [project page](http://archesproject.org/) for more information on the Arches project.
+Please see the [project site](http://archesproject.org/) for more information on the Arches project. More information about Arches Lingo such as the roadmap and demos can also be found on the [Arches Lingo page](https://www.archesproject.org/lingo/).
 
 
 ## Requirements
@@ -90,8 +90,8 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
 4. Next ensure arches and arches_lingo are included as dependencies in package.json
     ```
     "dependencies": {
-        "arches": "archesproject/arches#stable/8.2.0",
-        "arches_lingo": "archesproject/arches-lingo#dev/1.2.x"
+        "arches": "archesproject/arches#semver:^v8.2.0",
+        "arches_lingo": "archesproject/arches-lingo#semver:^v1.2.0"
     }
     ```
 
@@ -455,7 +455,11 @@ NOTE: Changes are committed to the arches-lingo repository.
 
     2. Manually move the exported model or branch into one of the subdirectories in the `arches-lingo/arches_lingo/pkg/graphs` directory.
 
-4. If you added or changed text that users see, update the translation templates and commit them with your change. `npm run gettext:extract` updates the interface template, `arches_lingo/locale/messages.pot`. `npm run gettext:extract:backend` updates the server template, `arches_lingo/locale/django.pot`; it needs GNU gettext and the virtual environment. CI fails if either template is out of date.
+4. If you added or changed text that users see, update the translation templates and commit them with your change. `npm run gettext:extract` updates the interface template, `arches_lingo/locale/messages.pot`. To update the server template, `arches_lingo/locale/django.pot`, run this from `arches_lingo/` with the virtual environment active and GNU gettext installed:
+    ```
+    python ../manage.py makemessages --locale en --keep-pot --extension py,htm,txt --ignore src --ignore media
+    ```
+    Commit only `django.pot`. The command also writes `locale/en/LC_MESSAGES/django.po`, which you can delete. CI fails if either template is out of date.
 
 5. Add your changes to the current git commit
     ```
