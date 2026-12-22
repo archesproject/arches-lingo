@@ -1,0 +1,36 @@
+{% load i18n %}
+<!-- {% block bulk_mgmt_content %} -->
+
+<div class="ep-help-content">
+    <div>
+        <a href="javascript:void(0)" class="ep-help-topic-toggle"><h4>{% trans "Lingo Thesaurus Exporter" %}</h4></a>
+        <div class="ep-help-topic-content">
+            <p>
+                {% blocktrans %}Exports one Lingo scheme with its concepts. Choose the scheme and a
+                format, optionally name the file, and click <strong>Start</strong>.{% endblocktrans %}
+            </p>
+            <ul>
+                <li>{% blocktrans %}<strong>SKOS/RDF XML</strong>, <strong>Turtle</strong> and
+                    <strong>N-Triples</strong> write SKOS, which Lingo and other thesaurus tools can
+                    import. Re-importing Lingo's own SKOS export updates the same schemes and concepts
+                    rather than duplicating them.{% endblocktrans %}</li>
+                <li>{% blocktrans %}<strong>JSON-LD</strong> and <strong>Arches RDF/XML</strong> write the
+                    resources in the Arches ontology.{% endblocktrans %}</li>
+                <li>{% blocktrans %}<strong>TileCSV</strong> writes the data as CSV, for
+                    spreadsheets.{% endblocktrans %}</li>
+            </ul>
+            <p>
+                {% blocktrans %}The export is saved as a zip file, and a notification links to it when it
+                is ready. A scheme with more concepts than the
+                <code>LINGO_CELERY_CONCEPT_COUNT_THRESHOLD</code> setting (1000 by default) is exported by
+                a Celery worker, and is refused when no worker is running.{% endblocktrans %}
+            </p>
+            <p>
+                {% blocktrans %}Schemes and concepts can also be exported from their pages in the Lingo
+                interface.{% endblocktrans %}
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- {% endblock %} -->

@@ -6,6 +6,7 @@ import Tag from "openvue/tag";
 import {
     DRAFT_LIFECYCLE_STATE_ID,
     EDITING_LIFECYCLE_STATE_ID,
+    LOCKED_LIFECYCLE_STATE_ID,
     PUBLISHED_LIFECYCLE_STATE_ID,
     RETIRED_LIFECYCLE_STATE_ID,
 } from "@/arches_lingo/constants.ts";
@@ -28,6 +29,7 @@ const SEVERITY_BY_STATE_ID: Record<string, TagSeverity> = {
     [EDITING_LIFECYCLE_STATE_ID]: "warn",
     [PUBLISHED_LIFECYCLE_STATE_ID]: "success",
     [RETIRED_LIFECYCLE_STATE_ID]: "danger",
+    [LOCKED_LIFECYCLE_STATE_ID]: "contrast",
 };
 
 const severity = computed<TagSeverity>(() => {
