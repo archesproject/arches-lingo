@@ -2,9 +2,11 @@ import { useLanguageStore as useUiLanguageStore } from "@/arches_lingo/stores/us
 import { useLanguageStore as useLanguageOptionsStore } from "@/arches_vue_components/stores/useLanguageStore.ts";
 import { useReferenceSelectOptionsStore } from "@/arches_controlled_lists/stores/useReferenceSelectOptionsStore.ts";
 
-import { buildLanguageAliasedNodeData } from "@/arches_vue_components/datatypes/language/utils.ts";
 import { buildReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
-import { resolveLanguageOption } from "@/arches_lingo/utils.ts";
+import {
+    buildLanguageAliasedNodeData,
+    resolveLanguageOption,
+} from "@/arches_lingo/utils.ts";
 
 import {
     LABEL_LANGUAGE_NODE_ALIAS,

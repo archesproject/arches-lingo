@@ -9,6 +9,7 @@ import {
     SCHEME_ICON,
 } from "@/arches_lingo/constants.ts";
 import {
+    buildLanguageAliasedNodeData,
     canUserDereferenceResource,
     dataIsScheme,
     dataIsConcept,
@@ -442,5 +443,20 @@ describe("resolveLanguageOption", () => {
         expect(resolveLanguageOption(null, options)).toBeUndefined();
         expect(resolveLanguageOption("", options)).toBeUndefined();
         expect(resolveLanguageOption("en", [])).toBeUndefined();
+    });
+});
+
+describe("buildLanguageAliasedNodeData", () => {
+    it("shows the language name for its code", () => {
+        const languages = [
+            { code: "en", name: "English" },
+            { code: "fr", name: "French" },
+        ] as Language[];
+
+        expect(buildLanguageAliasedNodeData("fr", languages)).toEqual({
+            node_value: "fr",
+            display_value: "French",
+            details: [],
+        });
     });
 });
