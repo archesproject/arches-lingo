@@ -6,6 +6,9 @@ from django.core.checks import Error, Warning
 from arches_lingo.permissions import reconciliation_enabled
 from arches_lingo.utils.reconciliation.rate_limit import is_valid_rate_limit
 
+ARCHES_DEFAULT_DENY_PERMISSION_FRAMEWORK = (
+    "arches_default_deny.ArchesDefaultDenyPermissionFramework"
+)
 LOCAL_HOSTNAMES = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
 
 
@@ -54,5 +57,19 @@ def check_reconciliation_public_server_address(app_configs, **kwargs):
             hint="Set PUBLIC_SERVER_ADDRESS to the address OpenRefine users reach, "
             "since the service's links and URLs are built from it.",
             id="arches_lingo.W001",
+        )
+    ]
+
+
+def check_permission_framework(app_configs, **kwargs):
+    if settings.PERMISSION_FRAMEWORK != ARCHES_DEFAULT_DENY_PERMISSION_FRAMEWORK:
+        return []
+    return [
+        Warning(
+            "Under Arches' default-deny permission framework, Lingo's users can't "
+            "open schemes or concepts they didn't create.",
+            hint="Set PERMISSION_FRAMEWORK to "
+            '"lingo_default_deny.LingoDefaultDenyPermissionFramework".',
+            id="arches_lingo.W003",
         )
     ]

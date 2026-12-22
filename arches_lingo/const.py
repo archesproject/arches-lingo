@@ -231,3 +231,17 @@ TILE_EDIT_TYPE_LABEL_TEMPLATES = {
     "tile create": _("%(name)s Created"),
     "tile edit": _("%(name)s Updated"),
 }
+
+### Permissions ###
+PERSON_GRAPH_ID = "9ffb6fcc-b4b4-11ea-84f7-3af9d3b32b71"
+GROUP_GRAPH_ID = "d6774bfc-b4b4-11ea-84f7-3af9d3b32b71"
+TEXTUAL_WORK_GRAPH_ID = "6dad61aa-b4b5-11ea-84f7-3af9d3b32b71"
+
+LINGO_GRAPH_IDS = [
+    CONCEPTS_GRAPH_ID,
+    SCHEMES_GRAPH_ID,
+    DIGITAL_OBJECT_GRAPH_ID,
+    PERSON_GRAPH_ID,
+    GROUP_GRAPH_ID,
+    TEXTUAL_WORK_GRAPH_ID,
+]

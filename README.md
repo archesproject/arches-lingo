@@ -43,10 +43,12 @@ For developer install instructions, see the [Developer Setup](#developer-setup-f
     )
     ```
 
-3. Lingo needs Arches' default-allow permission framework. Projects created with Arches 8.1 or later set the default-deny framework, under which Lingo Editors can't open schemes or concepts they didn't create, so change it in your project's `settings.py`:
+3. Set Lingo's permission framework in your project's `settings.py`, replacing the one your project was created with:
     ```
-    PERMISSION_FRAMEWORK = "arches_default_allow.ArchesDefaultAllowPermissionFramework"
+    PERMISSION_FRAMEWORK = "lingo_default_deny.LingoDefaultDenyPermissionFramework"
     ```
+    It is Arches' default-deny framework with access to Lingo's resources decided by [Lingo's groups](#users-and-permissions). Under Arches' own default-deny framework, Lingo Editors can't open schemes or concepts they didn't create.
+
     Changing the framework requires rebuilding the search indexes (`python manage.py es reindex_database`) if your project already has data.
 
     Then make sure the following search settings are in your project. A project created with Arches 8.2 already has all of them. A project created with an earlier version needs them added:
@@ -186,6 +188,8 @@ Lingo's permissions come from three groups, which Lingo's migrations create:
 | Lingo Exporter | Export schemes, concepts, concept sets and search results, without edit rights |
 
 Signed-in users in none of these groups get a read-only view, which includes Draft schemes and concepts. Superusers have the rights of every group.
+
+Under Lingo's permission framework, these rules also apply where core Arches shows Lingo's resources, such as its search, reports and resource editor. They cover every resource in the Scheme, Concept, Person, Group, Digital Object and Textual Work models, including ones another application created. Permissions set on individual resources in those models can add access but not take it away. All other models stay default deny. A project that already has its own permission framework can subclass `LingoDefaultDenyPermissionFramework` from `arches_lingo.permissions.lingo_default_deny`.
 
 Importing and exporting from the Lingo interface need only these groups, not the core Arches groups. Migrating RDM thesauri with the Bulk Data Manager's "Migrate to Lingo" still needs the core Resource Editor and Resource Reviewer groups.
 
