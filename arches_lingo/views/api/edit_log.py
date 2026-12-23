@@ -6,6 +6,7 @@ from django.utils.translation import gettext as _
 from django.views.generic import View
 
 from arches.app.models import models
+from arches.app.utils.permission_backend import user_can_edit_resource
 from arches.app.utils.response import JSONErrorResponse, JSONResponse
 
 from arches_lingo.permissions import (
@@ -65,6 +66,15 @@ class ResourceEditLogAPIView(View):
                 title="Not found",
                 message=f"Resource {resourceid} not found",
                 status=404,
+            )
+
+        if not user_can_edit_resource(request.user, resourceid):
+            return JSONErrorResponse(
+                title=_("Permission denied."),
+                message=_(
+                    "You don't have permission to edit this resource in its current state."
+                ),
+                status=403,
             )
 
         errors = revert_resource_to_timestamp(resourceid, target_timestamp, request)

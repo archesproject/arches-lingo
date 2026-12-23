@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 13:59-0600\n"
+"POT-Creation-Date: 2026-12-23 13:00-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -214,7 +214,7 @@ msgstr ""
 msgid "Retire"
 msgstr ""
 
-#: mixins/permissions.py:28 mixins/permissions.py:76 views/api/edit_log.py:26
+#: mixins/permissions.py:28 mixins/permissions.py:76 views/api/edit_log.py:27
 msgid "Authentication required."
 msgstr ""
 
@@ -230,7 +230,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: mixins/permissions.py:88 mixins/permissions.py:101 mixins/permissions.py:114
-#: mixins/permissions.py:128 views/api/edit_log.py:45
+#: mixins/permissions.py:128 views/api/edit_log.py:46 views/api/edit_log.py:73
 msgid "Permission denied."
 msgstr ""
 
@@ -1461,11 +1461,15 @@ msgstr ""
 msgid "Invalid parameter"
 msgstr ""
 
-#: views/api/edit_log.py:77
+#: views/api/edit_log.py:75
+msgid "You don't have permission to edit this resource in its current state."
+msgstr ""
+
+#: views/api/edit_log.py:87
 msgid "Resource was partially reverted; some changes could not be applied."
 msgstr ""
 
-#: views/api/edit_log.py:84
+#: views/api/edit_log.py:94
 msgid "Resource reverted successfully."
 msgstr ""
 

@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
-from arches.app.models.models import EditLog, NodeGroup
+from arches.app.models.models import EditLog, NodeGroup, ResourceInstance
 from arches.app.models.tile import Tile as RealTile
 
 from django.contrib.auth.models import Group, User
@@ -17,6 +17,11 @@ from arches_lingo.const import (
     CONCEPT_NAME_NODEGROUP,
     LINGO_EDITOR_GROUP_NAME,
     SCHEME_NAME_NODEGROUP,
+)
+from arches_lingo.utils.concept_lifecycle import (
+    EDITING_STATE_ID,
+    LOCKED_STATE_ID,
+    PUBLISHED_STATE_ID,
 )
 from arches_lingo.utils.edit_log import revert_resource_to_timestamp
 from tests.tests import ViewTests
@@ -243,6 +248,24 @@ class EditLogPostViewTests(EditLogTestMixin, ViewTests):
             User.objects.create_user(username="viewer2", password="test123")
         )
         self.assertIn(self._post_revert(self.scheme).status_code, [403, 302])
+
+    def test_editors_can_revert_only_while_the_resource_is_editable(self):
+        lingo_editor = User.objects.create_user(username="lingo_editor")
+        lingo_editor.groups.add(Group.objects.get(name=LINGO_EDITOR_GROUP_NAME))
+        self.client.force_login(lingo_editor)
+
+        for lifecycle_state_id, expected_status in [
+            (EDITING_STATE_ID, 200),
+            (PUBLISHED_STATE_ID, 403),
+            (LOCKED_STATE_ID, 403),
+        ]:
+            with self.subTest(lifecycle_state_id=lifecycle_state_id):
+                ResourceInstance.objects.filter(pk=self.scheme.pk).update(
+                    resource_instance_lifecycle_state_id=lifecycle_state_id
+                )
+                self.assertEqual(
+                    self._post_revert(self.scheme).status_code, expected_status
+                )
 
 
 class EditLogRevertUtilTests(EditLogTestMixin, ViewTests):

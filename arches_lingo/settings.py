@@ -623,6 +623,8 @@ ES_MAPPING_MODIFIER_CLASSES = [
     "arches.extensions.controlled_lists.search.references_es_mapping_modifier.ReferencesEsMappingModifier"
 ]
 
+PERMISSION_FRAMEWORK = "lingo_default_deny.LingoDefaultDenyPermissionFramework"
+
 LINGO_ALLOW_ANONYMOUS_ACCESS = False
 
 # OpenRefine reconciliation service. When enabled, its read-only endpoints accept
