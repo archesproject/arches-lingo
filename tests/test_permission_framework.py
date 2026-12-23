@@ -2,7 +2,9 @@ import json
 from http import HTTPStatus
 
 from django.contrib.auth.models import Group, User
+from django.db import connection
 from django.test import SimpleTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from arches.app.models.models import (
@@ -146,6 +148,17 @@ class LingoDefaultDenyPermissionFrameworkTests(SchemeWithConceptsTestCase):
         )
         self.assertFalse(self.reader.has_perm("read_nodegroup", concept_labels))
 
+    def test_checking_many_nodegroups_looks_up_lingo_nodegroups_once(self):
+        nodegroups = NodeGroup.objects.filter(node__graph_id=CONCEPTS_GRAPH_ID)
+        nodegroups = list(nodegroups.distinct()[:5])
+        with CaptureQueriesContext(connection) as captured_queries:
+            for nodegroup in nodegroups:
+                self.assertTrue(self.reader.has_perm("read_nodegroup", nodegroup))
+        node_queries = [
+            query for query in captured_queries if 'FROM "nodes"' in query["sql"]
+        ]
+        self.assertEqual(len(node_queries), 1)
+
     def test_editors_edits_to_lingo_resources_are_not_provisional(self):
         label = TileModel.objects.get(
             resourceinstance=self.concept, nodegroup_id=CONCEPT_NAME_NODEGROUP
@@ -217,15 +230,13 @@ class LingoDefaultDenyPermissionFrameworkTests(SchemeWithConceptsTestCase):
         for user in (self.admin, self.editor, self.reader):
             with self.subTest(user=user.username):
                 self.client.force_login(user)
+                # Other tests leave resources in the index, so ask for this one.
                 response = self.client.get(
-                    reverse("search_results"), {"paging-filter": 1}
+                    reverse("search_results"), {"id": str(self.concept.pk)}
                 )
                 self.assertEqual(response.status_code, HTTPStatus.OK)
-                can_read_by_resource_id = {
-                    search_result["_id"]: search_result["can_read"]
-                    for search_result in response.json()["results"]["hits"]["hits"]
-                }
-                self.assertIs(can_read_by_resource_id[str(self.concept.pk)], True)
+                [search_result] = response.json()["results"]["hits"]["hits"]
+                self.assertIs(search_result["can_read"], True)
 
     def test_other_resources_stay_denied(self):
         for user in (self.editor, self.reader):

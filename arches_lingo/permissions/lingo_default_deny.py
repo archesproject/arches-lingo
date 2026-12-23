@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from django.db.models import Exists, OuterRef, Q
 
-from arches.app.models.models import NodeGroup, ResourceInstance
+from arches.app.models.models import Node, NodeGroup, ResourceInstance
 from arches.app.permissions.arches_default_deny import (
     ArchesDefaultDenyPermissionFramework,
 )
@@ -42,6 +42,24 @@ def is_locked(resource):
     return lifecycle_state_id == LOCKED_STATE_ID
 
 
+def user_has_lingo_resource_permission(user, resource_permission):
+    if resource_permission == VIEW_PERMISSION and is_authenticated_user(user):
+        return True
+    return resource_permission in get_lingo_resource_permissions(user)
+
+
+def get_lingo_nodegroup_ids(user):
+    # Kept on the user, as Django does with permissions, so that a request
+    # checking many nodegroups looks these up once and never sees an old set.
+    if not hasattr(user, "_lingo_nodegroup_ids"):
+        user._lingo_nodegroup_ids = frozenset(
+            Node.objects.filter(graph_id__in=LINGO_GRAPH_IDS).values_list(
+                "nodegroup_id", flat=True
+            )
+        )
+    return user._lingo_nodegroup_ids
+
+
 class LingoPermissionBackend(PermissionBackend):
     """
     Applies Lingo's rules to nodegroups in Lingo's graphs that have no explicit
@@ -56,9 +74,10 @@ class LingoPermissionBackend(PermissionBackend):
         )
         return (
             isinstance(obj, NodeGroup)
-            and resource_permission in get_lingo_resource_permissions(user_obj)
+            and resource_permission is not None
+            and obj.pk in get_lingo_nodegroup_ids(user_obj)
             and not CachedObjectPermissionChecker(user_obj, obj).get_perms(obj)
-            and obj.node_set.filter(graph_id__in=LINGO_GRAPH_IDS).exists()
+            and user_has_lingo_resource_permission(user_obj, resource_permission)
         )
 
 
