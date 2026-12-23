@@ -15,8 +15,10 @@ from arches_lingo.const import LINGO_GRAPH_IDS
 from arches_lingo.permissions import (
     anonymous_access_allowed,
     is_authenticated_user,
+    is_lingo_admin,
     is_lingo_editor,
 )
+from arches_lingo.utils.concept_lifecycle import LOCKED_STATE_ID
 
 VIEW_PERMISSION = "view_resourceinstance"
 EDIT_PERMISSIONS = ["change_resourceinstance", "delete_resourceinstance"]
@@ -33,6 +35,11 @@ def get_lingo_resource_permissions(user):
     if is_authenticated_user(user) or anonymous_access_allowed():
         return [VIEW_PERMISSION]
     return []
+
+
+def is_locked(resource):
+    lifecycle_state_id = getattr(resource, "resource_instance_lifecycle_state_id", None)
+    return lifecycle_state_id == LOCKED_STATE_ID
 
 
 class LingoPermissionBackend(PermissionBackend):
@@ -66,8 +73,14 @@ class LingoDefaultDenyPermissionFramework(ArchesDefaultDenyPermissionFramework):
 
     def user_is_resource_reviewer(self, user, *, resource=None, graph=None):
         # Core saves other users' edits as provisional, which Lingo doesn't show.
-        graph_id = resource.graph_id if resource else getattr(graph, "pk", None)
-        if str(graph_id) in LINGO_GRAPH_IDS and is_lingo_editor(user):
+        # Core search passes the resource's id as the resource.
+        graph_id = getattr(resource, "graph_id", None) or getattr(graph, "pk", None)
+        # Core lets any reviewer change a lifecycle state; only admins may unlock.
+        if (
+            str(graph_id) in LINGO_GRAPH_IDS
+            and is_lingo_editor(user)
+            and (not is_locked(resource) or is_lingo_admin(user))
+        ):
             return True
         return super().user_is_resource_reviewer(user, resource=resource, graph=graph)
 
@@ -77,8 +90,11 @@ class LingoDefaultDenyPermissionFramework(ArchesDefaultDenyPermissionFramework):
         default_permissions = super().get_default_permissions(
             user_or_group, model, all_permissions=all_permissions
         )
+        # Core's permissions tab leaves all_permissions off, and can't change
+        # access that it is told is a default.
         if (
-            isinstance(user_or_group, User)
+            all_permissions
+            and isinstance(user_or_group, User)
             and isinstance(model, ResourceInstance)
             and str(model.graph_id) in LINGO_GRAPH_IDS
         ):
@@ -147,7 +163,11 @@ class LingoDefaultDenyPermissionFramework(ArchesDefaultDenyPermissionFramework):
         )
         if search_result["_source"].get("graph_id") in LINGO_GRAPH_IDS:
             lingo_permissions = get_lingo_resource_permissions(user)
-            search_ui_permissions["can_read"] |= VIEW_PERMISSION in lingo_permissions
+            # Core returns a list here when the resource grants the user access.
+            search_ui_permissions["can_read"] = (
+                bool(search_ui_permissions["can_read"])
+                or VIEW_PERMISSION in lingo_permissions
+            )
             # Core's resource editor also requires the Resource Editor group.
             search_ui_permissions["can_edit"] |= (
                 "change_resourceinstance" in lingo_permissions

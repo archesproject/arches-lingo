@@ -1,3 +1,4 @@
+import json
 from http import HTTPStatus
 
 from django.contrib.auth.models import Group, User
@@ -11,6 +12,9 @@ from arches.app.models.models import (
     ResourceInstance,
     TileModel,
 )
+from arches.app.models.resource import Resource
+from arches.app.search.mappings import RESOURCES_INDEX
+from arches.app.search.search_engine_factory import SearchEngineInstance
 from arches.app.utils import permission_backend
 
 from arches_lingo.checks import (
@@ -20,11 +24,16 @@ from arches_lingo.checks import (
 from arches_lingo.const import (
     CONCEPT_NAME_NODEGROUP,
     CONCEPTS_GRAPH_ID,
+    LINGO_ADMIN_GROUP_NAME,
     LINGO_EDITOR_GROUP_NAME,
     LINGO_GRAPH_IDS,
 )
 from arches_lingo.permissions.lingo_default_deny import (
     LingoDefaultDenyPermissionFramework,
+)
+from arches_lingo.utils.concept_lifecycle import (
+    LOCKED_STATE_ID,
+    PUBLISHED_STATE_ID,
 )
 from tests.tests import SchemeWithConceptsTestCase
 
@@ -163,6 +172,60 @@ class LingoDefaultDenyPermissionFrameworkTests(SchemeWithConceptsTestCase):
                     self.framework.user_is_resource_reviewer(user, resource=resource),
                     expected,
                 )
+
+    def test_only_lingo_admins_can_unlock_through_core(self):
+        lingo_admin = User.objects.create_user("lingo_admin")
+        lingo_admin.groups.add(
+            *Group.objects.filter(
+                name__in=[LINGO_ADMIN_GROUP_NAME, LINGO_EDITOR_GROUP_NAME]
+            )
+        )
+        ResourceInstance.objects.filter(pk=self.scheme.pk).update(
+            resource_instance_lifecycle_state_id=LOCKED_STATE_ID
+        )
+        for user, expected_status in [
+            (self.editor, HTTPStatus.FORBIDDEN),
+            (lingo_admin, HTTPStatus.OK),
+        ]:
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                response = self.client.post(
+                    reverse(
+                        "api_resource_instance_lifecycle_state",
+                        kwargs={"resourceid": self.scheme.pk},
+                    ),
+                    data=json.dumps(str(PUBLISHED_STATE_ID)),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, expected_status)
+
+    def test_lingo_access_is_not_a_default_in_the_core_permissions_tab(self):
+        self.assertEqual(
+            self.framework.get_default_permissions(self.reader, self.concept), []
+        )
+        self.assertFalse(
+            self.framework.get_user_perms(self.reader, self.concept).exists()
+        )
+
+    def test_core_search_returns_lingo_resources(self):
+        self.framework.assign_perm("view_resourceinstance", self.reader, self.concept)
+        Resource.objects.get(pk=self.concept.pk).index()
+        self.addCleanup(
+            SearchEngineInstance.delete, index=RESOURCES_INDEX, id=str(self.concept.pk)
+        )
+        SearchEngineInstance.refresh(index=RESOURCES_INDEX)
+        for user in (self.admin, self.editor, self.reader):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                response = self.client.get(
+                    reverse("search_results"), {"paging-filter": 1}
+                )
+                self.assertEqual(response.status_code, HTTPStatus.OK)
+                can_read_by_resource_id = {
+                    search_result["_id"]: search_result["can_read"]
+                    for search_result in response.json()["results"]["hits"]["hits"]
+                }
+                self.assertIs(can_read_by_resource_id[str(self.concept.pk)], True)
 
     def test_other_resources_stay_denied(self):
         for user in (self.editor, self.reader):
