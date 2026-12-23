@@ -12,7 +12,7 @@ license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 description = "An Arches application designed to support the creation of thesaurus/vocabulary data."
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 3 - Alpha",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -29,7 +29,7 @@ dependencies = [
     "arches @ git+https://github.com/archesproject/arches.git@dev/8.2.x",
     "django-ratelimit>=4.1.0",
 ]
-version = "1.2.0"
+version = "1.2.1a0"
 
 [project.urls]
 Homepage = "https://archesproject.org/"
