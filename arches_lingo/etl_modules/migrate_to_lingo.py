@@ -55,7 +55,10 @@ from arches_lingo.utils.celery_thresholds import (
     get_celery_concept_count_threshold,
     get_import_celery_byte_size_limit,
 )
-from arches_lingo.utils.import_reversal import reverse_load_restoring_replaced_tiles
+from arches_lingo.utils.import_reversal import (
+    find_undo_refusal,
+    reverse_load_restoring_replaced_tiles,
+)
 from arches_lingo.utils.skos_reimport import (
     ReimportBlockedError,
     TileReplacementPlan,
@@ -197,6 +200,12 @@ class LingoResourceImporter(BaseImportModule):
     @method_decorator(user_created_transaction_match, name="dispatch")
     def reverse(self, request, **kwargs):
         loadid = self.loadid or request.POST.get("loadid")
+        refusal = find_undo_refusal(loadid)
+        if refusal:
+            return {
+                "success": False,
+                "data": {"title": _("Import not undone"), "message": refusal},
+            }
         try:
             if task_management.check_if_celery_available():
                 tasks.reverse_lingo_load_task.apply_async([loadid, self.userid])

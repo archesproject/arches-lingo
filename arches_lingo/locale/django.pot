@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:00-0600\n"
+"POT-Creation-Date: 2026-12-28 16:34-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -118,59 +118,59 @@ msgstr ""
 msgid "Export failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:209
+#: etl_modules/migrate_to_lingo.py:207 etl_modules/migrate_to_lingo.py:218
 msgid "Import not undone"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1035
+#: etl_modules/migrate_to_lingo.py:1044
 #, python-brace-format
 msgid ""
 "Concept {conceptid} cannot have multiple schemes: {current_scheme} and "
 "{existing_scheme}"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1313
+#: etl_modules/migrate_to_lingo.py:1322
 #, python-brace-format
 msgid ""
 "File extension {extension} is not supported. Supported formats: "
 "{supported_extensions}"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1324
+#: etl_modules/migrate_to_lingo.py:1333
 #, python-brace-format
 msgid ""
 "File content appears to be {file_type}, not a text-based RDF serialization"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1382
+#: etl_modules/migrate_to_lingo.py:1391
 msgid ""
 "No file uploaded or Scheme selected. Please provide a SKOS file or select a "
 "Scheme to migrate."
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1393
+#: etl_modules/migrate_to_lingo.py:1402
 #, python-brace-format
 msgid ""
 "{file_name} could not be read. Check that it is a complete RDF file in the "
 "format its extension names."
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1612
+#: etl_modules/migrate_to_lingo.py:1621
 #, python-brace-format
 msgid "{} import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1614
+#: etl_modules/migrate_to_lingo.py:1623
 msgid "Import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1621 etl_modules/migrate_to_lingo.py:1685
+#: etl_modules/migrate_to_lingo.py:1630 etl_modules/migrate_to_lingo.py:1694
 #: tasks.py:90
 #, python-brace-format
 msgid "{} import failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1623 etl_modules/migrate_to_lingo.py:1687
+#: etl_modules/migrate_to_lingo.py:1632 etl_modules/migrate_to_lingo.py:1696
 #: tasks.py:92 views/api/thesaurus_import.py:24
 #: views/api/thesaurus_import.py:31 views/api/thesaurus_import.py:43
 #: views/api/thesaurus_import.py:53
@@ -935,12 +935,40 @@ msgid ""
 "different identifier."
 msgstr ""
 
-#: utils/import_reversal.py:56
+#: utils/import_reversal.py:45
+msgid ""
+"This load has no entries in the edit log, so there is nothing to undo. A "
+"load run with --bypass-staging writes no edit log and cannot be undone."
+msgstr ""
+
+#: utils/import_reversal.py:52
+#, python-brace-format
+msgid ""
+"{count} resource this load changed has been edited since, and undoing the "
+"load would lose those edits."
+msgid_plural ""
+"{count} resources this load changed have been edited since, and undoing the "
+"load would lose those edits."
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/import_reversal.py:61
+#, python-brace-format
+msgid ""
+"{count} resource outside this load links to resources the load created, and "
+"undoing the load would break those links."
+msgid_plural ""
+"{count} resources outside this load link to resources the load created, and "
+"undoing the load would break those links."
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/import_reversal.py:133 utils/import_reversal.py:153
 #, python-brace-format
 msgid "Not undone: {error}"
 msgstr ""
 
-#: utils/import_reversal.py:86
+#: utils/import_reversal.py:183
 msgid "Some of the tiles this load created could not be removed."
 msgstr ""
 

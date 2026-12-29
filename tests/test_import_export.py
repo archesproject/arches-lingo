@@ -1,3 +1,4 @@
+import datetime
 import json
 import os
 import re
@@ -92,7 +93,9 @@ from arches_lingo.utils.concept_lifecycle import (
 )
 from arches_lingo.utils.import_reversal import (
     LoadReversalError,
+    find_undo_refusal,
     restore_tiles_deleted_by_load,
+    reverse_load_restoring_replaced_tiles,
 )
 from arches_lingo.utils.display_label import get_display_label
 from arches_lingo.utils.skos import SKOSReader as LingoSKOSReader
@@ -113,7 +116,7 @@ from arches_lingo.utils.skos_reimport import (
     prepare_resources_for_reimport,
     tiles_hold_same_imported_values,
 )
-from tests.tests import ViewTests
+from tests.tests import SchemeWithConceptsTestCase, ViewTests
 
 from .test_settings import PROJECT_TEST_ROOT
 
@@ -293,7 +296,9 @@ class ImportTests(TransactionTestCase):
             for tile in TileModel.objects.all()
         }
 
-    def _assert_undoing_an_overwrite_restores_what_it_replaced(self, file_data):
+    def _assert_undoing_an_overwrite_restores_what_it_replaced(
+        self, file_data, earlier_loadid
+    ):
         # Overwrite keeps a statement the file carries unchanged, so the
         # statement is edited first for the file to replace it
         statement_tile = TileModel.objects.get(
@@ -326,6 +331,7 @@ class ImportTests(TransactionTestCase):
         tiles_after_overwrite = self._tile_snapshot()
         load_event.refresh_from_db()
         status_after_overwrite = load_event.status
+        self.assertIsNotNone(find_undo_refusal(earlier_loadid))
 
         # Nothing is restored when Arches' reversal could not remove the
         # replacements, which it reports only by logging the error.
@@ -367,6 +373,7 @@ class ImportTests(TransactionTestCase):
         self._assert_resources_loaded()
         load_event.refresh_from_db()
         self.assertEqual(load_event.status, "unloaded")
+        self.assertIsNone(find_undo_refusal(earlier_loadid))
 
     def test_lingo_resource_importer(self):
         """
@@ -624,7 +631,9 @@ class ImportTests(TransactionTestCase):
 
         # 7b. Undoing an overwrite puts back the tiles it replaced, including
         # the child tiles their delete cascaded to
-        self._assert_undoing_an_overwrite_restores_what_it_replaced(file_data)
+        self._assert_undoing_an_overwrite_restores_what_it_replaced(
+            file_data, earlier_loadid=load_event.loadid
+        )
 
         # 7c. Ignore leaves existing resources untouched
         tile_ids = set(TileModel.objects.values_list("pk", flat=True))
@@ -1236,6 +1245,12 @@ class LoadReversalDispatchTests(TestCase):
     def setUp(self):
         self.loadid = str(uuid.uuid4())
         self.importer = LingoResourceImporter(loadid=self.loadid, userid=1)
+        EditLog.objects.create(
+            transactionid=self.loadid,
+            resourceinstanceid=str(uuid.uuid4()),
+            edittype="create",
+            timestamp=datetime.datetime.now(),
+        )
         self.request = HttpRequest()
         self.request.method = "POST"
         self.request.user = User.objects.get(username="admin")
@@ -1304,6 +1319,62 @@ class LoadReversalDispatchTests(TestCase):
         )
 
         self.assertEqual(restore_tiles_deleted_by_load(self.loadid), [])
+
+
+class LoadUndoRefusalTests(SchemeWithConceptsTestCase):
+    def log_edit(self, transactionid, resource, edittype, timestamp):
+        EditLog.objects.create(
+            transactionid=transactionid,
+            resourceinstanceid=str(resource.pk),
+            edittype=edittype,
+            timestamp=timestamp,
+        )
+
+    def setUp(self):
+        super().setUp()
+        self.loaded_at = datetime.datetime.now()
+        self.load_event = LoadEvent.objects.create(
+            user=self.admin,
+            etl_module=ETLModule.objects.get(slug="migrate-to-lingo"),
+            status="indexed",
+        )
+        self.loadid = str(self.load_event.loadid)
+
+    def test_undo_is_refused_when_a_loaded_resource_was_edited_since(self):
+        self.log_edit(self.loadid, self.concepts[-1], "create", self.loaded_at)
+        self.assertIsNone(find_undo_refusal(self.loadid))
+        self.log_edit(
+            uuid.uuid4(),
+            self.concepts[-1],
+            "tile edit",
+            self.loaded_at + datetime.timedelta(minutes=1),
+        )
+        request = HttpRequest()
+        request.method = "POST"
+        request.user = self.admin
+
+        response = LingoResourceImporter(
+            loadid=self.loadid, userid=self.admin.pk
+        ).reverse(request)
+        self.assertFalse(response["success"])
+        self.assertIn(
+            "1 resource this load changed has been edited",
+            response["data"]["message"],
+        )
+
+        # A Celery worker checks again, as the edit can follow the request.
+        with self.assertRaises(LoadReversalError):
+            reverse_load_restoring_replaced_tiles(self.loadid)
+        self.load_event.refresh_from_db()
+        self.assertEqual(self.load_event.status, "indexed")
+
+    def test_undo_is_refused_when_outside_resources_link_to_loaded_ones(self):
+        self.log_edit(self.loadid, self.concepts[0], "create", self.loaded_at)
+
+        self.assertIn("outside this load", find_undo_refusal(self.loadid))
+
+    def test_undo_is_refused_when_the_load_has_no_edit_log(self):
+        self.assertIn("--bypass-staging", find_undo_refusal(self.loadid))
 
 
 class SKOSImportReportTests(TestCase):
