@@ -9,15 +9,16 @@ import logging
 import uuid
 
 from django.db import connection, transaction
-from django.db.models import Exists, OuterRef, UUIDField
+from django.db.models import Exists, Min, OuterRef, UUIDField
 from django.db.models.functions import Cast
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, ngettext
 
 from arches.app.models.models import (
     EditLog,
     LoadEvent,
     ResourceInstance,
+    ResourceXResource,
     TileModel,
 )
 from arches.app.utils.transaction import reverse_edit_log_entries
@@ -36,7 +37,96 @@ class LoadReversalError(Exception):
     pass
 
 
+def find_undo_refusal(loadid):
+    """Return why undoing the load would lose work or do nothing, or None."""
+    load_entries = EditLog.objects.filter(transactionid=loadid)
+    if not load_entries.exists():
+        return _(
+            "This load has no entries in the edit log, so there is nothing to "
+            "undo. A load run with --bypass-staging writes no edit log and "
+            "cannot be undone."
+        )
+    edited_resource_count = count_resources_edited_since_load(load_entries)
+    if edited_resource_count:
+        return ngettext(
+            "{count} resource this load changed has been edited since, and "
+            "undoing the load would lose those edits.",
+            "{count} resources this load changed have been edited since, and "
+            "undoing the load would lose those edits.",
+            edited_resource_count,
+        ).format(count=edited_resource_count)
+    linking_resource_count = count_outside_resources_linking_to_load(load_entries)
+    if linking_resource_count:
+        return ngettext(
+            "{count} resource outside this load links to resources the load "
+            "created, and undoing the load would break those links.",
+            "{count} resources outside this load link to resources the load "
+            "created, and undoing the load would break those links.",
+            linking_resource_count,
+        ).format(count=linking_resource_count)
+    return None
+
+
+def count_resources_edited_since_load(load_entries):
+    """Count the load's resources that hold edits its undo would discard."""
+    load_started_writing = load_entries.aggregate(started=Min("timestamp"))["started"]
+    undone_load_ids = LoadEvent.objects.filter(status="unloaded").values("loadid")
+    tiles_created_by_undone_loads = EditLog.objects.filter(
+        transactionid__in=undone_load_ids,
+        edittype="tile create",
+        tileinstanceid__isnull=False,
+    ).values("tileinstanceid")
+    return (
+        EditLog.objects.filter(
+            resource_still_exists(),
+            resourceinstanceid__in=load_entries.values("resourceinstanceid"),
+            timestamp__gt=load_started_writing,
+        )
+        .exclude(transactionid__in=load_entries.values("transactionid"))
+        .exclude(transactionid__in=undone_load_ids)
+        .exclude(tileinstanceid__in=tiles_created_by_undone_loads)
+        .exclude(note=RESTORED_TILE_NOTE)
+        .values("resourceinstanceid")
+        .distinct()
+        .count()
+    )
+
+
+def count_outside_resources_linking_to_load(load_entries):
+    resource_id = Cast("resourceinstanceid", UUIDField())
+    changed_resource_ids = load_entries.filter(
+        resourceinstanceid__isnull=False
+    ).values_list(resource_id)
+    return (
+        ResourceXResource.objects.filter(
+            to_resource__in=changed_resource_ids.filter(edittype="create"),
+            from_resource__isnull=False,
+        )
+        .exclude(from_resource__in=changed_resource_ids)
+        .values("from_resource")
+        .distinct()
+        .count()
+    )
+
+
+def resource_still_exists():
+    return Exists(
+        ResourceInstance.objects.filter(
+            pk=Cast(OuterRef("resourceinstanceid"), UUIDField())
+        )
+    )
+
+
 def reverse_load_restoring_replaced_tiles(loadid):
+    # Checked here as well as when the user asks, because a Celery worker can
+    # start the undo some time later.
+    refusal = find_undo_refusal(loadid)
+    if refusal:
+        LoadEvent.objects.filter(loadid=loadid).update(
+            error_message=_("Not undone: {error}").format(error=refusal)
+        )
+        raise LoadReversalError(refusal)
+
     previous_status = (
         LoadEvent.objects.filter(loadid=loadid).values_list("status", flat=True).get()
     )
@@ -96,11 +186,7 @@ def restore_tiles_deleted_by_load(loadid):
     Returns the ids of the resources whose tiles were restored.
     """
     deletion_entries = EditLog.objects.filter(
-        Exists(
-            ResourceInstance.objects.filter(
-                pk=Cast(OuterRef("resourceinstanceid"), UUIDField())
-            )
-        ),
+        resource_still_exists(),
         transactionid=loadid,
         edittype="tile delete",
     )

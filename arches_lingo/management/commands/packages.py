@@ -48,7 +48,7 @@ class Command(PackagesCommand):
             help=(
                 "Write resources and tiles directly instead of routing them "
                 "through load_staging. Values are validated before anything is "
-                "written, but no edit log is produced."
+                "written, but no edit log is produced, so the load cannot be undone."
             ),
         )
         parser.add_argument(
