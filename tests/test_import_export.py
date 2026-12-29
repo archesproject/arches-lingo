@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.core import management
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import InMemoryUploadedFile, SimpleUploadedFile
 from django.core.management.base import CommandError
 from django.db import connection
@@ -32,6 +33,7 @@ from arches.app.models.models import (
     DRelationType,
     EditLog,
     ETLModule,
+    Language,
     LoadEvent,
     Node,
     Relation,
@@ -117,7 +119,8 @@ from arches_lingo.utils.skos_reimport import (
     prepare_resources_for_reimport,
     tiles_hold_same_imported_values,
 )
-from tests.tests import ViewTests
+from arches_lingo.utils.thesaurus_import import import_thesaurus_file
+from tests.tests import SchemeWithConceptsTestCase, ViewTests
 
 from .test_settings import PROJECT_TEST_ROOT
 
@@ -1270,6 +1273,54 @@ class ImportCeleryHandoffTests(TestCase):
             self.assertEqual(
                 str(getattr(worker_importer, option_name)), str(option_value)
             )
+
+    def test_the_uploaded_copy_is_deleted_when_the_task_ends(
+        self, mock_celery_available
+    ):
+        for outcome in (None, Exception("load failed")):
+            with self.subTest(outcome=outcome):
+                _, task_arguments = self._hand_to_celery()
+                temp_file_path = task_arguments[2]["temp_file_path"]
+                self.assertTrue(default_storage.exists(temp_file_path))
+
+                with (
+                    patch.object(
+                        LingoResourceImporter, "_run_load", side_effect=outcome
+                    ),
+                    patch("arches_lingo.tasks.logging"),
+                ):
+                    load_lingo_resources_task(*task_arguments)
+
+                self.assertFalse(
+                    default_storage.exists(os.path.dirname(temp_file_path))
+                )
+
+
+class RefusedImportTests(SchemeWithConceptsTestCase):
+    def test_a_refused_import_adds_no_languages(self):
+        ResourceInstance.objects.filter(pk=self.scheme.pk).update(
+            resource_instance_lifecycle_state_id=PUBLISHED_STATE_ID
+        )
+        language_codes = set(Language.objects.values_list("code", flat=True))
+        content = f"""
+            @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+            <{ARCHES}{self.scheme.pk}> a skos:ConceptScheme ;
+                skos:prefLabel "Scheme"@qaa .
+        """
+
+        with self.assertLogs(
+            "arches_lingo.etl_modules.migrate_to_lingo", level="ERROR"
+        ):
+            result = import_thesaurus_file(
+                self.admin,
+                SimpleUploadedFile("thesaurus.ttl", content.encode()),
+                "overwrite",
+            )
+
+        self.assertEqual(result["http_status"], HTTPStatus.CONFLICT)
+        self.assertEqual(
+            set(Language.objects.values_list("code", flat=True)), language_codes
+        )
 
 
 class LoadReversalDispatchTests(TestCase):
