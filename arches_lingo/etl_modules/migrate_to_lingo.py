@@ -164,10 +164,15 @@ class LingoResourceImporter(BaseImportModule):
         )
         self.tile_replacement_plan = TileReplacementPlan()
         self.imported_scheme_id = None
-        # See utils.skos.load_pinned_resource_ids.
-        self.pinned_resource_ids = (
+        # See utils.skos.load_pinned_resource_ids. A Celery worker receives the
+        # ids as text, and the import compares them as UUIDs.
+        pinned_resource_ids = (
             {} if request else kwargs.get("pinned_resource_ids", None) or {}
         )
+        self.pinned_resource_ids = {
+            subject_uri: uuid.UUID(str(resource_id))
+            for subject_uri, resource_id in pinned_resource_ids.items()
+        }
         # Empty keeps the default published/editing behaviour.
         self.lifecycle_state_id = (
             "" if request else kwargs.get("lifecycle_state_id", "") or ""
@@ -1646,6 +1651,13 @@ class LingoResourceImporter(BaseImportModule):
                     "import_identifiers": self.import_identifiers,
                     "namespace_template": self.namespace_template,
                     "overwrite_option": self.overwrite_option,
+                    "lifecycle_state_id": str(self.lifecycle_state_id),
+                    "pinned_resource_ids": {
+                        subject_uri: str(resource_id)
+                        for subject_uri, resource_id in self.pinned_resource_ids.items()
+                    },
+                    "skip_indexing": self.skip_indexing,
+                    "bypass_staging": self.bypass_staging,
                 },
             ]
         )
