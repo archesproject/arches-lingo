@@ -139,6 +139,7 @@ class LingoResourceImporter(BaseImportModule):
         self.load_event = None
         self.mode = kwargs.get("mode", "cli")
         self.temp_file_path = kwargs.get("temp_file_path", None)
+        self.file = None
         # Set when the import is driven by an uploaded file; the async path
         # receives it back as a kwarg because the file is read in the worker.
         self.rdf_format = kwargs.get("rdf_format", "xml")
@@ -164,10 +165,15 @@ class LingoResourceImporter(BaseImportModule):
         )
         self.tile_replacement_plan = TileReplacementPlan()
         self.imported_scheme_id = None
-        # See utils.skos.load_pinned_resource_ids.
-        self.pinned_resource_ids = (
+        # See utils.skos.load_pinned_resource_ids. A Celery worker receives the
+        # ids as text, and the import compares them as UUIDs.
+        pinned_resource_ids = (
             {} if request else kwargs.get("pinned_resource_ids", None) or {}
         )
+        self.pinned_resource_ids = {
+            subject_uri: uuid.UUID(str(resource_id))
+            for subject_uri, resource_id in pinned_resource_ids.items()
+        }
         # Empty keeps the default published/editing behaviour.
         self.lifecycle_state_id = (
             "" if request else kwargs.get("lifecycle_state_id", "") or ""
@@ -1339,19 +1345,6 @@ class LingoResourceImporter(BaseImportModule):
             )
             try:
                 if self.file.size <= use_celery_file_size_threshold:
-                    # Prevent circular import
-                    from arches_lingo.utils.skos import SKOSReader
-
-                    skos_reader = SKOSReader()
-                    rdf = self._read_uploaded_file(skos_reader)
-                    self.schemes, self.concepts = (
-                        skos_reader.extract_concepts_from_skos_for_lingo_import(
-                            rdf,
-                            import_identifiers=self.import_identifiers,
-                            pinned_resource_ids=self.pinned_resource_ids,
-                        )
-                    )
-                    self.import_report = skos_reader.import_report
                     self.run_load_task()
 
                 elif self.file.size > use_celery_file_size_threshold:
@@ -1360,20 +1353,14 @@ class LingoResourceImporter(BaseImportModule):
                             task_management.CeleryNotAvailableError(),
                             threshold_setting=IMPORT_BYTE_SIZE_LIMIT_SETTING,
                         )
-                    # Save file to temp storage so it can be accessed by celery worker
-                    temp_dir = os.path.join(
-                        settings.UPLOADED_FILES_DIR, "tmp", self.loadid
-                    )
-                    os.makedirs(temp_dir, exist_ok=True)
-                    self.temp_file_path = os.path.join(temp_dir, self.file.name)
-                    default_storage.save(self.temp_file_path, self.file)
-                    self.file.close()
-                    self.run_load_task_async(request, self.loadid)
+                    self._hand_file_to_celery(request)
 
                 message = "Schemes and Concept Migration to Lingo Models Complete"
                 return {"success": True, "data": message}
             except Exception as error:
-                return self.return_with_error(error)
+                return self.return_with_error(
+                    error, threshold_setting=IMPORT_BYTE_SIZE_LIMIT_SETTING
+                )
 
         else:
             return self.return_with_error(
@@ -1383,6 +1370,46 @@ class LingoResourceImporter(BaseImportModule):
                     )
                 )
             )
+
+    def _hand_file_to_celery(self, request):
+        temp_dir = os.path.join(settings.UPLOADED_FILES_DIR, "tmp", str(self.loadid))
+        self.temp_file_path = default_storage.save(
+            os.path.join(temp_dir, self.file.name), self.file
+        )
+        self.file.close()
+        try:
+            queued = self.run_load_task_async(request, self.loadid)
+            if not queued["success"]:
+                raise task_management.CeleryNotAvailableError()
+        except Exception:
+            self._delete_temp_file()
+            raise
+
+    def _delete_temp_file(self):
+        try:
+            self.delete_from_default_storage(os.path.dirname(self.temp_file_path))
+        except Exception:
+            # The load's own outcome matters more than a leftover file.
+            logger.exception("Could not delete %s", self.temp_file_path)
+
+    def _read_skos_and_prepare_reimport(self):
+        # Prevent circular import
+        from arches_lingo.utils.skos import SKOSReader
+
+        skos_reader = SKOSReader()
+        rdf = self._read_uploaded_file(skos_reader)
+        # Extracting adds a Language for each language tag that has none, which
+        # an import that is then refused must not leave behind.
+        with transaction.atomic():
+            self.schemes, self.concepts = (
+                skos_reader.extract_concepts_from_skos_for_lingo_import(
+                    rdf,
+                    import_identifiers=self.import_identifiers,
+                    pinned_resource_ids=self.pinned_resource_ids,
+                )
+            )
+            self.import_report = skos_reader.import_report
+            self._prepare_skos_reimport()
 
     def _read_uploaded_file(self, skos_reader):
         try:
@@ -1395,6 +1422,16 @@ class LingoResourceImporter(BaseImportModule):
             ) from parse_error
 
     def run_load_task(self):
+        if not self.temp_file_path:
+            self._run_load()
+            return
+        try:
+            with default_storage.open(self.temp_file_path, "rb") as self.file:
+                self._run_load()
+        finally:
+            self._delete_temp_file()
+
+    def _run_load(self):
         with connection.cursor() as cursor:
             # Create node and nodegroup lookups
             schemes_nodegroup_lookup, schemes_nodes = self.get_graph_tree(
@@ -1413,24 +1450,9 @@ class LingoResourceImporter(BaseImportModule):
                         cursor, self.scheme_conceptid
                     )
                 )
-            # If using celery and importing from SKOS file, read from temp file path
-            elif self.temp_file_path:
-                file = default_storage.open(self.temp_file_path, "rb")
-                # Prevent circular import
-                from arches_lingo.utils.skos import SKOSReader
-
-                skos_reader = SKOSReader()
-                rdf = skos_reader.read_file(file, format=self.rdf_format)
-                self.schemes, self.concepts = (
-                    skos_reader.extract_concepts_from_skos_for_lingo_import(
-                        rdf,
-                        import_identifiers=self.import_identifiers,
-                        pinned_resource_ids=self.pinned_resource_ids,
-                    )
-                )
-                self.import_report = skos_reader.import_report
-
-            if not self.scheme_conceptid:
+            elif self.file is not None:
+                self._read_skos_and_prepare_reimport()
+            else:
                 self._prepare_skos_reimport()
 
             # Writing tiles directly skips the staging round trip, which for a
@@ -1646,6 +1668,13 @@ class LingoResourceImporter(BaseImportModule):
                     "import_identifiers": self.import_identifiers,
                     "namespace_template": self.namespace_template,
                     "overwrite_option": self.overwrite_option,
+                    "lifecycle_state_id": str(self.lifecycle_state_id),
+                    "pinned_resource_ids": {
+                        subject_uri: str(resource_id)
+                        for subject_uri, resource_id in self.pinned_resource_ids.items()
+                    },
+                    "skip_indexing": self.skip_indexing,
+                    "bypass_staging": self.bypass_staging,
                 },
             ]
         )

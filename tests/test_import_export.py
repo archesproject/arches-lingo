@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.core import management
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import InMemoryUploadedFile, SimpleUploadedFile
 from django.core.management.base import CommandError
 from django.db import connection
@@ -32,6 +33,7 @@ from arches.app.models.models import (
     DRelationType,
     EditLog,
     ETLModule,
+    Language,
     LoadEvent,
     Node,
     Relation,
@@ -82,7 +84,11 @@ from arches_lingo.etl_modules.migrate_to_lingo import (
 )
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.models import ConceptSet, ConceptSetMember
-from arches_lingo.tasks import export_lingo_resources_task, reverse_lingo_load_task
+from arches_lingo.tasks import (
+    export_lingo_resources_task,
+    load_lingo_resources_task,
+    reverse_lingo_load_task,
+)
 from arches_lingo.utils.advanced_search import AdvancedSearchEvaluator
 from arches_lingo.utils.concept_lifecycle import (
     EDITING_STATE_ID,
@@ -113,7 +119,8 @@ from arches_lingo.utils.skos_reimport import (
     prepare_resources_for_reimport,
     tiles_hold_same_imported_values,
 )
-from tests.tests import ViewTests
+from arches_lingo.utils.thesaurus_import import import_thesaurus_file
+from tests.tests import SchemeWithConceptsTestCase, ViewTests
 
 from .test_settings import PROJECT_TEST_ROOT
 
@@ -1224,6 +1231,96 @@ class ImportCeleryThresholdTests(TestCase):
         self.assertFalse(response["success"])
         self.assertIn("LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT", response["message"])
         self.assertEqual(response["http_status"], HTTPStatus.SERVICE_UNAVAILABLE)
+
+
+@override_settings(LINGO_IMPORT_CELERY_BYTE_SIZE_LIMIT=10)
+@patch(
+    "arches_lingo.etl_modules.migrate_to_lingo.task_management.check_if_celery_available",
+    return_value=True,
+)
+class ImportCeleryHandoffTests(TestCase):
+    def _hand_to_celery(self, **options):
+        """Start an import and return its response and the task's arguments, as
+        a worker receives them."""
+        importer = LingoResourceImporter(
+            loadid=str(uuid.uuid4()), userid=1, overwrite_option="ignore", **options
+        )
+        importer.start(request=None)
+        importer.file = SimpleUploadedFile("thesaurus.ttl", b"# An empty graph")
+        with patch.object(load_lingo_resources_task, "apply_async") as mock_apply:
+            mock_apply.return_value.task_id = "task-id"
+            response = importer.write(request=None)
+        return response, json.loads(json.dumps(mock_apply.call_args.kwargs["args"]))
+
+    def test_every_option_reaches_the_worker(self, mock_celery_available):
+        options = {
+            "bypass_staging": True,
+            "skip_indexing": True,
+            "lifecycle_state_id": EDITING_STATE_ID,
+            "pinned_resource_ids": {"https://example.org/pinned": uuid.uuid4()},
+        }
+        response, (loadid, userid, task_options) = self._hand_to_celery(**options)
+        self.addCleanup(
+            LingoResourceImporter().delete_from_default_storage,
+            os.path.dirname(task_options["temp_file_path"]),
+        )
+
+        self.assertTrue(response["success"], response)
+        worker_importer = LingoResourceImporter(
+            loadid=loadid, userid=userid, **task_options
+        )
+        for option_name, option_value in options.items():
+            self.assertEqual(
+                str(getattr(worker_importer, option_name)), str(option_value)
+            )
+
+    def test_the_uploaded_copy_is_deleted_when_the_task_ends(
+        self, mock_celery_available
+    ):
+        for outcome in (None, Exception("load failed")):
+            with self.subTest(outcome=outcome):
+                _, task_arguments = self._hand_to_celery()
+                temp_file_path = task_arguments[2]["temp_file_path"]
+                self.assertTrue(default_storage.exists(temp_file_path))
+
+                with (
+                    patch.object(
+                        LingoResourceImporter, "_run_load", side_effect=outcome
+                    ),
+                    patch("arches_lingo.tasks.logging"),
+                ):
+                    load_lingo_resources_task(*task_arguments)
+
+                self.assertFalse(
+                    default_storage.exists(os.path.dirname(temp_file_path))
+                )
+
+
+class RefusedImportTests(SchemeWithConceptsTestCase):
+    def test_a_refused_import_adds_no_languages(self):
+        ResourceInstance.objects.filter(pk=self.scheme.pk).update(
+            resource_instance_lifecycle_state_id=PUBLISHED_STATE_ID
+        )
+        language_codes = set(Language.objects.values_list("code", flat=True))
+        content = f"""
+            @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+            <{ARCHES}{self.scheme.pk}> a skos:ConceptScheme ;
+                skos:prefLabel "Scheme"@qaa .
+        """
+
+        with self.assertLogs(
+            "arches_lingo.etl_modules.migrate_to_lingo", level="ERROR"
+        ):
+            result = import_thesaurus_file(
+                self.admin,
+                SimpleUploadedFile("thesaurus.ttl", content.encode()),
+                "overwrite",
+            )
+
+        self.assertEqual(result["http_status"], HTTPStatus.CONFLICT)
+        self.assertEqual(
+            set(Language.objects.values_list("code", flat=True)), language_codes
+        )
 
 
 class LoadReversalDispatchTests(TestCase):
