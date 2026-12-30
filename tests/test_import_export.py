@@ -463,12 +463,18 @@ class ImportTests(TransactionTestCase):
 
         # 3a. mock matched concept relation because skos import doesn't create it
         related_match = DRelationType.objects.get(relationtype="relatedMatch")
+        related = DRelationType.objects.get(relationtype="related")
         junk_sculpture = Value.objects.get(value="junk sculpture").concept
         example_concept_1 = Value.objects.get(value="Example Concept 1").concept
         Relation(
             conceptfrom=junk_sculpture,
             conceptto=example_concept_1,
             relationtype=related_match,
+        ).save()
+        Relation(
+            conceptfrom=junk_sculpture,
+            conceptto=example_concept_1,
+            relationtype=related,
         ).save()
 
         start_event1 = LoadEvent.objects.create(
@@ -487,6 +493,14 @@ class ImportTests(TransactionTestCase):
         write_request1 = importer.write(request=request1)
         self.assertTrue(write_request1["success"])
         self._assert_resources_loaded()
+        for concept, related_concept in (
+            (junk_sculpture, example_concept_1),
+            (example_concept_1, junk_sculpture),
+        ):
+            relation_tile = TileModel.objects.get(
+                resourceinstance_id=concept.pk, nodegroup_id=RELATION_STATUS_NODEGROUP
+            )
+            self.assertIn(str(related_concept.pk), str(relation_tile.data))
         print("Test migrate from RDM completed.\n")
         importer.reverse_load(loadid=start_event1.loadid)
 

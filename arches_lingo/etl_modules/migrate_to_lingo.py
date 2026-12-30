@@ -928,7 +928,7 @@ class LingoResourceImporter(BaseImportModule):
 
         # Create related relationships (derived from relations with 'related' relationtype)
         # Related relationships are modeled with conceptidfrom as the source and conceptidto as the target
-        # In Lingo, this relationship is stored on the source (conceptidfrom), pointing to the target (conceptidto)
+        # In Lingo, this relationship is stored on both concepts, each pointing to the other
         cursor.execute(
             """
            insert into load_staging(
@@ -984,10 +984,17 @@ class LingoResourceImporter(BaseImportModule):
                 %s::uuid as nodegroupid,
                 'insert' as operation,
                 (rank() over (partition by conceptidto order by v.value)-1) as sortorter
-            from relations r
+            from (
+                select conceptidfrom, conceptidto
+                from relations
+                where relationtype = 'related'
+                union
+                select conceptidto, conceptidfrom
+                from relations
+                where relationtype = 'related'
+            ) r
             left join values v on r.conceptidto = v.conceptid
-            where relationtype = 'related'
-                and v.valuetype = 'prefLabel'
+            where v.valuetype = 'prefLabel'
                 and conceptidfrom = ANY(%s);
         """,
             (
