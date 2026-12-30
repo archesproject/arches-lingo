@@ -68,6 +68,7 @@ from arches_lingo.const import (
     LABEL_LIST_ID,
     LINGO_EDITOR_GROUP_NAME,
     LINGO_EXPORTER_GROUP_NAME,
+    RELATION_STATUS_NODEGROUP,
     SCHEME_URI_CONTENT_NODE,
     SCHEME_URI_NODEGROUP,
     SCHEMES_GRAPH_ID,
@@ -268,24 +269,26 @@ class ImportTests(TransactionTestCase):
         These relations read in one direction, and SKOSWriter exports a
         relation_status tile with its own concept as the subject, so the tile
         lives on the subject (Example Concept 2) with ascribed_comparate pointing
-        to the object (Example Concept 1).
+        to the object (Example Concept 1). The object gets a counterpart with the
+        same type, as it would if the relationship were made in the interface.
         """
         concepts = ResourceTileTree.get_tiles(graph_slug="concept")
-        example_concept_2 = concepts.get(
-            appellative_status_ascribed_name_content__any_contains="Example Concept 2"
-        )
-        relations = example_concept_2.aliased_data.relation_status
-        self.assertEqual(len(relations), 1)
-        relation_data = relations[0].aliased_data
-        comparate = relation_data.relation_status_ascribed_comparate
-        self.assertEqual(comparate.name["en"], "Example Concept 1")
-        # The controlled list item for aat2285 is "practiced/studied by - role"
-        self.assertIn("practiced", str(relation_data.relation_status_ascribed_relation))
-
-        example_concept_1 = concepts.get(
-            appellative_status_ascribed_name_content__any_contains="Example Concept 1"
-        )
-        self.assertEqual(len(example_concept_1.aliased_data.relation_status), 0)
+        for concept_name, related_concept_name in (
+            ("Example Concept 2", "Example Concept 1"),
+            ("Example Concept 1", "Example Concept 2"),
+        ):
+            concept = concepts.get(
+                appellative_status_ascribed_name_content__any_contains=concept_name
+            )
+            relations = concept.aliased_data.relation_status
+            self.assertEqual(len(relations), 1)
+            relation_data = relations[0].aliased_data
+            comparate = relation_data.relation_status_ascribed_comparate
+            self.assertEqual(comparate.name["en"], related_concept_name)
+            # The controlled list item for aat2285 is "practiced/studied by - role"
+            self.assertIn(
+                "practiced", str(relation_data.relation_status_ascribed_relation)
+            )
 
     def _tile_snapshot(self):
         return {
@@ -633,6 +636,23 @@ class ImportTests(TransactionTestCase):
         )
         self.assertTrue(response["success"], response.get("message"))
         self.assertEqual(set(TileModel.objects.values_list("pk", flat=True)), tile_ids)
+
+        # ...except to add a relationship they lack, which undoing removes again
+        relation_tiles = TileModel.objects.filter(
+            nodegroup_id=RELATION_STATUS_NODEGROUP
+        )
+        relation_tile_count = relation_tiles.count()
+        relation_tiles.first().delete()
+        importer, load_event, response = self._upload_thesaurus_file(
+            file_data, self.file_name, overwrite_option="ignore"
+        )
+        self.assertTrue(response["success"], response.get("message"))
+        self.assertEqual(relation_tiles.count(), relation_tile_count)
+        self.assertEqual(TileModel.objects.count(), len(tile_ids))
+        importer.reverse_load(load_event.loadid)
+        self.assertEqual(relation_tiles.count(), relation_tile_count - 1)
+        self._assert_resources_loaded()
+        tile_ids = set(TileModel.objects.values_list("pk", flat=True))
 
         # 7d. A failed save keeps the replaced tiles and re-enables the triggers
         with patch(
@@ -1081,6 +1101,139 @@ class SKOSLinkedConceptImportTests(TestCase):
         self.assertIn(str(related_concept.pk), child_tile_data)
 
 
+class SKOSRelationshipImportTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        ViewTests.setUpTestData()
+        cls.parent, cls.child = ResourceInstance.objects.filter(
+            name__in=["Concept 1", "Concept 5"]
+        ).order_by("name")
+        for concept, name in ((cls.parent, "parent"), (cls.child, "child")):
+            concept.legacyid = f"https://example.org/thesaurus/{name}"
+            concept.save()
+
+    def _relationships_to_save(self, statements, overwrite_option="ignore"):
+        """Return {(concept, node alias, related concept, has a type)} and the
+        importer, for a file that adds the concepts "new" and "newer"."""
+        graph = Graph().parse(
+            format="turtle",
+            data=f"""
+                @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+                @prefix gvp: <http://vocab.getty.edu/ontology#> .
+                @prefix ex: <https://example.org/thesaurus/> .
+
+                ex:scheme a skos:ConceptScheme .
+                ex:parent skos:inScheme ex:scheme .
+                ex:child skos:inScheme ex:scheme .
+                ex:new skos:inScheme ex:scheme .
+                ex:newer skos:inScheme ex:scheme .
+                {statements}
+            """,
+        )
+        importer = LingoResourceImporter(userid=1, overwrite_option=overwrite_option)
+        reader = LingoSKOSReader()
+        importer.schemes, importer.concepts = (
+            reader.extract_concepts_from_skos_for_lingo_import(graph)
+        )
+        importer.import_report = reader.import_report
+        names = {
+            str(concept["resourceinstanceid"]): concept["legacyid"].rsplit("/", 1)[-1]
+            for concept in importer.concepts
+        }
+        importer._prepare_skos_reimport()
+        relationships = [
+            (
+                names[str(concept["resourceinstanceid"])],
+                nodegroup_alias,
+                names[node_values[node_alias]["resourceId"]],
+                "relation_status_ascribed_relation" in node_values,
+            )
+            for concept in importer.concepts
+            for mock_tile in concept["tile_data"]
+            for nodegroup_alias, node_values in mock_tile.items()
+            for node_alias in (
+                "classification_status_ascribed_classification",
+                "relation_status_ascribed_comparate",
+            )
+            if node_alias in node_values
+        ]
+        return sorted(relationships), importer
+
+    def test_associative_relationships_are_saved_on_both_concepts(self):
+        practiced_by = "gvp:aat2285_practiced-studied_by"
+        for concept, related_concept, predicate, has_type in (
+            ("new", "newer", "skos:related", False),
+            ("new", "newer", practiced_by, True),
+            ("new", "parent", "skos:related", False),
+            ("parent", "new", "skos:related", False),
+            ("parent", "new", practiced_by, True),
+            ("parent", "new", "gvp:aat9999_not-in-lingo", False),
+            ("parent", "child", "skos:related", False),
+        ):
+            for overwrite_option in ("overwrite", "ignore"):
+                with self.subTest(
+                    f"{concept} {predicate} {related_concept}, {overwrite_option}"
+                ):
+                    relationships, _importer = self._relationships_to_save(
+                        f"ex:{concept} {predicate} ex:{related_concept} .",
+                        overwrite_option,
+                    )
+
+                    self.assertEqual(
+                        relationships,
+                        sorted(
+                            [
+                                (concept, "relation_status", related_concept, has_type),
+                                (related_concept, "relation_status", concept, has_type),
+                            ]
+                        ),
+                    )
+
+    def test_a_concept_that_relates_back_gets_no_counterpart(self):
+        relationships, _importer = self._relationships_to_save(
+            "ex:new gvp:aat2285_practiced-studied_by ex:newer . "
+            "ex:newer skos:related ex:new ."
+        )
+
+        self.assertEqual(
+            relationships,
+            [
+                ("new", "relation_status", "newer", True),
+                ("newer", "relation_status", "new", False),
+            ],
+        )
+
+    def test_ignore_adds_only_the_hierarchical_relationships_lingo_lacks(self):
+        for statements in (
+            "ex:parent skos:broader ex:new . ex:child skos:broader ex:parent .",
+            "ex:new skos:narrower ex:parent . ex:parent skos:narrower ex:child .",
+        ):
+            with self.subTest(statements):
+                relationships, importer = self._relationships_to_save(statements)
+
+                self.assertEqual(
+                    relationships, [("parent", "classification_status", "new", False)]
+                )
+                # An import that places its concepts in a lifecycle state must
+                # not move this one, which the load did not create
+                self.assertNotIn(str(self.parent.pk), importer._loaded_resource_ids())
+
+    def test_relationships_on_a_concept_closed_for_editing_are_reported(self):
+        ResourceInstance.objects.filter(pk=self.parent.pk).update(
+            resource_instance_lifecycle_state_id=RETIRED_STATE_ID
+        )
+        for overwrite_option in ("overwrite", "ignore"):
+            with self.subTest(overwrite_option):
+                relationships, importer = self._relationships_to_save(
+                    "ex:parent skos:related ex:new .", overwrite_option
+                )
+
+                self.assertEqual(
+                    relationships, [("new", "relation_status", "parent", False)]
+                )
+                self.assertEqual(importer.import_report.unsaved_relationship_count, 1)
+
+
 class SKOSConceptTypeTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -1353,6 +1506,7 @@ class SKOSImportReportTests(TestCase):
                 },
                 "unrecognized_concept_type_counts": {},
                 "retired_concept_count": 0,
+                "unsaved_relationship_count": 0,
             },
         )
 

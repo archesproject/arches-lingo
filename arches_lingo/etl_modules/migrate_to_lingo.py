@@ -1188,6 +1188,8 @@ class LingoResourceImporter(BaseImportModule):
         return {
             str(resource["resourceinstanceid"])
             for resource in self.schemes + self.concepts
+            if resource["resourceinstanceid"]
+            not in self.tile_replacement_plan.extended_concept_ids
         }
 
     def _resource_ids_to_set_up(self):
@@ -1579,6 +1581,9 @@ class LingoResourceImporter(BaseImportModule):
         if self.import_report is not None:
             self.import_report.retired_concept_count = len(
                 self.tile_replacement_plan.retired_concept_ids
+            )
+            self.import_report.unsaved_relationship_count = (
+                self.tile_replacement_plan.unsaved_relationship_count
             )
         self.schemes = [
             resource for resource in resources_to_load if resource["type"] == "Scheme"
