@@ -1,4 +1,5 @@
 import json
+from itertools import batched
 
 from django.db import migrations
 
@@ -19,6 +20,8 @@ LINGO_GRAPH_IDS = [
     "9ffb6fcc-b4b4-11ea-84f7-3af9d3b32b71",  # Person (system)
     "6dad61aa-b4b5-11ea-84f7-3af9d3b32b71",  # Textual Work (system)
 ]
+
+PUBLISHED_GRAPH_BATCH_SIZE = 25
 
 
 def is_empty_default_value(default_value):
@@ -66,20 +69,22 @@ def remove_empty_node_default_values(apps, schema_editor):
             [empty_default_nodeids],
         )
 
-    published_graphs_to_update = []
-    for published_graph in (
+    published_graphs = (
         PublishedGraph.objects.filter(publication__graph_id__in=LINGO_GRAPH_IDS)
         .exclude(serialized_graph__isnull=True)
-        .iterator(chunk_size=25)
-    ):
-        changed = False
-        for node in published_graph.serialized_graph.get("nodes", []):
-            changed |= remove_empty_default_value(node.get("config"))
-        if changed:
-            published_graphs_to_update.append(published_graph)
-    PublishedGraph.objects.bulk_update(
-        published_graphs_to_update, ["serialized_graph"], batch_size=25
+        .iterator(chunk_size=PUBLISHED_GRAPH_BATCH_SIZE)
     )
+    for published_graph_batch in batched(published_graphs, PUBLISHED_GRAPH_BATCH_SIZE):
+        published_graphs_to_update = []
+        for published_graph in published_graph_batch:
+            changed = False
+            for node in published_graph.serialized_graph.get("nodes", []):
+                changed |= remove_empty_default_value(node.get("config"))
+            if changed:
+                published_graphs_to_update.append(published_graph)
+        PublishedGraph.objects.bulk_update(
+            published_graphs_to_update, ["serialized_graph"]
+        )
 
 
 class Migration(migrations.Migration):
