@@ -137,6 +137,30 @@ class SchemeDeletionTests(SchemeWithConceptsTestCase):
 
     @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
     @mock.patch(
+        "arches_lingo.utils.scheme_deletion.task_management.check_if_celery_available",
+        return_value=False,
+    )
+    def test_refuses_a_large_scheme_without_a_celery_worker(
+        self, mock_check_if_celery_available
+    ):
+        with self.assertLogs("django.request", level="ERROR"):
+            response = self.client.delete(
+                reverse("api-lingo-scheme-delete", kwargs={"pk": self.scheme.pk})
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn(
+            "LINGO_CELERY_CONCEPT_COUNT_THRESHOLD", response.json()["message"]
+        )
+        self.assertEqual(
+            ResourceInstance.objects.filter(
+                pk__in=[self.scheme.pk, *[concept.pk for concept in self.concepts]]
+            ).count(),
+            len(self.concepts) + 1,
+        )
+
+    @override_settings(LINGO_CELERY_CONCEPT_COUNT_THRESHOLD=0)
+    @mock.patch(
         "arches_lingo.utils.search_index_sync.task_management.check_if_celery_available",
         return_value=True,
     )

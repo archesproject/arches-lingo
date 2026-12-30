@@ -15,6 +15,7 @@ from arches_lingo.mixins.permissions import AnonymousAccessMixin, LingoEditorMix
 from arches_lingo.utils.concept_builder import ConceptBuilder
 from arches_lingo.utils.scheme_deletion import (
     SchemeDeletionError,
+    SchemeDeletionNeedsCeleryError,
     SchemeNotFoundError,
     count_concepts_in_scheme,
     delete_scheme,
@@ -100,6 +101,12 @@ class SchemeDeleteView(LingoEditorMixin, View):
                 title=_("Not found"),
                 message=str(error),
                 status=HTTPStatus.NOT_FOUND,
+            )
+        except SchemeDeletionNeedsCeleryError as error:
+            return JSONErrorResponse(
+                title=_("Celery worker required"),
+                message=str(error),
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
             )
         except SchemeDeletionError as error:
             return JSONErrorResponse(

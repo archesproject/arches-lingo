@@ -13,10 +13,16 @@ from arches.app.models.models import (
     TileModel,
 )
 from arches.app.models.system_settings import settings
+from arches.app.utils import task_management
 
 from arches_lingo.const import (
     CONCEPTS_PART_OF_SCHEME_NODEGROUP_ID,
     SCHEMES_GRAPH_ID,
+)
+from arches_lingo.utils.celery_thresholds import (
+    CONCEPT_COUNT_THRESHOLD_SETTING,
+    celery_unavailable_message,
+    get_celery_concept_count_threshold,
 )
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID
 from arches_lingo.utils.search_index_sync import update_search_index_on_commit
@@ -27,6 +33,10 @@ class SchemeDeletionError(Exception):
 
 
 class SchemeNotFoundError(SchemeDeletionError):
+    pass
+
+
+class SchemeDeletionNeedsCeleryError(SchemeDeletionError):
     pass
 
 
@@ -56,7 +66,8 @@ def delete_scheme(scheme_id, user):
     references held by resources outside the scheme are removed from their
     tiles, each deletion is recorded in the edit log, and the search index is
     cleaned up once the deletion commits (by a celery worker for a large
-    scheme). Returns the number of concepts deleted.
+    scheme, which is refused when none is available). Returns the number of
+    concepts deleted.
 
     The scheme row stays locked for the whole transaction, so a second request
     to delete the same scheme waits and then finds nothing to delete.
@@ -76,6 +87,14 @@ def delete_scheme(scheme_id, user):
                 _(
                     "The scheme has concepts that are not in Draft, so it cannot be deleted."
                 )
+            )
+
+        if (
+            count_concepts_in_scheme(scheme.pk) > get_celery_concept_count_threshold()
+            and not task_management.check_if_celery_available()
+        ):
+            raise SchemeDeletionNeedsCeleryError(
+                celery_unavailable_message(CONCEPT_COUNT_THRESHOLD_SETTING)
             )
 
         # Through the ORM so the post_delete signal removes the stored files.
