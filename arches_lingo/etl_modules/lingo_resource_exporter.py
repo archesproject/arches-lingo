@@ -11,10 +11,10 @@ from datetime import datetime
 from slugify import slugify
 
 from django.db import connection
+from django.urls import reverse
 from django.utils.translation import get_language, gettext as _
 
 import arches.app.utils.task_management as task_management
-from arches.app.models.system_settings import settings
 from arches.app.models.models import (
     ETLModule,
     LoadEvent,
@@ -513,7 +513,7 @@ class LingoResourceExporter:
         """Update the load event, notify the user, and return the success response."""
         if file:
             zip_filename = os.path.basename(file.path.name)
-            file_url = os.path.join(settings.MEDIA_URL, zip_filename)
+            file_url = reverse("temp_file", kwargs={"file_id": str(file.fileid)})
             existing_details = json.loads(self.load_event.load_details)
             file_details = {
                 "name": zip_filename,
