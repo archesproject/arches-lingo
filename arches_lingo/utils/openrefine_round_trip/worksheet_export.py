@@ -4,6 +4,8 @@ OpenRefine, then bring the matches back with the match-link import."""
 import csv
 import io
 import json
+import re
+import unicodedata
 import uuid
 from collections import defaultdict
 
@@ -95,9 +97,8 @@ MAX_WORKSHEET_CONCEPTS = getattr(
 )
 # Cells that a spreadsheet would run as a formula get a leading apostrophe;
 # stored URIs are not guaranteed to be web addresses, so no column is exempt.
-# A leading "-" is left alone: labels such as "-ism" are plausible, and labels
-# are what OpenRefine sends to the external authority.
-FORMULA_TRIGGER_CHARACTERS = ("=", "+", "@", "\t", "\r")
+FORMULA_TRIGGER_CHARACTERS = ("=", "+", "-", "@", "\t", "\r")
+PLAIN_NEGATIVE_NUMBER_PATTERN = re.compile(r"-\d+(\.\d+)?")
 SCOPE_KEYS = ("scheme_id", "concept_set_id", "query")
 MATCH_COLUMN_BY_LIST_ITEM_ID = {
     EXACT_MATCH_LIST_ITEM_ID: "exact_matches",
@@ -316,11 +317,27 @@ def build_worksheet_rows(concept_ids, user, language, column_by_relation_uri):
 
 
 def neutralize_formula(cell_value):
-    if isinstance(cell_value, str) and cell_value.startswith(
-        FORMULA_TRIGGER_CHARACTERS
+    if (
+        isinstance(cell_value, str)
+        and cell_value.startswith(FORMULA_TRIGGER_CHARACTERS)
+        and not is_suffix_or_negative_number(cell_value)
     ):
         return f"'{cell_value}"
     return cell_value
+
+
+def is_suffix_or_negative_number(cell_value):
+    """Whether a value such as "-ism" or "-5" can keep its leading hyphen, so
+    the label still matches in OpenRefine."""
+    if not cell_value.startswith("-"):
+        return False
+    if PLAIN_NEGATIVE_NUMBER_PATTERN.fullmatch(cell_value):
+        return True
+    # Combining marks (M) are part of the letters of many scripts.
+    return all(
+        character in " -" or unicodedata.category(character)[0] in "LM"
+        for character in cell_value
+    )
 
 
 def resolve_worksheet_language(requested_language):

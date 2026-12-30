@@ -1498,6 +1498,16 @@ class ExportTests(TestCase):
         self.assertTrue(os.path.exists(self.file_path))
         return file_details
 
+    def test_recorded_url_downloads_the_file(self):
+        file_details = self._assert_successful_export(
+            self._run_export(self.test_scheme.pk, "ttl")
+        )
+
+        response = self.client.get(file_details["url"])
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertTrue(zipfile.is_zipfile(BytesIO(response.content)))
+
     # --- RDF/XML ---
 
     def test_export_full_hierarchy_to_rdf(self):
