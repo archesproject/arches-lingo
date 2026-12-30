@@ -538,7 +538,11 @@ class LingoResourceExporter:
             # Always notify user of completion
             msg = _("{name} export completed").format(name=self.export_name)
             # TODO: add notification type for Lingo exports
-            notify_completion(msg, self.user, context={"files": [file_details]})
+            notify_completion(
+                msg,
+                self.user,
+                context={"loadid": str(self.loadid), "files": [file_details]},
+            )
 
             return {
                 "success": True,
@@ -677,5 +681,5 @@ class LingoResourceExporter:
             )
             if error:
                 message = f"{message}: {error}"
-            notify_completion(message, self.user)
+            notify_completion(message, self.user, context={"loadid": str(self.loadid)})
         return {"success": False, "message": error, "http_status": http_status}

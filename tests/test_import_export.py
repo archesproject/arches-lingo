@@ -2133,8 +2133,52 @@ class ExportViewTests(TestCase):
             "data": {"load_id": "test-load-id"},
         },
     )
+    @patch.object(LingoResourceExporter, "loadid", "test-load-id", create=True)
     def test_anonymous_user_can_start_export_when_allowed(self, mock_start):
         response = self.client.post(self.export_url, self.export_payload)
 
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertTrue(mock_start.called)
+
+    @override_settings(
+        LINGO_ALLOW_ANONYMOUS_ACCESS=True, LINGO_ALLOW_ANONYMOUS_EXPORT=True
+    )
+    def test_anonymous_visitors_see_and_dismiss_only_their_own_notifications(self):
+        def get_unread_ids(visitor):
+            response = visitor.get(
+                reverse("get_notifications"),
+                {"page": 1, "items": 10, "unread_only": "true"},
+            ).json()
+            unread_ids = [
+                notification["id"] for notification in response["notifications"]
+            ]
+            self.assertEqual(
+                response["paginator"]["unread_notifications"], len(unread_ids)
+            )
+            return unread_ids
+
+        def dismiss(visitor, notification_ids):
+            visitor.post(
+                reverse("dismiss_notifications"),
+                {"dismissals": json.dumps(notification_ids)},
+            )
+
+        first_visitor, second_visitor = self.client_class(), self.client_class()
+        for visitor in (first_visitor, second_visitor):
+            # The resource doesn't exist, and a failed export notifies too.
+            with (
+                self.assertLogs(
+                    "arches_lingo.etl_modules.lingo_resource_exporter", level="ERROR"
+                ),
+                self.assertLogs("django.request", level="WARNING"),
+            ):
+                visitor.post(self.export_url, self.export_payload)
+
+        [first_notification_id] = get_unread_ids(first_visitor)
+        [second_notification_id] = get_unread_ids(second_visitor)
+        self.assertNotEqual(first_notification_id, second_notification_id)
+
+        dismiss(second_visitor, [first_notification_id])
+        self.assertEqual(get_unread_ids(first_visitor), [first_notification_id])
+        dismiss(first_visitor, [first_notification_id])
+        self.assertEqual(get_unread_ids(first_visitor), [])

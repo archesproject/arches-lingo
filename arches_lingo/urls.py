@@ -64,6 +64,7 @@ from arches_lingo.views.api.concept_merge import (
     ConceptMergePreviewView,
     ConceptMergeView,
 )
+from arches_lingo.views.api.notifications import LingoNotificationView
 from arches_lingo.views.api.openrefine_round_trip import (
     MatchLinkImportApplyView,
     MatchLinkImportDetailView,
@@ -450,6 +451,17 @@ urlpatterns = [
         "api/lingo/schemes/<slug:scheme_identifier>/concepts/<slug:concept_identifier>/resolve",
         IdentifierResolveView.as_view(),
         name="api-lingo-concept-resolve",
+    ),
+    # Replace core's views of the same paths, which come last.
+    path(
+        "notifications",
+        LingoNotificationView.as_view(),
+        name="api-lingo-notifications",
+    ),
+    path(
+        "notifications/dismiss",
+        LingoNotificationView.as_view(action="dismiss"),
+        name="api-lingo-notifications-dismiss",
     ),
     path("", include("arches.extensions.querysets.urls")),
     path("", include("arches.extensions.vue_components.urls")),
