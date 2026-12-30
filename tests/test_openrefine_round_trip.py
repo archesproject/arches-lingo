@@ -215,6 +215,8 @@ class ReconciliationWorksheetTests(OpenRefineRoundTripTestCase):
             (self.concepts[0], '=HYPERLINK("http://evil.example")'),
             (self.concepts[1], "@SUM(1)"),
             (self.concepts[2], "-ism"),
+            (self.concepts[3], "-1+1"),
+            (self.concepts[4], "-5"),
         ]:
             label_tile = TileModel.objects.get(
                 resourceinstance=concept, nodegroup_id=CONCEPT_NAME_NODEGROUP
@@ -226,7 +228,13 @@ class ReconciliationWorksheetTests(OpenRefineRoundTripTestCase):
         rows = self.rows_of(self.export({"scheme_id": str(self.scheme.pk)}))
 
         self.assertTrue(
-            {'\'=HYPERLINK("http://evil.example")', "'@SUM(1)", "-ism"}
+            {
+                '\'=HYPERLINK("http://evil.example")',
+                "'@SUM(1)",
+                "-ism",
+                "'-1+1",
+                "-5",
+            }
             <= {row["pref_label"] for row in rows}
         )
         self.assertIn("'=1+1", {row["exact_matches"] for row in rows})
