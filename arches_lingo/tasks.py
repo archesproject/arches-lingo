@@ -60,7 +60,7 @@ def export_lingo_resources_task(
             if scheme_name
             else _("Export failed")
         )
-        notify_completion(message, user)
+        notify_completion(message, user, context={"loadid": str(loadid)})
 
 
 @shared_task

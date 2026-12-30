@@ -6,6 +6,8 @@ from arches.app.utils.response import JSONErrorResponse, JSONResponse
 
 from arches_lingo.etl_modules.lingo_resource_exporter import LingoResourceExporter
 from arches_lingo.mixins.permissions import LingoExportMixin
+from arches_lingo.permissions import is_authenticated_user
+from arches_lingo.utils.anonymous_exports import remember_anonymous_export
 
 
 class ThesaurusExportView(LingoExportMixin, View):
@@ -20,6 +22,8 @@ class ThesaurusExportView(LingoExportMixin, View):
     def post(self, request):
         exporter = LingoResourceExporter(request=request)
         response = exporter.start(request)
+        if not is_authenticated_user(request.user):
+            remember_anonymous_export(request.session, exporter.loadid)
 
         if not response["success"]:
             http_status = response.pop("http_status", HTTPStatus.INTERNAL_SERVER_ERROR)
