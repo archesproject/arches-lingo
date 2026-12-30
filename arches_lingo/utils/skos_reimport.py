@@ -1,6 +1,6 @@
 import logging
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import batched
 
 from django.db import connection, transaction
@@ -25,7 +25,14 @@ from arches.app.models.models import (
 from arches.app.models.system_settings import settings
 
 from arches_lingo.const import (
+    CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID,
+    CLASSIFICATION_STATUS_NODEGROUP,
     CONCEPTS_GRAPH_ID,
+    REFERENCE_DATATYPE,
+    RELATION_STATUS_ASCRIBED_COMPARATE_NODEID,
+    RELATION_STATUS_ASCRIBED_RELATION_NODEID,
+    RELATION_STATUS_NODEGROUP,
+    RESOURCE_INSTANCE_DATATYPES,
     SCHEME_URI_CONTENT_NODE,
     SCHEME_URI_NODEGROUP,
     SCHEMES_GRAPH_ID,
@@ -101,8 +108,11 @@ IMPORTED_NODE_ALIASES_BY_NODEGROUP_ALIAS = {
     "top_concept_of": ("top_concept_of",),
     CONCEPT_TYPE_NODEGROUP_ALIAS: (CONCEPT_TYPE_NODEGROUP_ALIAS,),
 }
-RESOURCE_INSTANCE_DATATYPES = frozenset({"resource-instance", "resource-instance-list"})
-REFERENCE_DATATYPE = "reference"
+# The node naming the other concept, in each nodegroup that relates two concepts.
+RELATED_CONCEPT_NODE_ALIASES = {
+    "classification_status": "classification_status_ascribed_classification",
+    "relation_status": "relation_status_ascribed_comparate",
+}
 
 UNEDITABLE_RESOURCES_SHOWN_IN_ERROR = 10
 SUBJECT_URI_LOOKUP_BATCH_SIZE = 5000
@@ -120,12 +130,39 @@ class TileReplacementPlan:
     Every SKOS-sourced tile of `replaced_resource_ids` is replaced, and the
     type tile of `retyped_resource_ids`, except the `kept_tile_ids`: existing
     tiles an incoming tile repeats. `retired_concept_ids` are left as they are.
+    `extended_concept_ids` only gain relationships, and nothing on them is
+    replaced. `unsaved_relationship_count` is how many they could not be given,
+    because their lifecycle state does not allow editing.
     """
 
     replaced_resource_ids: set = field(default_factory=set)
     retired_concept_ids: set = field(default_factory=set)
     retyped_resource_ids: set = field(default_factory=set)
     kept_tile_ids: set = field(default_factory=set)
+    extended_concept_ids: set = field(default_factory=set)
+    unsaved_relationship_count: int = 0
+
+
+@dataclass(frozen=True)
+class ConceptRelationship:
+    """A hierarchical or associative relationship, as saved on `concept_id`.
+    `relation_type_id` is a list item id, None unless the file gives a type."""
+
+    concept_id: str
+    related_concept_id: str
+    nodegroup_alias: str
+    relation_type_id: str | None = None
+
+    @property
+    def is_associative(self):
+        return self.nodegroup_alias == "relation_status"
+
+    def counterpart(self):
+        return replace(
+            self,
+            concept_id=self.related_concept_id,
+            related_concept_id=self.concept_id,
+        )
 
 
 def normalize_overwrite_option(overwrite_option):
@@ -229,12 +266,14 @@ def find_resource_ids_by_minted_uri(subject_uris):
 def prepare_resources_for_reimport(resources, overwrite_option):
     """Return the resources to load and what Overwrite replaces on existing ones.
 
-    Ignore drops every resource that already exists. Overwrite keeps them but
+    Ignore drops every resource that already exists, and only adds the
+    relationships the file gives them that Lingo lacks. Overwrite keeps them but
     leaves retired concepts as they are, refuses other resources whose
     lifecycle state does not allow editing, and drops
     incoming tiles outside the SKOS-sourced nodegroups wherever the resource
     already has a tile in that nodegroup. A concept type the file states
-    (`has_stated_type`) replaces the existing one.
+    (`has_stated_type`) replaces the existing one. Either way, an associative
+    relationship is saved on both of its concepts.
     """
     replacement_plan = TileReplacementPlan()
     graph_id_by_existing_resource_id = dict(
@@ -246,6 +285,7 @@ def prepare_resources_for_reimport(resources, overwrite_option):
         ).values_list("resourceinstanceid", "graph_id")
     )
     if not graph_id_by_existing_resource_id:
+        add_missing_relationships(resources, [], replacement_plan)
         return resources, replacement_plan
     raise_if_any_resource_is_the_other_kind(resources, graph_id_by_existing_resource_id)
     existing_resource_ids = set(graph_id_by_existing_resource_id)
@@ -256,6 +296,14 @@ def prepare_resources_for_reimport(resources, overwrite_option):
             for resource in resources
             if resource["resourceinstanceid"] not in existing_resource_ids
         ]
+        skipped_resources = [
+            resource
+            for resource in resources
+            if resource["resourceinstanceid"] in existing_resource_ids
+        ]
+        add_missing_relationships(
+            resources_to_load, skipped_resources, replacement_plan
+        )
         return resources_to_load, replacement_plan
 
     # Lingo's export includes retired concepts, so one would otherwise block
@@ -268,6 +316,11 @@ def prepare_resources_for_reimport(resources, overwrite_option):
         ).values_list("pk", flat=True)
     )
     existing_resource_ids -= replacement_plan.retired_concept_ids
+    retired_concepts = [
+        resource
+        for resource in resources
+        if resource["resourceinstanceid"] in replacement_plan.retired_concept_ids
+    ]
     resources = [
         resource
         for resource in resources
@@ -295,7 +348,178 @@ def prepare_resources_for_reimport(resources, overwrite_option):
             if next(iter(mock_tile)) in replaced_nodegroup_aliases
             or next(iter(mock_tile)) not in existing_nodegroup_aliases[resource_id]
         ]
+    add_missing_relationships(resources, retired_concepts, replacement_plan)
     return resources, replacement_plan
+
+
+def add_missing_relationships(resources_to_load, skipped_resources, replacement_plan):
+    """Add the relationship tiles the file implies but `resources_to_load` lacks.
+
+    An associative relationship is saved on both concepts, with the same type,
+    as ReciprocalRelationshipFunction does for one made in the interface; a load
+    writes its tiles without running graph functions. A concept that relates
+    back in the file already has its counterpart, whatever its type: the Getty
+    states an inverse type on the other concept.
+
+    A concept outside the load, such as one Ignore skips, gets an entry in
+    `resources_to_load` holding only the relationships Lingo lacks.
+    """
+    concepts_to_load_by_id = {
+        str(resource["resourceinstanceid"]): resource
+        for resource in resources_to_load
+        if resource["type"] == "Concept"
+    }
+    relationships_on_skipped_concepts = find_stated_relationships(skipped_resources)
+    associations = {
+        relationship
+        for relationship in (
+            find_stated_relationships(resources_to_load)
+            | relationships_on_skipped_concepts
+        )
+        if relationship.is_associative
+    }
+    associated_concept_ids = {
+        (association.concept_id, association.related_concept_id)
+        for association in associations
+    }
+    counterparts = {
+        association.counterpart()
+        for association in associations
+        if (association.related_concept_id, association.concept_id)
+        not in associated_concept_ids
+    }
+
+    relationships_outside_load = defaultdict(set)
+    for relationship in relationships_on_skipped_concepts | counterparts:
+        concept_to_load = concepts_to_load_by_id.get(relationship.concept_id)
+        if concept_to_load:
+            concept_to_load["tile_data"].append(build_relationship_tile(relationship))
+        else:
+            relationships_outside_load[relationship.concept_id].add(relationship)
+
+    for concept_ids in batched(relationships_outside_load, RESOURCE_BATCH_SIZE):
+        existing_relation_type_ids = find_existing_relation_type_ids(concept_ids)
+        for concept_id, is_editable in ResourceInstance.objects.filter(
+            pk__in=concept_ids, graph_id=CONCEPTS_GRAPH_ID
+        ).values_list(
+            "pk", "resource_instance_lifecycle_state__can_edit_resource_instances"
+        ):
+            missing_relationships = [
+                relationship
+                for relationship in relationships_outside_load[str(concept_id)]
+                if not is_in_lingo(
+                    relationship, existing_relation_type_ids, counterparts
+                )
+            ]
+            if not missing_relationships:
+                continue
+            if not is_editable:
+                replacement_plan.unsaved_relationship_count += len(
+                    missing_relationships
+                )
+                continue
+            replacement_plan.extended_concept_ids.add(concept_id)
+            resources_to_load.append(
+                {
+                    "resourceinstanceid": concept_id,
+                    "type": "Concept",
+                    "tile_data": [
+                        build_relationship_tile(relationship)
+                        for relationship in missing_relationships
+                    ],
+                }
+            )
+
+
+def find_stated_relationships(resources):
+    relationships = set()
+    for resource in resources:
+        for mock_tile in resource["tile_data"]:
+            [(nodegroup_alias, node_values)] = mock_tile.items()
+            related_concept_node_alias = RELATED_CONCEPT_NODE_ALIASES.get(
+                nodegroup_alias
+            )
+            if related_concept_node_alias is None:
+                continue
+            relationships.add(
+                ConceptRelationship(
+                    concept_id=str(resource["resourceinstanceid"]),
+                    related_concept_id=node_values[related_concept_node_alias][
+                        "resourceId"
+                    ],
+                    nodegroup_alias=nodegroup_alias,
+                    relation_type_id=node_values.get(
+                        "relation_status_ascribed_relation"
+                    ),
+                )
+            )
+    return relationships
+
+
+def find_existing_relation_type_ids(concept_ids):
+    """Return {(concept id, related concept id, nodegroup alias): list item ids}
+    for the relationships saved on these concepts. A hierarchical relationship,
+    or an associative one without a type, has no list item ids."""
+    relation_type_ids = defaultdict(set)
+    for concept_id, nodegroup_id, tiledata in TileModel.objects.filter(
+        resourceinstance_id__in=concept_ids,
+        nodegroup_id__in=[CLASSIFICATION_STATUS_NODEGROUP, RELATION_STATUS_NODEGROUP],
+    ).values_list("resourceinstance_id", "nodegroup_id", "data"):
+        nodegroup_alias = "relation_status"
+        related_concept_node_id = RELATION_STATUS_ASCRIBED_COMPARATE_NODEID
+        if str(nodegroup_id) == CLASSIFICATION_STATUS_NODEGROUP:
+            nodegroup_alias = "classification_status"
+            related_concept_node_id = (
+                CLASSIFICATION_STATUS_ASCRIBED_CLASSIFICATION_NODEID
+            )
+        for related_concept in tiledata.get(related_concept_node_id) or []:
+            relation_type_ids[
+                (str(concept_id), related_concept["resourceId"], nodegroup_alias)
+            ].update(
+                label["list_item_id"]
+                for relation_type in (
+                    tiledata.get(RELATION_STATUS_ASCRIBED_RELATION_NODEID) or []
+                )
+                for label in relation_type["labels"]
+            )
+    return relation_type_ids
+
+
+def is_in_lingo(relationship, existing_relation_type_ids, counterparts):
+    """A type the file states has to match. Without one, or for a counterpart,
+    any associative relationship between the two concepts will do."""
+    existing_type_ids = existing_relation_type_ids.get(
+        (
+            relationship.concept_id,
+            relationship.related_concept_id,
+            relationship.nodegroup_alias,
+        )
+    )
+    if existing_type_ids is None:
+        return False
+    return (
+        relationship.relation_type_id is None
+        or relationship in counterparts
+        or relationship.relation_type_id in existing_type_ids
+    )
+
+
+def build_relationship_tile(relationship):
+    # Prevent circular import
+    from arches_lingo.etl_modules.migrate_to_lingo import LingoResourceImporter
+
+    mock_tile = LingoResourceImporter.create_mock_tile_from_relationship(
+        {
+            "resourceId": relationship.related_concept_id,
+            "node_alias": RELATED_CONCEPT_NODE_ALIASES[relationship.nodegroup_alias],
+            "nodegroup_alias": relationship.nodegroup_alias,
+        }
+    )
+    if relationship.relation_type_id:
+        mock_tile[relationship.nodegroup_alias][
+            "relation_status_ascribed_relation"
+        ] = relationship.relation_type_id
+    return mock_tile
 
 
 def fail_load_reusing_another_resources_legacy_ids(loadid):

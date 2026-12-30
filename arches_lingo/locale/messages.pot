@@ -2233,7 +2233,7 @@ msgid "Lingo Exporter"
 msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/header/PageHeader/components/PageHelp/components/PageHelpPanel/components/HelpImportAndExport.vue:38
-msgid "Lingo finds schemes and concepts that already exist through %{sameAsProperty}, which its own exports include, or through their %{aboutAttribute} URI. Ignore skips them and adds only the new ones. Overwrite replaces their labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates, and images and anything else SKOS does not carry are kept."
+msgid "Lingo finds schemes and concepts that already exist through %{sameAsProperty}, which its own exports include, or through their %{aboutAttribute} URI. Ignore leaves what they have unchanged, and adds the new ones and any missing relationships. Overwrite replaces their labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates, and images and anything else SKOS does not carry are kept."
 msgstr ""
 
 #: arches_lingo/src/arches_lingo/components/ConceptMatching/components/MatchReviewActions.vue:382

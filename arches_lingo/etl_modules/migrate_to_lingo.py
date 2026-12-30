@@ -34,6 +34,7 @@ import arches.app.utils.task_management as task_management
 
 import arches_lingo.tasks as tasks
 import arches_lingo.const as const
+from arches_lingo.const import REFERENCE_DATATYPE
 from arches_lingo.models import ConceptIdentifierCounter, SchemeURITemplate
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, PUBLISHED_STATE_ID
 from arches_lingo.utils.aat.deferred_indexing import (
@@ -70,8 +71,6 @@ from arches_lingo.utils.skos_reimport import (
 from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 logger = logging.getLogger(__name__)
-
-REFERENCE_DATATYPE = "reference"
 
 details = {
     "etlmoduleid": "11cad3ca-e155-44b1-9910-c50b3def47f6",
@@ -929,7 +928,7 @@ class LingoResourceImporter(BaseImportModule):
 
         # Create related relationships (derived from relations with 'related' relationtype)
         # Related relationships are modeled with conceptidfrom as the source and conceptidto as the target
-        # In Lingo, this relationship is stored on the source (conceptidfrom), pointing to the target (conceptidto)
+        # In Lingo, this relationship is stored on both concepts, each pointing to the other
         cursor.execute(
             """
            insert into load_staging(
@@ -985,10 +984,17 @@ class LingoResourceImporter(BaseImportModule):
                 %s::uuid as nodegroupid,
                 'insert' as operation,
                 (rank() over (partition by conceptidto order by v.value)-1) as sortorter
-            from relations r
+            from (
+                select conceptidfrom, conceptidto
+                from relations
+                where relationtype = 'related'
+                union
+                select conceptidto, conceptidfrom
+                from relations
+                where relationtype = 'related'
+            ) r
             left join values v on r.conceptidto = v.conceptid
-            where relationtype = 'related'
-                and v.valuetype = 'prefLabel'
+            where v.valuetype = 'prefLabel'
                 and conceptidfrom = ANY(%s);
         """,
             (
@@ -1189,6 +1195,8 @@ class LingoResourceImporter(BaseImportModule):
         return {
             str(resource["resourceinstanceid"])
             for resource in self.schemes + self.concepts
+            if resource["resourceinstanceid"]
+            not in self.tile_replacement_plan.extended_concept_ids
         }
 
     def _resource_ids_to_set_up(self):
@@ -1580,6 +1588,9 @@ class LingoResourceImporter(BaseImportModule):
         if self.import_report is not None:
             self.import_report.retired_concept_count = len(
                 self.tile_replacement_plan.retired_concept_ids
+            )
+            self.import_report.unsaved_relationship_count = (
+                self.tile_replacement_plan.unsaved_relationship_count
             )
         self.schemes = [
             resource for resource in resources_to_load if resource["type"] == "Scheme"

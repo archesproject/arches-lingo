@@ -19,6 +19,7 @@ class SkosImportReport:
     concepts_outside_schemes_count: int = 0
     unresolved_match_count: int = 0
     retired_concept_count: int = 0
+    unsaved_relationship_count: int = 0
     skipped_predicate_counts: Counter = field(default_factory=Counter)
     unrecognized_concept_type_counts: Counter = field(default_factory=Counter)
 
@@ -30,6 +31,7 @@ class SkosImportReport:
                 self.concepts_outside_schemes_count,
                 self.unresolved_match_count,
                 self.retired_concept_count,
+                self.unsaved_relationship_count,
                 self.skipped_predicate_counts,
                 self.unrecognized_concept_type_counts,
             )
@@ -92,6 +94,14 @@ class SkosImportReport:
                     "{count} retired concepts, which were left as they are",
                     self.retired_concept_count,
                 ).format(count=self.retired_concept_count)
+            )
+        if self.unsaved_relationship_count:
+            items.append(
+                ngettext(
+                    "{count} relationship on a concept that is not open for editing",
+                    "{count} relationships on concepts that are not open for editing",
+                    self.unsaved_relationship_count,
+                ).format(count=self.unsaved_relationship_count)
             )
         if self.unrecognized_concept_type_counts:
             unrecognized_type_statement_count = sum(

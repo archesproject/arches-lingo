@@ -30,9 +30,9 @@ import uuid
 
 from django.db import connection, transaction
 
-COPY_BATCH_ROWS = 50_000
+from arches_lingo.const import RESOURCE_INSTANCE_DATATYPES
 
-RESOURCE_INSTANCE_DATATYPES = frozenset(["resource-instance", "resource-instance-list"])
+COPY_BATCH_ROWS = 50_000
 
 
 class TileValidationError(Exception):
