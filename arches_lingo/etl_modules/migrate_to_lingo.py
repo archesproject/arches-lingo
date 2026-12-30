@@ -34,6 +34,7 @@ import arches.app.utils.task_management as task_management
 
 import arches_lingo.tasks as tasks
 import arches_lingo.const as const
+from arches_lingo.const import REFERENCE_DATATYPE
 from arches_lingo.models import ConceptIdentifierCounter, SchemeURITemplate
 from arches_lingo.utils.concept_lifecycle import DRAFT_STATE_ID, PUBLISHED_STATE_ID
 from arches_lingo.utils.aat.deferred_indexing import (
@@ -70,8 +71,6 @@ from arches_lingo.utils.skos_reimport import (
 from arches_lingo.utils.tile_triggers import tile_triggers_disabled
 
 logger = logging.getLogger(__name__)
-
-REFERENCE_DATATYPE = "reference"
 
 details = {
     "etlmoduleid": "11cad3ca-e155-44b1-9910-c50b3def47f6",

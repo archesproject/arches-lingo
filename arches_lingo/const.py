@@ -245,3 +245,7 @@ LINGO_GRAPH_IDS = [
     GROUP_GRAPH_ID,
     TEXTUAL_WORK_GRAPH_ID,
 ]
+
+### Datatypes ###
+RESOURCE_INSTANCE_DATATYPES = frozenset({"resource-instance", "resource-instance-list"})
+REFERENCE_DATATYPE = "reference"

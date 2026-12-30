@@ -26,6 +26,8 @@ from arches.app.models.system_settings import settings
 
 from arches_lingo.const import (
     CONCEPTS_GRAPH_ID,
+    REFERENCE_DATATYPE,
+    RESOURCE_INSTANCE_DATATYPES,
     SCHEME_URI_CONTENT_NODE,
     SCHEME_URI_NODEGROUP,
     SCHEMES_GRAPH_ID,
@@ -101,8 +103,6 @@ IMPORTED_NODE_ALIASES_BY_NODEGROUP_ALIAS = {
     "top_concept_of": ("top_concept_of",),
     CONCEPT_TYPE_NODEGROUP_ALIAS: (CONCEPT_TYPE_NODEGROUP_ALIAS,),
 }
-RESOURCE_INSTANCE_DATATYPES = frozenset({"resource-instance", "resource-instance-list"})
-REFERENCE_DATATYPE = "reference"
 
 UNEDITABLE_RESOURCES_SHOWN_IN_ERROR = 10
 SUBJECT_URI_LOOKUP_BATCH_SIZE = 5000
