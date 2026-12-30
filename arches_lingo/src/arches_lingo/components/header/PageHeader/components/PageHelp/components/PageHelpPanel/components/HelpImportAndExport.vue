@@ -36,7 +36,7 @@ const SKOS_TERM_CODE_VALUES = {
                 <HelpInterpolatedText
                     :message="
                         $gettext(
-                            'Lingo finds schemes and concepts that already exist through %{sameAsProperty}, which its own exports include, or through their %{aboutAttribute} URI. Ignore skips them and adds only the new ones. Overwrite replaces their labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates, and images and anything else SKOS does not carry are kept.',
+                            'Lingo finds schemes and concepts that already exist through %{sameAsProperty}, which its own exports include, or through their %{aboutAttribute} URI. Ignore leaves what they have unchanged, and adds the new ones and any missing relationships. Overwrite replaces their labels, notes, matches and relationships. Values the file repeats unchanged keep their sources, contributors and dates, and images and anything else SKOS does not carry are kept.',
                         )
                     "
                     :code-values="SKOS_TERM_CODE_VALUES"

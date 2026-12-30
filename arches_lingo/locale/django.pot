@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:00-0600\n"
+"POT-Creation-Date: 2026-12-29 15:46-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -118,59 +118,59 @@ msgstr ""
 msgid "Export failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:209
+#: etl_modules/migrate_to_lingo.py:208
 msgid "Import not undone"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1035
+#: etl_modules/migrate_to_lingo.py:1041
 #, python-brace-format
 msgid ""
 "Concept {conceptid} cannot have multiple schemes: {current_scheme} and "
 "{existing_scheme}"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1313
+#: etl_modules/migrate_to_lingo.py:1321
 #, python-brace-format
 msgid ""
 "File extension {extension} is not supported. Supported formats: "
 "{supported_extensions}"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1324
+#: etl_modules/migrate_to_lingo.py:1332
 #, python-brace-format
 msgid ""
 "File content appears to be {file_type}, not a text-based RDF serialization"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1382
+#: etl_modules/migrate_to_lingo.py:1390
 msgid ""
 "No file uploaded or Scheme selected. Please provide a SKOS file or select a "
 "Scheme to migrate."
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1393
+#: etl_modules/migrate_to_lingo.py:1401
 #, python-brace-format
 msgid ""
 "{file_name} could not be read. Check that it is a complete RDF file in the "
 "format its extension names."
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1612
+#: etl_modules/migrate_to_lingo.py:1623
 #, python-brace-format
 msgid "{} import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1614
+#: etl_modules/migrate_to_lingo.py:1625
 msgid "Import completed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1621 etl_modules/migrate_to_lingo.py:1685
+#: etl_modules/migrate_to_lingo.py:1632 etl_modules/migrate_to_lingo.py:1696
 #: tasks.py:90
 #, python-brace-format
 msgid "{} import failed"
 msgstr ""
 
-#: etl_modules/migrate_to_lingo.py:1623 etl_modules/migrate_to_lingo.py:1687
+#: etl_modules/migrate_to_lingo.py:1634 etl_modules/migrate_to_lingo.py:1698
 #: tasks.py:92 views/api/thesaurus_import.py:24
 #: views/api/thesaurus_import.py:31 views/api/thesaurus_import.py:43
 #: views/api/thesaurus_import.py:53
@@ -1266,47 +1266,54 @@ msgstr ""
 msgid "Scheme not found."
 msgstr ""
 
-#: utils/skos_import_report.py:50
+#: utils/skos_import_report.py:52
 #, python-brace-format
 msgid "Not imported: {items}."
 msgstr ""
 
-#: utils/skos_import_report.py:59
+#: utils/skos_import_report.py:61
 #, python-brace-format
 msgid "{count} skos:Collection"
 msgid_plural "{count} skos:Collection resources"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:67
+#: utils/skos_import_report.py:69
 #, python-brace-format
 msgid "{count} skos:member statement"
 msgid_plural "{count} skos:member statements"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:75
+#: utils/skos_import_report.py:77
 #, python-brace-format
 msgid "{count} concept that is not in any scheme in the file"
 msgid_plural "{count} concepts that are not in any scheme in the file"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:83
+#: utils/skos_import_report.py:85
 #, python-brace-format
 msgid "{count} match with no target URI"
 msgid_plural "{count} matches with no target URI"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:91
+#: utils/skos_import_report.py:93
 #, python-brace-format
 msgid "{count} retired concept, which was left as it is"
 msgid_plural "{count} retired concepts, which were left as they are"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:107
+#: utils/skos_import_report.py:101
+#, python-brace-format
+msgid "{count} relationship on a concept that is not open for editing"
+msgid_plural "{count} relationships on concepts that are not open for editing"
+msgstr[0] ""
+msgstr[1] ""
+
+#: utils/skos_import_report.py:117
 #, python-brace-format
 msgid ""
 "{count} dcterms:type statement naming a term type that is not in the term "
@@ -1317,31 +1324,31 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:125
+#: utils/skos_import_report.py:135
 #, python-brace-format
 msgid "{count} {predicate} statement"
 msgid_plural "{count} {predicate} statements"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_import_report.py:136
+#: utils/skos_import_report.py:146
 #, python-brace-format
 msgid "{count} statement with another unsupported property"
 msgid_plural "{count} statements with other unsupported properties"
 msgstr[0] ""
 msgstr[1] ""
 
-#: utils/skos_reimport.py:138
+#: utils/skos_reimport.py:175
 #, python-brace-format
 msgid ""
 "Unknown overwrite option \"{option}\". Use \"{overwrite}\" or \"{ignore}\"."
 msgstr ""
 
-#: utils/skos_reimport.py:323
+#: utils/skos_reimport.py:547
 msgid "Legacy id(s) already exist. Legacy ids must be unique"
 msgstr ""
 
-#: utils/skos_reimport.py:360
+#: utils/skos_reimport.py:584
 #, python-brace-format
 msgid ""
 "{count} subjects in the file are already in Lingo as the other kind of "
@@ -1349,18 +1356,18 @@ msgid ""
 "own export does. Import the export of its scheme instead: {resources}"
 msgstr ""
 
-#: utils/skos_reimport.py:385
+#: utils/skos_reimport.py:609
 #, python-brace-format
 msgid ""
 "{count} existing Schemes or Concepts cannot be overwritten because their "
 "lifecycle state does not allow editing: {resources}"
 msgstr ""
 
-#: utils/skos_reimport.py:653
+#: utils/skos_reimport.py:877
 msgid "Failed to complete load"
 msgstr ""
 
-#: utils/skos_reimport.py:654
+#: utils/skos_reimport.py:878
 #, python-brace-format
 msgid "Unable to replace the existing tiles: {error}"
 msgstr ""
